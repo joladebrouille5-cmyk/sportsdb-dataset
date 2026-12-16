@@ -229,9 +229,22 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 
 .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 6px; }
 /* subgrid: the 3 terrains share one row height, so both card rows stay aligned */
-.lane { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; padding: 2px; border-radius: 14px; min-width: 0; }
+.lane { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; padding: 5px; border-radius: 14px; min-width: 0;
+  position: relative; isolation: isolate; box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
+/* venue drawn under each terrain column: pitch, court, ring, cage (src/ui/Venue.tsx) */
+.lane .venue { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit; display: block;
+  animation: venuein .7s ease-out both; }
+.lane.l-hidden .venue { animation: none; }
+@keyframes venuein { from { opacity: 0; filter: brightness(2.2) saturate(.3); } }
+/* rain over the "Stade sous la pluie" column */
+.lane.lt-pluie::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(105deg, transparent 0 9px, rgba(200,225,255,.35) 9px 10px, transparent 10px 23px);
+  background-size: 100% 60px; animation: rain .5s linear infinite; }
+@keyframes rain { to { background-position: -12px 60px; } }
+.lane.l-foot { --vc: #3fbf5f; } .lane.l-basket { --vc: #ff8a2b; } .lane.l-mma { --vc: #e0353f; } .lane.l-catch { --vc: #4d8cff; } .lane.l-neutral { --vc: #a99bff; }
+.lane:not(.l-hidden) { box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px color-mix(in srgb, var(--vc) 55%, transparent); }
 .lane .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; aspect-ratio: 3 / 3.6; }
-.lane .slot { display: block; border-radius: 8px; border: 1.5px dashed rgba(160,180,230,.18); }
+.lane .slot { display: block; border-radius: 8px; border: 1.5px dashed rgba(230,236,255,.3); background: rgba(5,8,18,.22); }
 
 /* placed card: photo + power + cost, nothing else */
 .unit { all: unset; box-sizing: border-box; position: relative; border-radius: 8px; overflow: hidden; cursor: pointer; touch-action: manipulation;
@@ -266,14 +279,26 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
   font: 700 .95rem/1 var(--title); background: #0b1222; box-shadow: 0 0 0 1.5px rgba(255,255,255,.3); transition: transform .2s; }
 .terrain .lp.ai { color: #ff8a9a; } .terrain .lp.me { color: #7dffb0; }
 .terrain .lp.lead { box-shadow: 0 0 0 2px currentColor, 0 0 10px currentColor; }
-.terrain.hidden { background: repeating-linear-gradient(45deg, #1a2238 0 8px, #141b2e 8px 16px); }
+/* the terrain is a glass plate at midfield: the venue shows through */
+.terrain:not(.hidden) { background: rgba(8,12,26,.6); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--vc) 70%, transparent), 0 4px 14px rgba(0,0,0,.45); }
+.terrain.hidden { background: rgba(10,14,28,.55); }
 .terrain.hidden .tname { font-size: 1.5rem; color: var(--muted); }
-.terrain.t-foot { background: repeating-linear-gradient(90deg, #2f7d3f 0 14px, #2a7238 14px 28px); }
-.terrain.t-basket { background: repeating-linear-gradient(90deg, #b9783e 0 10px, #ad6e36 10px 11px, #c4844a 11px 22px); }
-.terrain.t-mma { background: radial-gradient(circle, #3a3f4a, #17191f 75%); box-shadow: inset 0 0 0 3px #c8272f, 0 4px 14px rgba(0,0,0,.45); }
-.terrain.t-catch { background: linear-gradient(180deg, #1f4fb0, #142f6d); box-shadow: inset 0 3px 0 #e8e8e8, inset 0 -3px 0 #e8e8e8, inset 3px 0 0 #d62b3a, inset -3px 0 0 #d62b3a, 0 4px 14px rgba(0,0,0,.45); }
-.terrain.t-neutral { background: linear-gradient(160deg, #4a3f7a, #221c44); }
-.terrain:not(.hidden)::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.5)); pointer-events: none; }
+/* home advantage: sport colour + icon, on the terrain, on the placed cards and in the card sheet */
+.s-foot { --sc: #2f9e4f; } .s-basket { --sc: #e0701f; } .s-mma { --sc: #c8272f; } .s-catch { --sc: #2a62d6; }
+.terrain .taxis .thome { display: inline-flex; align-items: center; gap: 2px; margin-right: 3px; padding: 2px 5px 2px 3px; border-radius: 99px;
+  background: var(--sc); color: #fff; letter-spacing: 0; }
+.terrain .taxis .thome svg { width: 11px; height: 11px; }
+.unit .uhome { position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sc); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
+.unit .uhome svg { width: 11px; height: 11px; }
+.unit.home:not(.staged) { box-shadow: 0 0 0 2px var(--ub, #9aa3ad), 0 0 10px 1px var(--sc), 0 3px 8px rgba(0,0,0,.5); }
+.lane-picks .lp-home { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 2px 6px 2px 4px; border-radius: 99px; vertical-align: 1px;
+  background: var(--sc); color: #fff; font: 700 .72rem/1 var(--title); }
+.lane-picks .lp-home svg { width: 12px; height: 12px; }
+.home-rule { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-weight: 600;
+  background: color-mix(in srgb, var(--sc) 30%, transparent); box-shadow: inset 0 0 0 1px var(--sc); }
+.home-rule svg { width: 20px; height: 20px; flex: none; }
 .terrain > * { position: relative; }
 
 /* hand: compact v2 cards (name + note + cost), greyed with the reason when unplayable this turn */

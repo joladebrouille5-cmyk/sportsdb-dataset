@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCatalog } from "./cards";
-import { applyPlays, axisBonus, canPlay, notePower, endTurn, newMatch, standing, unitPower, winner, type Match, type Play } from "./match";
+import { AFFINITY, applyPlays, axisBonus, canPlay, notePower, endTurn, newMatch, standing, unitPower, winner, type Match, type Play } from "./match";
 import { aiDeck, aiPlays } from "./matchAi";
 import { autoDeck } from "./deck";
 import { parseAbility } from "./abilities";
@@ -50,7 +50,7 @@ describe("power", () => {
     const a = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } }), b = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } });
     const s = setup([a, b], [a.id, b.id], [], ["pluie", "vague", "vestiaire"]);
     const x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 2 }]);
-    expect(power(x, s.cat, 0)).toBe(22 + 20 + 2 - 3);
+    expect(power(x, s.cat, 0)).toBe(22 + 20 + AFFINITY - 3);
     expect(power(x, s.cat, 2)).toBe(22);
 
     const c = mk({ team: "Club", nat: "France" }), d = mk({ team: "Club", nat: "France" });

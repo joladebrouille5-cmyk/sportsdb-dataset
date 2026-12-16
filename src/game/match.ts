@@ -6,7 +6,7 @@ import { SLOTS, TERRAIN_BY_ID, TERRAINS, type Fx, type Terrain } from "./terrain
 export const TURNS = 6;
 export const HAND_START = 3;
 export const HAND_MAX = 7;
-export const AFFINITY = 2;
+export const AFFINITY = 3;
 export const CLUB = 2;
 export const NAT = 1;
 /** Base power = note − NOTE_OFFSET (minimum 1): a cost-1 card no longer gives 3× more power per energy than a cost-6 one. */

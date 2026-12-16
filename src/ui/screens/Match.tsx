@@ -3,11 +3,12 @@ import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon, SportIcon } from "../icons";
+import { Venue } from "../Venue";
 import { validateDeck } from "../../game/deck";
 import { rewardFor } from "../../game/economy";
 import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
 import {
-  applyPlays, basePower, canPlay, notePower, endTurn, energyUsed, newMatch, playBlock, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
+  AFFINITY, applyPlays, basePower, canPlay, notePower, endTurn, energyUsed, newMatch, playBlock, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
   type Block, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
 import { aiDeck, aiPlays } from "../../game/matchAi";
@@ -15,7 +16,7 @@ import type { Card as CardT, Level } from "../../game/types";
 
 const TUTO = [
   { t: "3 terrains", b: "Puissance de base = note − 48 (minimum 1) : une carte notée 73 vaut 25. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne en plus l'écart entre cette stat et sa note ; ★ = pas de bonus. Chaque terrain a sa règle : touche-le pour la lire. Les terrains se dévoilent aux tours 1, 2 et 3." },
-  { t: "Pose tes cartes", b: "Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : sa fiche s'ouvre avec un bouton par terrain et la puissance qu'elle y aurait. Un athlète sur le terrain de son sport gagne +2 ; même club ou même pays sur un terrain : ils se boostent." },
+  { t: "Pose tes cartes", b: `Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : sa fiche s'ouvre avec un bouton par terrain et la puissance qu'elle y aurait. Un athlète sur le terrain de son sport (pelouse, parquet, ring, cage) gagne +${AFFINITY} ; même club ou même pays sur un terrain : ils se boostent.` },
   { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Tant que le tour n'est pas fini, appui long sur une carte posée pour la reprendre. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte." },
 ];
 
@@ -49,18 +50,23 @@ function usePress(onTap: () => void, onLong?: () => void) {
 }
 
 /** Placed card: photo, current power, cost. Nothing else (details on tap). */
-function UnitTile({ c, power, staged, fresh, delay, onTap, onLong }: { c: CardT; power: number; staged?: boolean; fresh?: boolean; delay?: number; onTap: () => void; onLong?: () => void }) {
+function UnitTile({ c, power, home, staged, fresh, delay, onTap, onLong }: { c: CardT; power: number; home?: boolean; staged?: boolean; fresh?: boolean; delay?: number; onTap: () => void; onLong?: () => void }) {
   const press = usePress(onTap, onLong);
   return (
     <button
       type="button"
-      className={`unit r${c.rarity} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""}`}
+      className={`unit r${c.rarity} ${home ? `home s-${c.sport}` : ""} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""}`}
       style={{ animationDelay: `${delay ?? 0}s` }}
-      aria-label={`${c.name}, puissance ${power}, coût ${c.cost}`}
+      aria-label={`${c.name}, puissance ${power}, coût ${c.cost}${home ? `, à domicile +${AFFINITY}` : ""}`}
       {...press}
     >
       <img src={c.img} alt="" draggable={false} />
       <span className="ucost">{c.cost}</span>
+      {home && (
+        <span className="uhome">
+          <SportIcon sport={c.sport} />
+        </span>
+      )}
       <span className={`upw ${power < notePower(c) ? "neg" : power > notePower(c) ? "pos" : ""}`}>{power}</span>
     </button>
   );
@@ -97,7 +103,12 @@ export function Match() {
   const start = (lv: Level) => {
     setLevel(lv);
     let mm = newMatch(save.deck, aiDeck(cat, lv, rng), rng);
-    if (import.meta.env.DEV && location.search.includes("fullboard")) mm = fullBoard(mm);
+    if (import.meta.env.DEV) {
+      const forced = new URLSearchParams(location.search).get("terrains")?.split(",");
+      forced?.forEach((tid, i) => mm.lanes[i] && (mm.lanes[i].tid = tid));
+      if (location.search.includes("reveal")) mm.lanes.forEach((l) => (l.revealed = true));
+      if (location.search.includes("fullboard")) mm = fullBoard(mm);
+    }
     setM(mm);
     setPrevUid(mm.uid);
     setStaged([]);
@@ -200,10 +211,12 @@ export function Match() {
     const c = cat.byId.get(u.id)!;
     const isStaged = u.side === 0 && u.uid >= m.uid;
     const fresh = revealing && u.uid >= prevUid && u.uid < m.uid;
+    const lane = v.lanes[li];
     return (
       <UnitTile
         key={u.uid}
         c={c}
+        home={lane.revealed && terrainOf(lane).sport === c.sport}
         power={unitPower(v, cat, li, u)}
         staged={isStaged}
         fresh={fresh}
@@ -239,8 +252,10 @@ export function Match() {
             const slots = slotsOf(l);
             const mine = l.units.filter((u) => u.side === 0);
             const theirs = l.units.filter((u) => u.side === 1);
+            const kind = l.revealed ? (t.sport ?? "neutral") : "hidden";
             return (
-              <div key={li} className="lane">
+              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""}`}>
+                <Venue key={`${l.tid}-${l.revealed}`} kind={kind} tid={l.revealed ? l.tid : undefined} />
                 <div className="side ai">
                   {theirs.map((u) => tile(li, u))}
                   {Array.from({ length: Math.max(0, slots - theirs.length) }, (_, i) => (
@@ -253,7 +268,11 @@ export function Match() {
                     <>
                       <span className="tname">{t.name}</span>
                       <span className={`taxis ${t.stat === "★" ? "star" : ""}`}>
-                        {t.sport && <SportIcon sport={t.sport} />}
+                        {t.sport && (
+                          <span className={`thome s-${t.sport}`} aria-label={`Athlètes ${SPORT_NAMES[t.sport]} +${AFFINITY}`}>
+                            <SportIcon sport={t.sport} />+{AFFINITY}
+                          </span>
+                        )}
                         {t.stat}
                       </span>
                       <span className="trule">{t.short}</span>
@@ -323,7 +342,14 @@ export function Match() {
                   <div className="lane-picks">
                     {options(c.id).map((o) => (
                       <button key={o.li} className={o.block ? "" : "primary"} disabled={!!o.block || busy} onClick={() => play(c.id, o.li)}>
-                        <span className="lp-name">{laneName(o.li)}</span>
+                        <span className="lp-name">
+                          {laneName(o.li)}
+                          {v.lanes[o.li].revealed && terrainOf(v.lanes[o.li]).sport === c.sport && (
+                            <span className={`lp-home s-${c.sport}`}>
+                              <SportIcon sport={c.sport} />+{AFFINITY}
+                            </span>
+                          )}
+                        </span>
                         <span className="lp-val">{o.block ? BLOCK_TEXT[o.block] : `Puissance ${o.power}`}</span>
                       </button>
                     ))}
@@ -341,7 +367,8 @@ export function Match() {
           const p = unitPower(v, cat, sheet.li, sheetUnit);
           const base = notePower(c);
           const axis = basePower(c, lane) - base;
-          const other = p - base - axis;
+          const home = lane.revealed && terrainOf(lane).sport === c.sport ? AFFINITY : 0;
+          const other = p - base - axis - home;
           const isStaged = sheetUnit.side === 0 && sheetUnit.uid >= m.uid;
           return (
             <div className="modal sheet" onClick={() => setSheet(null)}>
@@ -353,6 +380,7 @@ export function Match() {
                     <small>
                       note {c.note} → base {base}
                       {axis > 0 && ` · axe +${axis}`}
+                      {home > 0 && ` · domicile +${home}`}
                       {other !== 0 && ` · effets ${other > 0 ? "+" : "−"}${Math.abs(other)}`}
                     </small>
                   </p>
@@ -381,7 +409,11 @@ export function Match() {
                     <h2>{t.name}</h2>
                     <p className="gold">{AXIS_TEXT[t.stat]}</p>
                     <p>{t.text}</p>
-                    {t.sport && <p className="muted">Athlètes {SPORT_NAMES[t.sport]} : +2 ici.</p>}
+                    {t.sport && (
+                      <p className={`home-rule s-${t.sport}`}>
+                        <SportIcon sport={t.sport} /> Avantage du terrain : les athlètes {SPORT_NAMES[t.sport]} gagnent +{AFFINITY} ici.
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>
