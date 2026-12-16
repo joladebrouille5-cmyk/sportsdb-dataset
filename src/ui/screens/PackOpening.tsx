@@ -111,16 +111,22 @@ export function PackOpening() {
           <button onClick={() => setFlipped(flipped.map(() => true))}>Tout retourner</button>
         ) : (
           <div className="summary panel">
-            <p>
-              <b>{plural(newCount, "nouvelle carte", "nouvelles cartes")}</b>
+            <dl className="sum-stats">
+              <div>
+                <dt>{newCount > 1 ? "Nouvelles" : "Nouvelle"}</dt>
+                <dd>{newCount}</dd>
+              </div>
               {dust > 0 && (
-                <>
-                  {" "}
-                  · poussière <b>+{dust}</b>
-                </>
-              )}{" "}
-              · meilleure : <b>{RARITY_NAMES[opened.cards[opened.cards.length - 1].rarity]}</b>
-            </p>
+                <div>
+                  <dt>Poussière</dt>
+                  <dd>+{dust}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Meilleure</dt>
+                <dd className={`rc${opened.cards[opened.cards.length - 1].rarity}`}>{RARITY_NAMES[opened.cards[opened.cards.length - 1].rarity]}</dd>
+              </div>
+            </dl>
             <div className="row">
               {save.unopened.length > 0 && (
                 <button className="primary glow" onClick={() => setOpened(null)}>

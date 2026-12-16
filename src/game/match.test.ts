@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { makeCatalog } from "./cards";
-import { AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, newMatch, previewBreakdown, specialty, standing, unitBreakdown, unitPower, winner, type Match, type Play } from "./match";
+import { AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, energyOf, newMatch, playBlock, previewBreakdown, specialty, standing, unitBreakdown, unitPower, winner, type Match, type Play } from "./match";
+import { CARTON, drawTwists, OLA, TWIST_BY_ID } from "./twists";
+import { DUO, RIVAL } from "./links";
 import { aiDeck, aiPlays } from "./matchAi";
 import { autoDeck } from "./deck";
 import { parseAbility } from "./abilities";
@@ -19,6 +21,7 @@ const mk = (o: Partial<Card>): Card => ({
 function setup(cards: Card[], hand0: number[], hand1: number[], tids = ["vestiaire", "vestiaire", "vestiaire"], turn = 4): { m: Match; cat: ReturnType<typeof makeCatalog> } {
   const cat = makeCatalog(cards);
   const m = newMatch([], [], makeRng(1), tids);
+  m.twists = [];
   m.lanes.forEach((l) => (l.revealed = true));
   m.turn = turn;
   m.hand = [hand0.map((id) => ({ id, mod: 0 })), hand1.map((id) => ({ id, mod: 0 }))];
@@ -144,7 +147,7 @@ describe("rules", () => {
   it("energy, slots, Octogone and Vestiaire limits", () => {
     const cs = Array.from({ length: 6 }, () => mk({ cost: 1 }));
     const big = mk({ cost: 5 });
-    const { m, cat } = setup([...cs, big], [...cs.map((c) => c.id), big.id], [], ["vague", "octogone", "vestiaire"], 5);
+    const { m, cat } = setup([...cs, big], [...cs.map((c) => c.id), big.id], [], ["panier", "octogone", "vestiaire"], 5);
     expect(canPlay(m, cat, 0, [], big.id, 0)).toBe(true);
     expect(canPlay(m, cat, 0, [{ id: cs[0].id, lane: 0 }], big.id, 0)).toBe(false); // 6 > 5 energy
     const two: Play[] = [{ id: cs[0].id, lane: 1 }, { id: cs[1].id, lane: 1 }];
@@ -152,7 +155,7 @@ describe("rules", () => {
     expect(two.length).toBe(2);
     expect(canPlay(m, cat, 0, [], cs[2].id, 2)).toBe(false); // Vestiaire closed after turn 4
     const three: Play[] = cs.slice(0, 3).map((c) => ({ id: c.id, lane: 0 }));
-    expect(canPlay({ ...m, turn: 6 }, cat, 0, three, cs[4].id, 0)).toBe(false); // Terrain vague: 3 places
+    expect(canPlay({ ...m, turn: 6 }, cat, 0, three, cs[4].id, 0)).toBe(false); // Sous le panier: 3 places
     expect(capacityOf(m)).toBe(3 + 1 + 2);
     m.lanes[1].revealed = false;
     expect(capacityOf(m)).toBe(6); // places are known before the reveal
@@ -182,6 +185,97 @@ describe("rules", () => {
     expect([0, 1, -1]).toContain(winner(m, cat));
     const st = standing(m, cat);
     expect(st.won[0] + st.won[1]).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("match events", () => {
+  it("one per turn from turn 2, all different, on a turn where they matter, on a revealed terrain", () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const tw = drawTwists(makeRng(seed), 6);
+      expect(tw.map((t) => t.turn)).toEqual([2, 3, 4, 5, 6]);
+      expect(new Set(tw.map((t) => t.id)).size).toBe(5);
+      for (const t of tw) {
+        const d = TWIST_BY_ID.get(t.id)!;
+        expect(t.turn).toBeGreaterThanOrEqual(d.turns[0]);
+        expect(t.turn).toBeLessThanOrEqual(d.turns[1]);
+        if (d.lane) expect(t.lane).toBeLessThan(Math.min(t.turn, 3));
+        else expect(t.lane).toBeUndefined();
+      }
+    }
+  });
+
+  it("Ola: only the cards put down on that terrain during that turn", () => {
+    const a = mk({ note: 60 }), b = mk({ note: 60 });
+    const s = setup([a, b], [a.id], [b.id], ["vestiaire", "vestiaire", "vestiaire"], 3);
+    s.m.twists = [{ id: "ola", turn: 3, lane: 0 }];
+    const x = applyPlays(applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }]), s.cat, 1, [{ id: b.id, lane: 1 }]);
+    expect(unitBreakdown(x, s.cat, 0, x.lanes[0].units[0]).parts).toContainEqual({ label: "Ola du public", v: OLA });
+    expect(unitPower(x, s.cat, 1, x.lanes[1].units[0])).toBe(60);
+    expect(unitPower({ ...x, turn: 5 }, s.cat, 0, x.lanes[0].units[0])).toBe(60 + OLA); // kept for the match
+  });
+
+  it("Carton rouge: the best note of each camp on the terrain, from its turn on", () => {
+    const a = mk({ note: 80 }), b = mk({ note: 60 }), c = mk({ note: 70 });
+    const s = setup([a, b, c], [a.id, b.id], [c.id], ["vestiaire", "vestiaire", "vestiaire"], 3);
+    s.m.twists = [{ id: "carton", turn: 4, lane: 0 }];
+    let x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 0 }]);
+    x = applyPlays(x, s.cat, 1, [{ id: c.id, lane: 0 }]);
+    expect(standing(x, s.cat).lanes[0]).toEqual([140, 70]);
+    x = { ...x, turn: 4 };
+    expect(standing(x, s.cat).lanes[0]).toEqual([140 - CARTON, 70 - CARTON]);
+  });
+
+  it("energy and closed terrain: Temps additionnel, Remontada, Coupure de courant", () => {
+    const big = mk({ cost: 4 }), small = mk({ cost: 1 });
+    const s = setup([big, small], [big.id, small.id], [big.id], ["vestiaire", "vague", "vague"], 3);
+    expect(canPlay(s.m, s.cat, 0, [], big.id, 1)).toBe(false);
+    s.m.twists = [{ id: "additionnel", turn: 3 }];
+    expect(energyOf(s.m, 0)).toBe(4);
+    expect(canPlay(s.m, s.cat, 0, [], big.id, 1)).toBe(true);
+    s.m.twists = [{ id: "remontada", turn: 3, side: 1 }];
+    expect([energyOf(s.m, 0), energyOf(s.m, 1)]).toEqual([3, 4]);
+    s.m.twists = [{ id: "panne", turn: 3, lane: 1 }];
+    expect(playBlock(s.m, s.cat, 0, [], small.id, 1)).toBe("closed");
+    expect(playBlock(s.m, s.cat, 0, [], small.id, 2)).toBe(null);
+    expect(playBlock({ ...s.m, turn: 4 }, s.cat, 0, [], small.id, 1)).toBe(null); // this turn only
+  });
+
+  it("Mercato draws one more card; Remontada helps the camp holding fewer terrains", () => {
+    const cards = Array.from({ length: 12 }, () => mk({ note: 60 }));
+    const cat = makeCatalog(cards);
+    const ids = cards.map((c) => c.id);
+    let m = newMatch(ids.slice(0, 6), ids.slice(6), makeRng(3), ["vague", "vague", "vague"]);
+    m.twists = [{ id: "mercato", turn: 2 }, { id: "remontada", turn: 3 }];
+    const h = m.hand[0].length;
+    m = endTurn(m, cat, [[], [{ id: m.hand[1][0].id, lane: 0 }]], makeRng(4));
+    expect(m.hand[0].length).toBe(h + 2);
+    m = endTurn(m, cat, [[], []], makeRng(4));
+    expect(m.twists[1].side).toBe(0);
+    expect(energyOf(m, 0)).toBe(4);
+  });
+});
+
+describe("duos and rivalries", () => {
+  it("duo: +DUO each when both are in the same camp on the same terrain", () => {
+    const k = mk({ id: 1303, note: 90 }), i = mk({ id: 1311, note: 90 });
+    const s = setup([k, i], [k.id, i.id], [], ["vestiaire", "vestiaire", "vestiaire"]);
+    const x = applyPlays(s.m, s.cat, 0, [{ id: k.id, lane: 0 }, { id: i.id, lane: 0 }]);
+    expect(standing(x, s.cat).lanes[0][0]).toBe(180 + 2 * DUO);
+    const y = applyPlays(s.m, s.cat, 0, [{ id: k.id, lane: 0 }, { id: i.id, lane: 1 }]);
+    expect(standing(y, s.cat).lanes[0][0]).toBe(90);
+  });
+
+  it("rivalry: +RIVAL for the card that joins its rival already on the terrain", () => {
+    const k = mk({ id: 1303, note: 90 }), c = mk({ id: 1307, note: 85 });
+    const s = setup([k, c], [k.id], [c.id], ["vestiaire", "vestiaire", "vestiaire"], 2);
+    let x = applyPlays(s.m, s.cat, 1, [{ id: c.id, lane: 0 }]);
+    x = applyPlays({ ...x, turn: 3 }, s.cat, 0, [{ id: k.id, lane: 0 }]);
+    const bd = unitBreakdown(x, s.cat, 0, x.lanes[0].units[1]);
+    expect(bd.parts).toContainEqual({ label: "rivalité", v: RIVAL });
+    expect(unitPower(x, s.cat, 0, x.lanes[0].units[0])).toBe(85); // the one already there gets nothing
+    // same turn: nobody answers
+    const y = applyPlays(applyPlays(s.m, s.cat, 1, [{ id: c.id, lane: 0 }]), s.cat, 0, [{ id: k.id, lane: 0 }]);
+    expect(standing(y, s.cat).lanes[0]).toEqual([90, 85]);
   });
 });
 

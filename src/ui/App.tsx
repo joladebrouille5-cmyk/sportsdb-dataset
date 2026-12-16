@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { makeCatalog } from "../game/cards";
 import { claimDaily, loadSave, todayLocal } from "../game/economy";
+import { ensureMissions } from "../game/missions";
 import { makeRng } from "../game/rng";
 import { SAVE_KEY } from "../game/constants";
 import type { Card as CardT, Catalog, Save } from "../game/types";
@@ -12,12 +13,16 @@ import { PackOpening } from "./screens/PackOpening";
 import { Collection } from "./screens/Collection";
 import { Deck } from "./screens/Deck";
 import { Match } from "./screens/Match";
+import { Career } from "./screens/Career";
 import { Preview } from "./screens/Preview";
 import { Stadium } from "./Stadium";
 import { Stinger, STINGER_COVER_MS } from "./motion";
 import { reducedMotion } from "./labels";
 
-const SCREEN_LABEL: Record<Screen, string> = { home: "Accueil", shop: "Boutique", open: "Packs", collection: "Collection", deck: "Mon deck", duel: "Match" };
+const SCREEN_LABEL: Record<Screen, string> = { home: "Accueil", shop: "Boutique", open: "Packs", collection: "Collection", deck: "Mon deck", duel: "Match", career: "Carrière" };
+
+/** A new day: the free pack and today's missions. */
+const daily = (s: Save) => ensureMissions(claimDaily(s, todayLocal()), todayLocal());
 
 export function App() {
   const rng = useMemo(() => makeRng(), []);
@@ -25,6 +30,7 @@ export function App() {
   const [save, setSaveState] = useState<Save | null>(null);
   const [screen, setScreen] = useState<Screen>("home");
   const [error, setError] = useState("");
+  const [round, setRound] = useState<string | null>(null);
   const [wipe, setWipe] = useState<{ run: number; to: Screen }>({ run: 0, to: "home" });
   const pending = useRef<number | undefined>(undefined);
   /** Screen change behind a broadcast stinger (instant under reduced motion). */
@@ -51,7 +57,7 @@ export function App() {
         const c = makeCatalog(cards);
         setCat(c);
         let s = loadSave(localStorage.getItem(SAVE_KEY), c, rng);
-        s = claimDaily(s, todayLocal());
+        s = daily(s);
         localStorage.setItem(SAVE_KEY, JSON.stringify(s));
         setSaveState(s);
       })
@@ -62,7 +68,7 @@ export function App() {
   useEffect(() => {
     if (!save) return;
     const t = setInterval(() => {
-      const d = claimDaily(save, todayLocal());
+      const d = daily(save);
       if (d !== save) setSave(d);
     }, 60_000);
     return () => clearInterval(t);
@@ -91,8 +97,12 @@ export function App() {
   if (location.search.includes("preview")) return <Preview cat={cat} />;
 
   const go = (s: Screen) => goRef.current(s);
+  const playRound = (id: string | null) => {
+    setRound(id);
+    if (id) go("duel");
+  };
   return (
-    <AppCtx.Provider value={{ cat, save, setSave, rng, go }}>
+    <AppCtx.Provider value={{ cat, save, setSave, rng, go, round, playRound }}>
       <Stadium />
       <Stinger run={wipe.run} label={SCREEN_LABEL[wipe.to]} />
       <div className={`app screen-${screen}`}>
@@ -103,6 +113,7 @@ export function App() {
         {screen === "collection" && <Collection />}
         {screen === "deck" && <Deck />}
         {screen === "duel" && <Match />}
+        {screen === "career" && <Career />}
         </div>
       </div>
       {!(save.rebalV2 && save.rebalV3) && (
@@ -114,6 +125,23 @@ export function App() {
             <p className="muted">Ta collection et tes packs sont conservés ; certaines cartes changent de rareté.</p>
             <button className="primary" onClick={() => setSave({ ...save, rebalV2: true, rebalV3: true })}>
               Compris
+            </button>
+          </div>
+        </div>
+      )}
+      {save.rebalV2 && save.rebalV3 && !save.newsV4 && (
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="news-title">
+          <div className="bubble panel news">
+            <h2 id="news-title">Nouvelle saison</h2>
+            <ul className="news-list">
+              <li className="n-career"><b>Carrière</b> 6 tournois à thème, des Bleus au Real Madrid. Chaque finale gagnée rapporte des packs.</li>
+              <li className="n-missions"><b>Missions du jour</b> 3 défis par jour, payés en pièces ; les 3 réussis donnent un pack.</li>
+              <li className="n-events"><b>Événements</b> Un par tour à partir du tour 2 : carton rouge, ola du public, temps additionnel…</li>
+              <li className="n-links"><b>Duos et rivalités</b> Khabib et Makhachev ensemble : +3 chacun. Khabib face à McGregor : +5 pour celui qui répond.</li>
+              <li className="n-places"><b>Les places comptent</b> Environ 6 par match : les grandes cartes valent enfin leur coût.</li>
+            </ul>
+            <button className="primary" onClick={() => setSave({ ...save, newsV4: true })}>
+              C'est parti
             </button>
           </div>
         </div>

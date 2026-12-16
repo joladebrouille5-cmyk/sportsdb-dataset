@@ -1,4 +1,5 @@
 import { Facts } from "../Facts";
+import { Links } from "../Links";
 import { useMemo, useState } from "react";
 import { useApp } from "../store";
 import { Icon } from "../icons";
@@ -42,7 +43,7 @@ export function Collection() {
           <input placeholder="Rechercher un nom, un club…" value={q} onChange={(e) => (setQ(e.target.value), setLimit(PAGE))} />
           <div className="chips">
             {(["all", "foot", "basket", "mma", "catch"] as const).map((s) => (
-              <button key={s} className={`chip ${sport === s ? "on" : ""}`} onClick={() => (setSport(s), setLimit(PAGE))}>
+              <button key={s} className={`chip ${s === "all" ? "" : `sc-${s}`} ${sport === s ? "on" : ""}`} onClick={() => (setSport(s), setLimit(PAGE))}>
                 {s === "all" ? "Tous" : SPORT_NAMES[s]}
               </button>
             ))}
@@ -93,10 +94,14 @@ export function Collection() {
               <Card card={sel} size="l" tilt showcase={!!save.owned[sel.id]} owned={!!save.owned[sel.id]} />
               <div className="detail-info">
                 <h2>{sel.name}</h2>
-                <p className="muted">
-                  {SPORT_NAMES[sel.sport]} · {sel.pos} · {sel.team}
-                  {sel.nat && ` · ${sel.nat}`}
+                <p className="meta">
+                  <span className={`sport-tag s-${sel.sport}`}>{SPORT_NAMES[sel.sport]}</span>
+                  <span>
+                    {sel.team}
+                    {sel.nat && <>, {sel.nat}</>}
+                  </span>
                 </p>
+                <Links c={sel} />
                 <Facts c={sel} />
                 {!save.owned[sel.id] && (
                   <button
@@ -107,7 +112,7 @@ export function Collection() {
                       if (s) setSave(s);
                     }}
                   >
-                    Fabriquer · <Icon name="dust" /> {CRAFT_COST[sel.rarity]}
+                    Fabriquer pour <Icon name="dust" /> {CRAFT_COST[sel.rarity]}
                   </button>
                 )}
                 <button onClick={() => setSel(null)}>Fermer</button>

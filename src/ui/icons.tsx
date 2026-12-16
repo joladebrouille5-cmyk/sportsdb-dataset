@@ -48,13 +48,13 @@ export function Crest() {
       <path d="M12 46h40l-4 8H16z" fill="#c8102e" />
       <circle cx="32" cy="22" r="9" fill="#fff" />
       <path d="M32 16.5l4 2.9-1.5 4.6h-5l-1.5-4.6z" fill="#0e1a36" />
-      <text x="32" y="40" textAnchor="middle" fontSize="7.6" fontWeight="900" fill="#fff" fontFamily="Inter, Arial, sans-serif" textLength="44" lengthAdjust="spacingAndGlyphs">MULTI-SPORTS</text>
-      <text x="32" y="52" textAnchor="middle" fontSize="8" fontWeight="900" fill="#fff" fontFamily="Inter, Arial, sans-serif">LEAGUE</text>
+      <text x="32" y="40" textAnchor="middle" fontSize="7.6" fontWeight="900" fill="#fff" fontFamily="Big Shoulders Display, Arial Narrow, sans-serif" textLength="44" lengthAdjust="spacingAndGlyphs">MULTI-SPORTS</text>
+      <text x="32" y="52" textAnchor="middle" fontSize="8" fontWeight="900" fill="#fff" fontFamily="Big Shoulders Display, Arial Narrow, sans-serif">LEAGUE</text>
     </svg>
   );
 }
 
-type IconName = "coin" | "dust" | "pack" | "deck" | "cards" | "play" | "shop" | "back" | "trophy" | "bolt" | "spark";
+type IconName = "coin" | "dust" | "pack" | "deck" | "cards" | "play" | "shop" | "back" | "trophy" | "bolt" | "spark" | "lock" | "check" | "target" | "whistle" | "bracket";
 export function Icon({ name, className = "icon" }: { name: IconName; className?: string }) {
   const p = { className, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (name) {
@@ -138,6 +138,41 @@ export function Icon({ name, className = "icon" }: { name: IconName; className?:
       return (
         <svg {...p}>
           <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
+        </svg>
+      );
+    case "lock":
+      return (
+        <svg {...p}>
+          <rect x="5" y="10.5" width="14" height="10" rx="2" />
+          <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7M12 14.5v2.5" />
+        </svg>
+      );
+    case "check":
+      return (
+        <svg {...p} strokeWidth={2.6}>
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      );
+    case "target":
+      return (
+        <svg {...p}>
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="4.5" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" />
+        </svg>
+      );
+    case "whistle":
+      return (
+        <svg {...p}>
+          <path d="M3 10.5h10.5a5 5 0 1 1-4.6 7H6.5A3.5 3.5 0 0 1 3 14z" />
+          <path d="M13.5 10.5V7h-4M17.5 5l2-2M20 8.5h2" />
+          <circle cx="13.5" cy="15.5" r="1.4" />
+        </svg>
+      );
+    case "bracket":
+      return (
+        <svg {...p}>
+          <path d="M3 5h5v6H3M3 13h5v6H3M8 8h4v8H8M12 12h5M17 9h4v6h-4z" />
         </svg>
       );
   }

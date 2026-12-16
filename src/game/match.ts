@@ -2,6 +2,8 @@ import type { Card, Catalog, StatKey } from "./types";
 import type { Rng } from "./rng";
 import { shuffle } from "./rng";
 import { SLOTS, TERRAIN_BY_ID, TERRAINS, type Fx, type Terrain } from "./terrains";
+import { BLESSURE, CARTON, drawTwists, JEUNES, OLA, PRIME_TIME, TWIST_BY_ID, type Twist } from "./twists";
+import { DUO, isDuo, isRival, RIVAL } from "./links";
 
 export const TURNS = 6;
 export const HAND_START = 3;
@@ -30,6 +32,8 @@ export interface Match {
   uid: number;
   first: Side;
   events: Ev[];
+  /** Match events, one per turn from turn 2 (twists.ts); announced at the start of their turn. */
+  twists: Twist[];
 }
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -51,7 +55,18 @@ export function axisBonus(c: Card, axis: StatKey | "★"): number {
 
 const sportsCount = (cards: Card[]) => new Set(cards.map((c) => c.sport)).size;
 
-/** One line of a card's power: "de base", "sport", "VIT", "terrain", "club", "pays", or an ability name. */
+/** The event of the current turn (announced at its start), if any. */
+export const twistNow = (m: Match): Twist | undefined => m.twists.find((t) => t.turn === m.turn);
+/** Events announced so far (this turn included). */
+export const twistsSoFar = (m: Match): Twist[] => m.twists.filter((t) => t.turn <= m.turn);
+
+/** Energy of a side this turn: the turn number, +1 with "Temps additionnel" or a "Remontada" for that side. */
+export function energyOf(m: Match, side: Side): number {
+  const t = twistNow(m);
+  return m.turn + (t && (t.id === "additionnel" || (t.id === "remontada" && t.side === side)) ? 1 : 0);
+}
+
+/** One line of a card's power: "de base", "sport", "VIT", "terrain", "club", "pays", "duo", "rivalité", an event or an ability name. */
 export interface Part { label: string; v: number }
 export interface Breakdown { parts: Part[]; total: number; double: boolean }
 
@@ -83,6 +98,22 @@ export function unitBreakdown(m: Match, cat: Catalog, li: number, u: Unit, clutc
   const natM = fx.find((f) => f.k === "nat")?.m ?? 1;
   if (mates.some((o) => o.team === c.team)) add("club", CLUB * clubM);
   if (c.nat && mates.some((o) => o.nat === c.nat)) add("pays", NAT * natM);
+  for (const o of mates) if (isDuo(c.id, o.id)) add("duo", DUO);
+  if (enemies.some((e) => e.turn < u.turn && isRival(c.id, e.id))) add("rivalité", RIVAL);
+
+  for (const tw of twistsSoFar(m)) {
+    const nm = TWIST_BY_ID.get(tw.id)!.name;
+    const here = tw.lane === li;
+    if (tw.id === "ola" && here && u.turn === tw.turn) add(nm, OLA);
+    else if (tw.id === "primetime" && u.turn === tw.turn && c.cost >= 5) add(nm, PRIME_TIME);
+    else if (tw.id === "jeunes" && u.turn === tw.turn && c.rarity === 0) add(nm, JEUNES);
+    else if (tw.id === "blessure" && here && u.turn < tw.turn) add(nm, -BLESSURE);
+    else if (tw.id === "carton" && here) {
+      // the best note of the camp on this terrain (first placed on a tie)
+      const top = own.reduce((a, o) => (cat.byId.get(o.id)!.note > cat.byId.get(a.id)!.note ? o : a));
+      if (top.uid === u.uid) add(nm, -CARTON);
+    }
+  }
 
   let double = false;
   for (const f of fx) {
@@ -186,17 +217,26 @@ function draw(m: Match, side: Side, n = 1) {
   }
 }
 
-function startTurn(m: Match) {
+function startTurn(m: Match, cat?: Catalog) {
   m.turn++;
   draw(m, 0);
   draw(m, 1);
   if (m.turn <= 3) m.lanes[m.turn - 1].revealed = true;
+  const t = twistNow(m);
+  if (t?.id === "mercato") {
+    draw(m, 0);
+    draw(m, 1);
+  }
+  if (t?.id === "remontada" && cat) {
+    const { won } = standing(m, cat);
+    if (won[0] !== won[1]) t.side = won[0] < won[1] ? 0 : 1;
+  }
 }
 
 export function newMatch(deck0: number[], deck1: number[], rng: Rng, terrainIds?: string[]): Match {
   const tids = terrainIds ?? shuffle(rng, TERRAINS.map((t) => t.id)).slice(0, 3);
   const m: Match = {
-    turn: 0, over: false, uid: 1, first: 0, events: [],
+    turn: 0, over: false, uid: 1, first: 0, events: [], twists: drawTwists(rng, TURNS),
     lanes: tids.map((tid) => ({ tid, revealed: false, units: [] })),
     pile: [shuffle(rng, deck0), shuffle(rng, deck1)],
     hand: [[], []],
@@ -214,10 +254,12 @@ export type Block = "over" | "notInHand" | "energy" | "closed" | "full";
 export function playBlock(m: Match, cat: Catalog, side: Side, staged: Play[], id: number, li: number): Block | null {
   if (m.over) return "over";
   if (!m.hand[side].some((h) => h.id === id) || staged.some((p) => p.id === id)) return "notInHand";
-  if (energyUsed(staged, cat) + cat.byId.get(id)!.cost > m.turn) return "energy";
+  if (energyUsed(staged, cat) + cat.byId.get(id)!.cost > energyOf(m, side)) return "energy";
   const l = m.lanes[li];
   const t = terrainOf(l);
   if (l.revealed && t.noPlayAfter && m.turn > t.noPlayAfter) return "closed";
+  const tw = twistNow(m);
+  if (tw?.id === "panne" && tw.lane === li) return "closed";
   const n = l.units.filter((u) => u.side === side).length + staged.filter((p) => p.lane === li).length;
   return n < slotsOf(l) ? null : "full";
 }
@@ -261,6 +303,6 @@ export function endTurn(m0: Match, cat: Catalog, plays: [Play[], Play[]], rng: R
           u.mod += f.d;
         }
   if (m.turn >= TURNS) m.over = true;
-  else startTurn(m);
+  else startTurn(m, cat);
   return m;
 }

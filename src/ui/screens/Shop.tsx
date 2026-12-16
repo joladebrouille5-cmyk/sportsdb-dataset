@@ -9,9 +9,9 @@ import { Icon } from "../icons";
 import { plural } from "../labels";
 
 const DESC: Record<PackKind, string> = {
-  standard: "5 cartes · au moins 1 Peu commun",
-  sport: "5 cartes d'un seul sport · au moins 1 Peu commun",
-  elite: "5 cartes · au moins 1 Rare · Épique et Mythique ×3",
+  standard: "5 cartes, dont au moins 1 Peu commun.",
+  sport: "5 cartes du sport choisi, dont au moins 1 Peu commun.",
+  elite: "5 cartes, dont au moins 1 Rare. Épiques et Mythiques 3 fois plus fréquentes.",
 };
 
 export function Shop() {
@@ -37,7 +37,7 @@ export function Shop() {
               {k === "sport" && (
                 <div className="chips">
                   {(Object.keys(SPORT_NAMES) as Sport[]).map((s) => (
-                    <button key={s} className={`chip ${s === sport ? "on" : ""}`} onClick={() => setSport(s)}>
+                    <button key={s} className={`chip sc-${s} ${s === sport ? "on" : ""}`} onClick={() => setSport(s)}>
                       {SPORT_NAMES[s]}
                     </button>
                   ))}
@@ -61,7 +61,7 @@ export function Shop() {
             <Icon name="pack" /> Ouvrir mes packs ({plural(save.unopened.length, "pack", "packs")})
           </button>
         )}
-        <p className="hint">Taux par carte : Commun 70 % · Peu commun 20 % · Rare 7,5 % · Épique 2 % · Mythique 0,5 %. Épique garantie au 20ᵉ pack sans, Mythique au 100ᵉ.</p>
+        <p className="hint">Taux par carte : Commun 70 %, Peu commun 20 %, Rare 7,5 %, Épique 2 %, Mythique 0,5 %. Une Épique est garantie au 20ᵉ pack sans, une Mythique au 100ᵉ.</p>
       </main>
     </>
   );

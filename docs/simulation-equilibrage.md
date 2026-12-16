@@ -9,6 +9,9 @@ selon une courbe de coûts réaliste (coût moyen tiré entre 2,2 et 3,8), avec 
 > les places manquent, chaque camp pose à peu près autant de cartes, et la carte chère redevient rentable. Le bonus
 > d'axe devient fixe et annoncé (+5 pour les spécialistes). Voir « Règle actuelle » en fin de section propositions.
 > Les tableaux ci-dessous décrivent la toute première règle (« puissance = note », 4 places).
+>
+> **Mise à jour 3 (v4).** Les grands terrains passent de 11 à 4 (≈ 6,4 places par match) pour que la rareté compte de
+> nouveau. Voir « v4 » en fin de section propositions, avec la progression d'un joueur dans la Carrière.
 
 Précision : avec 1000 matchs (2000 decks), une tranche de 300 decks a une marge d'environ ±3 points ; une tranche de 50 decks, ±7.
 
@@ -218,6 +221,59 @@ des raretés et des coûts reste la même (Commun 990, Peu commun 450, Rare 216,
 | decks avec un coût 6 | 46,8 % (sans : 51,0 %) | 56,3 % (sans : 48,3 %) |
 | cartes posées par camp | 5,8 sur 7,3 places | 6,4 sur 7,4 places |
 
+### v4 : la rareté compte, événements, duos et rivalités
+
+En v3, la rareté ne changeait presque rien (50 / 53 / 50 % de victoires selon la rareté moyenne du deck) : ouvrir des
+packs ne rendait pas plus fort. Les grands terrains passent donc de 11 à 4 : Stade plein à craquer, Parquet légendaire,
+Sous le panier et Ring du main event gardent 3 places par camp, l'Octogone 1, les autres terrains 2. Un match offre
+environ 6,4 places au lieu de 7,3 : chaque place compte, et la carte chère redevient rentable.
+
+Les événements de match (un par tour, du tour 2 au tour 6), les duos (+3 pour chaque carte) et les rivalités (+5) font
+partie du moteur, donc de la simulation. L'audit des notes (décembre 2026) a corrigé une trentaine de cartes MMA et catch.
+
+| | IA Normal (1000 matchs, graine 7) | IA Difficile (300 matchs, graine 11) |
+|---|---:|---:|
+| decks de rareté moyenne 0-0,5 / 0,5-1 / 1-1,5 / 1,5-2 / 2-2,5 | 10,6 / 37,0 / 53,5 / 59,5 / 51,2 % | 0,0 / 27,0 / 53,7 / 69,4 / 68,3 % |
+| deck plus rare que l'adversaire de 0,15 à 0,5 / de 0,5 à 1 | 63,4 / 68,5 % | 66,7 / 79,4 % |
+| victoires du deck selon la rareté de la carte : Commun / Peu commun / Rare / Épique / Mythique | 43,9 / 49,9 / 53,6 / 55,8 / 53,3 % | 37,7 / 50,1 / 57,1 / 61,0 / 66,5 % |
+| coût moyen du deck < 2 / 2-2,5 / 2,5-3 / 3-3,5 / 3,5-4 / ≥ 4 | 16,7 / 31,1 / 48,7 / 57,3 / 57,7 / 53,2 % | 4,8 / 23,7 / 40,6 / 62,6 / 69,4 / 69,6 % |
+| decks avec un coût 6 | 53,0 % (sans : 49,1 %) | 65,0 % (sans : 46,1 %) |
+| cartes posées par camp | 5,7 sur 6,4 places | 6,0 sur 6,4 places |
+| matchs nuls | 0,2 % | 0 % |
+
+Une collection plus rare gagne plus souvent, sans écraser l'IA Normal. L'IA Difficile, qui pose mieux ses grosses
+cartes, en profite davantage : un deck plus rare de 0,5 à 1 point gagne 79 % de ses matchs. Les tranches extrêmes
+comptent peu de decks (47 pour 0-0,5, 130 pour 2-2,5 avec l'IA Normal), leurs chiffres sont donc moins sûrs.
+
+#### Progression d'un joueur et Carrière
+
+`scripts/progression.ts` suit un joueur qui commence comme une nouvelle sauvegarde (cartes de départ et 3 packs
+Standard), puis ouvre d'autres packs. À chaque étape, son meilleur deck (le « Deck auto » de l'appli) affronte les trois
+niveaux d'IA et chaque manche de la Carrière. Le joueur est joué par le cerveau de l'IA Normal, une bonne image d'un
+joueur occasionnel. 80 matchs par case (marge d'environ ±11 points), graine 13 ; pour les tournois, la finale.
+
+| packs ouverts | rareté moy. du deck | Facile | Normal | Difficile | Quartier | Nations | Combats | NBA | LDC | Panthéon |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 0,78 | 83 % | 38 % | 39 % | 61 % | 25 % | 33 % | 21 % | 15 % | 8 % |
+| 13 | 1,28 | 95 % | 76 % | 51 % | 88 % | 44 % | 53 % | 39 % | 36 % | 28 % |
+| 33 | 1,52 | 95 % | 83 % | 61 % | 91 % | 64 % | 66 % | 46 % | 54 % | 30 % |
+| 83 | 1,67 | 95 % | 90 % | 75 % | 95 % | 56 % | 62 % | 39 % | 54 % | 29 % |
+
+Toutes les manches, à 3 / 13 / 33 packs :
+
+| tournoi | 1ʳᵉ manche | 2ᵉ manche | finale |
+|---|---|---|---|
+| Quartier | Les espoirs 99 / 98 / 99 % | Le club du coin 86 / 99 / 98 % | Les vieux briscards 63 / 85 / 90 % |
+| Nations | Les Bleus 54 / 83 / 85 % | La Seleção 25 / 55 / 61 % | Albiceleste 18 / 40 / 56 % |
+| Combats | Main event UFC 18 / 60 / 63 % | WrestleMania 21 / 51 / 64 % | UFC 229 24 / 51 / 55 % |
+| NBA | Los Angeles Lakers 55 / 85 / 81 % | Golden State Warriors 33 / 68 / 66 % | Boston Celtics 21 / 41 / 43 % |
+| LDC | Bayern Munich 19 / 33 / 31 % | FC Barcelone 24 / 46 / 38 % | Real Madrid 21 / 31 / 48 % |
+| Panthéon | Dream Team 9 / 54 / 55 % | Ballons d'or 19 / 34 / 40 % | Panthéon 14 / 19 / 34 % |
+
+La difficulté monte d'un tournoi à l'autre, et chaque tournoi devient jouable après quelques packs. La finale NBA
+(Boston Celtics) passe de l'IA Difficile à l'IA Normal : elle plafonnait à 25 % avec 13 packs, plus dure que la finale
+de la Ligue des champions qui vient après. Le Panthéon reste le défi de fin de jeu (34 % en finale à 33 packs).
+
 ### Ce qui reste inchangé
 
 Les ids (les sauvegardes restent valides). Depuis la v3, raretés et capacités suivent le palmarès réel.
@@ -227,6 +283,7 @@ Les ids (les sauvegardes restent valides). Depuis la v3, raretés et capacités 
 ```bash
 npm run simulate -- 1000 1 7            # règle du jeu (note + bonus, places comptées)
 npm run simulate -- 300 2 11            # IA Difficile
+npm run progression -- 80 13            # progression d'un joueur : niveaux d'IA et manches de la Carrière
 SLOTS="3,octogone=2" npm run simulate -- 1000 1 7   # hypothèse : 3 places partout, 2 dans l'Octogone
 npm run simulate -- 1000 1 7 0 cartes-modifiées.json    # proposition 2 (fichier de cartes au même schéma)
 ```

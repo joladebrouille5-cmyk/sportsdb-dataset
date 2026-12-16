@@ -1,0 +1,6 @@
+/* Bundled typefaces (work offline in the APK): Big Shoulders Display for titles, numbers and names (stadium
+   signage), Archivo for the interface text. */
+@import "@fontsource/big-shoulders-display/700";
+@import "@fontsource/big-shoulders-display/800";
+@import "@fontsource/big-shoulders-display/900";
+@import "@fontsource-variable/archivo/wght";

@@ -20,6 +20,8 @@ V2 = os.path.join(ROOT, "cards-v2.json")
 OUT = os.path.join(ROOT, "public", "data", "cards.json")
 COSMETIC = ("pid", "bio", "iso", "badge")
 GAMEPLAY = ("id", "name", "sport", "pos", "team", "nat", "rarity", "note", "cost", "stats", "ability", "facts", "img", "bg")
+# One name per club: the club bonus of a match compares names, so "Paris SG" and "Paris Saint-Germain" must agree.
+TEAM_ALIASES = {"Paris SG": "Paris Saint-Germain", "Atletico Madrid": "Atlético Madrid"}
 
 
 def main():
@@ -37,6 +39,7 @@ def main():
         prev = old.get(c["id"], {})
         card = {k: c[k] for k in GAMEPLAY if c.get(k) is not None}
         card["ability"] = c.get("ability")  # explicit null for Communes
+        card["team"] = TEAM_ALIASES.get(card["team"], card["team"])
         for k in COSMETIC:
             if prev.get(k) is not None:
                 card[k] = prev[k]

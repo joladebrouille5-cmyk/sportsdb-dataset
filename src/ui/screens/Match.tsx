@@ -8,10 +8,14 @@ import { Facts } from "../Facts";
 import { Count, SPORT_BANDS } from "../motion";
 import { reducedMotion } from "../labels";
 import { validateDeck } from "../../game/deck";
-import { rewardFor } from "../../game/economy";
+import { rewardFor, todayLocal } from "../../game/economy";
+import { canPlayRound, opponentDeck, ROUND_BY_ID, ROUND_NAMES, winRound } from "../../game/career";
+import { matchReport, progressMissions } from "../../game/missions";
+import { TWIST_BY_ID, twistText, type Twist } from "../../game/twists";
 import { DECK_SIZE, LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
 import {
-  AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, energyUsed, newMatch, playBlock, previewBreakdown,
+  AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, energyOf, energyUsed, newMatch, playBlock, previewBreakdown,
+  twistNow, twistsSoFar,
   HAND_START, slotsOf, standing, terrainOf, TURNS, unitBreakdown, unitPower, winner,
   type Block, type Breakdown, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
@@ -23,6 +27,7 @@ const TUTO = [
   { t: "3 terrains", b: `La puissance d'une carte part de sa note. Chaque terrain annonce ses bonus : +${AFFINITY} pour les athlètes de son sport (pelouse, parquet, ring, cage), +${AXIS_BONUS} pour les spécialistes de sa stat (VIT, TEC ou PUI), plus sa règle. Touche une carte posée pour voir le calcul. Les terrains se dévoilent aux tours 1, 2 et 3.` },
   { t: "Les places sont comptées", b: "2 places par camp sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone : 5 à 9 en tout, affichées en haut. Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : le meilleur terrain pour elle est en jaune." },
   { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Tant que le tour n'est pas fini, appui long sur une carte posée pour la reprendre. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte." },
+  { t: "Événements, duos, rivalités", b: "À partir du tour 2, un événement par tour change la donne pour les deux camps : carton rouge, ola du public, temps additionnel… Les vrais duos (Khabib et Makhachev) gagnent +3 ensemble, et une carte qui rejoint son rival déjà en face (Khabib contre McGregor) gagne +5." },
 ];
 
 const BLOCK_TEXT: Record<Block, string> = { over: "Match terminé", notInHand: "Déjà posée", energy: "⚡ insuffisante", closed: "Terrain fermé", full: "Complet" };
@@ -122,7 +127,7 @@ function fullBoard(m0: MatchT): MatchT {
  * Pre-match broadcast: the three terrains (still hidden) slide in with their places, then the total rolls up,
  * so the player knows from the start how many cards they will really be able to put down. Tap to skip.
  */
-function MatchIntro({ m, level, onDone }: { m: MatchT; level: Level; onDone: () => void }) {
+function MatchIntro({ m, opp, sub, onDone }: { m: MatchT; opp: string; sub?: string; onDone: () => void }) {
   const cap = m.lanes.reduce((a, l) => a + slotsOf(l), 0);
   const [total, setTotal] = useState(0);
   useEffect(() => {
@@ -141,8 +146,9 @@ function MatchIntro({ m, level, onDone }: { m: MatchT; level: Level; onDone: () 
         <i className="live-dot" /> Avant-match
       </p>
       <h2 className="intro-title">
-        Toi <small>vs</small> {LEVEL_NAMES[level]}
+        Toi <small>vs</small> {opp}
       </h2>
+      {sub && <p className="intro-sub">{sub}</p>}
       <div className="intro-lanes">
         {m.lanes.map((l, li) => (
           <div key={li} className="intro-lane" style={{ animationDelay: `${0.35 + li * 0.15}s` }}>
@@ -179,19 +185,27 @@ function RewardCount({ coins }: { coins: number }) {
   return <Count value={v} ms={800} />;
 }
 
-/** Lower third at the start of each turn: "TOUR 3 · 3 ⚡", and the terrain revealed this turn. */
-function TurnBanner({ m, won }: { m: MatchT; won: [number, number] }) {
+/** Lower third at the start of each turn: "TOUR 3 · 3 ⚡", the terrain revealed this turn and the event of the turn. */
+function TurnBanner({ m, won, laneName }: { m: MatchT; won: [number, number]; laneName: (li: number) => string }) {
+  const tw = twistNow(m);
   const last = m.turn === TURNS;
   const lead = won[0] > won[1] ? `Tu mènes ${won[0]}–${won[1]}` : won[1] > won[0] ? `L'IA mène ${won[1]}–${won[0]}` : won[0] ? `Égalité ${won[0]}–${won[1]}` : "";
   const revealed = m.turn <= 3 ? terrainOf(m.lanes[m.turn - 1]) : null;
   return (
-    <div className={`turn-banner ${last ? "last" : ""}`} key={m.turn} aria-live="polite">
+    <div className={`turn-banner ${last ? "last" : ""} ${tw ? "has-tw" : ""}`} key={m.turn} aria-live="polite">
       <div className="tb-main">
         <b>{last ? "Dernier tour" : `Tour ${m.turn}`}</b>
         <span>
-          {m.turn} <Icon name="bolt" />
+          {energyOf(m, 0)} <Icon name="bolt" />
         </span>
       </div>
+      {tw && (
+        <div className="tb-twist">
+          <Icon name="whistle" />
+          <b>{TWIST_BY_ID.get(tw.id)!.name}</b>
+          <span>{twistText(tw, tw.lane != null ? laneName(tw.lane) : undefined)}</span>
+        </div>
+      )}
       {revealed && (
         <div className={`tb-sub ${revealed.sport ? `s-${revealed.sport}` : ""}`}>
           {revealed.sport && <SportIcon sport={revealed.sport} />}
@@ -227,18 +241,32 @@ function PlayFx({ h }: { h: Highlight }) {
   );
 }
 
-type Sheet = { kind: "hand"; id: number } | { kind: "unit"; li: number; uid: number } | { kind: "terrain"; li: number } | null;
+type Sheet = { kind: "hand"; id: number } | { kind: "unit"; li: number; uid: number } | { kind: "terrain"; li: number } | { kind: "twists" } | null;
+
+/** Events that mark a terrain on the board now: a red card or an injury for the rest of the match, an ola or a power cut this turn. */
+const laneTwists = (m: MatchT, li: number): Twist[] =>
+  m.over ? twistsSoFar(m).filter((t) => t.lane === li && (t.id === "carton" || t.id === "blessure"))
+    : twistsSoFar(m).filter((t) => t.lane === li && (t.id === "carton" || t.id === "blessure" || ((t.id === "ola" || t.id === "panne") && t.turn === m.turn)));
+
+interface Reward {
+  res: "win" | "loss" | "draw";
+  coins: number;
+  career?: { coins: number; trophy?: string; prize?: string };
+  missions: { text: string; coins: number }[];
+  missionPack: boolean;
+}
 
 export function Match() {
-  const { save, setSave, cat, rng, go } = useApp();
+  const { save, setSave, cat, rng, go, round: pendingRound, playRound } = useApp();
   const [level, setLevel] = useState<Level | null>(null);
+  const [roundId, setRoundId] = useState<string | null>(null);
   const [m, setM] = useState<MatchT | null>(null);
   const [prevUid, setPrevUid] = useState(0);
   const [staged, setStaged] = useState<Play[]>([]);
   const [revealing, setRevealing] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [tuto, setTuto] = useState(save.tuto && save.tutoV3 ? -1 : 0);
-  const [reward, setReward] = useState<{ res: "win" | "loss" | "draw"; coins: number } | null>(null);
+  const [reward, setReward] = useState<Reward | null>(null);
   const [intro, setIntro] = useState(false);
   const [banner, setBanner] = useState(0);
   const [act, setAct] = useState<Highlight | null>(null);
@@ -250,12 +278,15 @@ export function Match() {
   useEffect(() => clearTimers, []);
   const deckOk = validateDeck(save.deck, save, cat);
 
-  const start = (lv: Level) => {
+  /** A quick match against the AI of a level, or a career round (its themed deck and level). */
+  const start = (lv: Level, rid: string | null = null) => {
     clearTimers();
     setAct(null);
     setRevealing(false);
-    setLevel(lv);
-    let mm = newMatch(save.deck, aiDeck(cat, lv, rng), rng);
+    const rd = rid ? ROUND_BY_ID.get(rid) : undefined;
+    setRoundId(rd ? rid : null);
+    setLevel(rd ? rd.r.level : lv);
+    let mm = newMatch(save.deck, rd ? opponentDeck(cat, rd.r, rng) : aiDeck(cat, lv, rng), rng);
     if (import.meta.env.DEV) {
       const forced = new URLSearchParams(location.search).get("terrains")?.split(",");
       forced?.forEach((tid, i) => mm.lanes[i] && (mm.lanes[i].tid = tid));
@@ -271,6 +302,12 @@ export function Match() {
     setReward(null);
   };
 
+  // A career round chosen on the career screen starts right away.
+  useEffect(() => {
+    if (pendingRound && deckOk.ok) start(0, pendingRound);
+    if (pendingRound) playRound(null);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Board as the player sees it: their hidden plays placed (no "À la pose" yet).
   const view = useMemo(() => (m ? applyPlays(m, cat, 0, staged) : null), [m, staged, cat]);
   useEffect(() => {
@@ -278,15 +315,24 @@ export function Match() {
     const w = winner(m, cat);
     const res = w === 0 ? "win" : w === 1 ? "loss" : "draw";
     const coins = rewardFor(res, level);
-    setSave({ ...save, coins: save.coins + coins, wins: save.wins + (res === "win" ? 1 : 0), losses: save.losses + (res === "loss" ? 1 : 0) });
-    setReward({ res, coins });
-  }, [m, revealing, reward, level, cat, save, setSave]);
+    let s = { ...save, coins: save.coins + coins, wins: save.wins + (res === "win" ? 1 : 0), losses: save.losses + (res === "loss" ? 1 : 0) };
+    let career: Reward["career"];
+    if (roundId && res === "win") {
+      const rw = winRound(s, roundId);
+      s = rw.save;
+      career = { coins: rw.coins, trophy: rw.tournament?.name, prize: rw.tournament?.prizeText };
+    }
+    const mr = progressMissions(s, matchReport(m, cat, res, level, !!roundId && res === "win"), todayLocal());
+    setSave(mr.save);
+    setReward({ res, coins, career, missions: mr.done, missionPack: mr.pack });
+  }, [m, revealing, reward, level, roundId, cat, save, setSave]);
 
   // A turn banner once the reveal is over (and after the pre-match intro).
   useEffect(() => {
     if (!m || m.over || revealing || intro) return;
     setBanner(m.turn);
-    const t = window.setTimeout(() => setBanner(0), reducedMotion() ? 900 : 1700);
+    // an event to read keeps the banner up longer
+    const t = window.setTimeout(() => setBanner(0), reducedMotion() ? 900 : twistNow(m) ? 2600 : 1700);
     return () => window.clearTimeout(t);
   }, [m?.turn, m?.over, revealing, intro]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -304,24 +350,28 @@ export function Match() {
             </div>
           ) : (
             <>
-              <h2>Choisis ton adversaire</h2>
+              <h2 className="plate-h">Choisis ton adversaire</h2>
               <div className="levels">
                 {([0, 1, 2] as Level[]).map((lv) => (
                   <button key={lv} className={`big lv${lv}`} onClick={() => start(lv)}>
                     <span>
                       {LEVEL_NAMES[lv]}
                       <small>
-                        victoire +{REWARD_WIN[lv]} · défaite ou nul +{REWARD_OTHER}
+                        Victoire +{REWARD_WIN[lv]}, sinon +{REWARD_OTHER}
                       </small>
                     </span>
-                    <Icon name="coin" />
+                    <span className="lv-pips" aria-hidden="true">
+                      {[0, 1, 2].map((i) => (
+                        <i key={i} className={i <= lv ? "on" : ""} />
+                      ))}
+                    </span>
                   </button>
                 ))}
               </div>
               <button onClick={() => go("deck")}>
                 <Icon name="deck" /> Modifier mon deck
               </button>
-              <p className="hint">6 tours · 3 terrains · gagne-en 2 sur 3.</p>
+              <p className="hint">6 tours, 3 terrains : gagnes-en 2 pour remporter le match.</p>
             </>
           )}
         </main>
@@ -331,7 +381,10 @@ export function Match() {
   const v = view!;
   const st = standing(v, cat);
   const used = energyUsed(staged, cat);
-  const left = m.turn - used;
+  const left = energyOf(m, 0) - used;
+  const rd = roundId ? ROUND_BY_ID.get(roundId) : undefined;
+  const oppName = rd ? rd.r.name : `IA ${LEVEL_NAMES[level]}`;
+  const tw = m.over ? undefined : twistNow(m);
   const handIds = new Set(staged.map((p) => p.id));
   const busy = revealing || m.over;
 
@@ -410,7 +463,7 @@ export function Match() {
 
   return (
     <>
-      <TopBar title={`Match · ${LEVEL_NAMES[level]}`} />
+      <TopBar title={rd ? rd.r.name : `Match ${LEVEL_NAMES[level].toLowerCase()}`} />
       <main className="match">
         <div className="hud">
           <span className="turn">
@@ -433,6 +486,16 @@ export function Match() {
             <Count value={m.over ? 0 : left} ms={250} />
           </span>
         </div>
+        {tw && (
+          <button type="button" className="twist-strip" onClick={() => setSheet({ kind: "twists" })}>
+            <span className="tw-tag">
+              <Icon name="whistle" />
+              <b>{TWIST_BY_ID.get(tw.id)!.name}</b>
+            </span>
+            <span className="tw-rule">{TWIST_BY_ID.get(tw.id)!.short}</span>
+            {tw.lane != null && <span className="tw-where">{laneName(tw.lane)}</span>}
+          </button>
+        )}
         <p className="sr-only" aria-live="polite">
           {act ? `${act.name} ${act.move} : ${act.result}` : ""}
         </p>
@@ -450,9 +513,17 @@ export function Match() {
             const theirs = l.units.filter((u) => u.side === 1);
             const kind = l.revealed ? (t.sport ?? "neutral") : "hidden";
             const verdict = m.over && !revealing ? (me > ai ? "won" : ai > me ? "lost" : "tied") : "";
+            const closed = !m.over && tw?.id === "panne" && tw.lane === li;
             return (
-              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""} ${verdict} ${act?.li === li ? `playing ${act.side === 0 ? "by-me" : "by-ai"} ${act.outcome}` : ""}`} style={{ ["--d" as string]: `${li * 0.4}s` }}>
+              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""} ${verdict} ${closed ? "closed" : ""} ${act?.li === li ? `playing ${act.side === 0 ? "by-me" : "by-ai"} ${act.outcome}` : ""}`} style={{ ["--d" as string]: `${li * 0.4}s` }}>
                 <Venue key={`${l.tid}-${l.revealed}`} kind={kind} tid={l.revealed ? l.tid : undefined} />
+                {laneTwists(v, li).length > 0 && (
+                  <span className="lane-tags">
+                    {laneTwists(v, li).map((x) => (
+                      <span key={x.id} className={`lane-tag tt-${x.id}`}>{TWIST_BY_ID.get(x.id)!.name}</span>
+                    ))}
+                  </span>
+                )}
                 {act?.li === li && <PlayFx key={`${m.turn}-${act.uid}`} h={act} />}
                 <div className="side ai">
                   {theirs.map((u) => tile(li, u))}
@@ -611,6 +682,33 @@ export function Match() {
           );
         })()}
 
+        {sheet?.kind === "twists" && (
+          <div className="modal sheet" onClick={() => setSheet(null)}>
+            <div className="bubble panel twist-sheet" onClick={(e) => e.stopPropagation()}>
+              <h2>Événements du match</h2>
+              <ol className="tw-list">
+                {m.twists.map((x) => {
+                  const known = x.turn <= m.turn;
+                  return (
+                    <li key={x.turn} className={`${known ? "" : "later"} ${x.turn === m.turn && !m.over ? "now" : ""}`}>
+                      <span className="tw-turn">Tour {x.turn}</span>
+                      {known ? (
+                        <span>
+                          <b>{TWIST_BY_ID.get(x.id)!.name}</b> {twistText(x, x.lane != null ? laneName(x.lane) : undefined)}
+                          {x.id === "remontada" && (x.side == null ? " Personne n'en profite." : x.side === 0 ? " Pour toi." : " Pour l'adversaire.")}
+                        </span>
+                      ) : (
+                        <span className="muted">Annoncé au début du tour</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              <button onClick={() => setSheet(null)}>Fermer</button>
+            </div>
+          </div>
+        )}
+
         {sheet?.kind === "terrain" && (() => {
           const l = v.lanes[sheet.li];
           const t = terrainOf(l);
@@ -637,6 +735,11 @@ export function Match() {
                     <p className="muted">{placesText(slotsOf(l))}.</p>
                   </>
                 )}
+                {twistsSoFar(v).filter((x) => x.lane === sheet.li).map((x) => (
+                  <p key={x.turn} className="tw-note">
+                    <Icon name="whistle" /> <b>{TWIST_BY_ID.get(x.id)!.name}</b> (tour {x.turn}) : {twistText(x, laneName(sheet.li))}
+                  </p>
+                ))}
                 <p>
                   Toi <b className="me-c">{me}</b> – <b className="ai-c">{ai}</b> Adversaire
                 </p>
@@ -646,8 +749,10 @@ export function Match() {
           );
         })()}
 
-        {intro && <MatchIntro m={m} level={level} onDone={() => setIntro(false)} />}
-        {!intro && banner > 0 && banner === m.turn && !m.over && <TurnBanner m={m} won={st.won} />}
+        {intro && (
+          <MatchIntro m={m} opp={oppName} sub={rd ? `${rd.t.name}, ${ROUND_NAMES[rd.ri].toLowerCase()}` : undefined} onDone={() => setIntro(false)} />
+        )}
+        {!intro && banner > 0 && banner === m.turn && !m.over && <TurnBanner m={m} won={st.won} laneName={laneName} />}
 
         {tuto >= 0 && !intro && (
           <div className="modal tuto">
@@ -682,10 +787,10 @@ export function Match() {
                     <i key={c} style={{ background: c, animationDelay: `${1.45 + i * 0.05}s` }} />
                   ))}
                 </span>
-                <span className="eb-text">{reward.res === "win" ? "VICTOIRE" : reward.res === "loss" ? "DÉFAITE" : "MATCH NUL"}</span>
+                <span className="eb-text">{reward.res === "win" ? "Victoire" : reward.res === "loss" ? "Défaite" : "Match nul"}</span>
               </div>
               <p className="muted">
-                Terrains {st.won[0]} – {st.won[1]} · puissance totale {st.total[0]} – {st.total[1]}
+                Terrains {st.won[0]}–{st.won[1]}, puissance totale {st.total[0]}–{st.total[1]}
               </p>
               {(() => {
                 const side = reward.res === "loss" ? 1 : 0;
@@ -696,10 +801,10 @@ export function Match() {
                   <div className={`mvp ${side ? "ai" : "me"}`}>
                     <img src={c.img} alt="" />
                     <div>
-                      <small>MVP du match{side ? " · adversaire" : ""}</small>
+                      <small>{side ? "MVP adverse" : "MVP du match"}</small>
                       <b>{c.name}</b>
                       <span>
-                        {best.power} de puissance · {terrainOf(m.lanes[best.li]).name}
+                        {best.power} de puissance sur {terrainOf(m.lanes[best.li]).name}
                       </span>
                       {c.facts?.[0] && <em>{c.facts[0]}</em>}
                     </div>
@@ -707,20 +812,56 @@ export function Match() {
                 );
               })()}
               <p className="reward">
-                +<RewardCount coins={reward.coins} /> <Icon name="coin" />
+                +<RewardCount coins={reward.coins + (reward.career?.coins ?? 0) + reward.missions.reduce((a, x) => a + x.coins, 0)} /> <Icon name="coin" />
               </p>
+              {(reward.career || reward.missions.length > 0) && (
+                <ul className="end-list">
+                  {reward.career && reward.career.coins > 0 && rd && (
+                    <li className="el-career">
+                      <Icon name="bracket" /> {ROUND_NAMES[rd.ri]} gagnée : +{reward.career.coins}
+                    </li>
+                  )}
+                  {reward.career?.trophy && (
+                    <li className="el-trophy">
+                      <Icon name="trophy" /> {reward.career.trophy} remporté ! {reward.career.prize} ajouté{reward.career.prize?.includes("+") || reward.career.prize?.startsWith("2") ? "s" : ""} à tes packs
+                    </li>
+                  )}
+                  {reward.missions.map((x) => (
+                    <li key={x.text} className="el-mission">
+                      <Icon name="target" /> Mission accomplie : {x.text} (+{x.coins})
+                    </li>
+                  ))}
+                  {reward.missionPack && (
+                    <li className="el-pack">
+                      <Icon name="pack" /> Les 3 missions du jour : un Pack Standard t'attend
+                    </li>
+                  )}
+                </ul>
+              )}
               <div className="row">
-                <button className="primary" onClick={() => start(level)}>
+                {rd && reward.res === "win" && (() => {
+                  const nxt = rd.ri < rd.t.rounds.length - 1 ? rd.t.rounds[rd.ri + 1] : null;
+                  return nxt && canPlayRound(save, nxt.id) ? (
+                    <button className="primary" onClick={() => start(nxt.level, nxt.id)}>
+                      {ROUND_NAMES[rd.ri + 1]}
+                    </button>
+                  ) : null;
+                })()}
+                <button className={rd && reward.res === "win" ? "" : "primary"} onClick={() => start(level, roundId)}>
                   Rejouer
                 </button>
-                <button
-                  onClick={() => {
-                    setReward(null);
-                    setM(null);
-                  }}
-                >
-                  Changer de niveau
-                </button>
+                {rd ? (
+                  <button onClick={() => go("career")}>Carrière</button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setReward(null);
+                      setM(null);
+                    }}
+                  >
+                    Changer de niveau
+                  </button>
+                )}
                 <button onClick={() => go("home")}>Accueil</button>
               </div>
             </div>

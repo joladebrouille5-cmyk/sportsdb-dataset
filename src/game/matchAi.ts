@@ -62,7 +62,7 @@ export function aiPlays(m: Match, cat: Catalog, side: Side, level: Level, rng: R
 }
 
 /** Opponent decks: Facile = Communes/Peu communes, Normal = up to Rare, Difficile = everything. */
-const AI_POOL: Record<Level, number[]> = { 0: [26, 8, 0, 0, 0], 1: [24, 12, 4, 0, 0], 2: [20, 14, 9, 3, 1] };
+const AI_POOL: Record<Level, number[]> = { 0: [26, 8, 0, 0, 0], 1: [26, 10, 2, 0, 0], 2: [20, 14, 9, 3, 1] };
 export function aiDeck(cat: Catalog, level: Level, rng: Rng): number[] {
   const pool = AI_POOL[level].flatMap((n, r) => shuffle(rng, cat.bucket.all[r]).slice(0, n));
   return autoDeck(pool);

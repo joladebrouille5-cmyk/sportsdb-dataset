@@ -34,7 +34,8 @@ export function Walkout({ card, onDone }: { card: CardT; onDone: () => void }) {
         <div className="clue" key="pos">
           <SportIcon sport={card.sport} />
           <div className="label">
-            {SPORT_NAMES[card.sport]} · {POS_FR(card.pos)}
+            {POS_FR(card.pos)}
+            <small>{SPORT_NAMES[card.sport]}</small>
           </div>
         </div>
       )}

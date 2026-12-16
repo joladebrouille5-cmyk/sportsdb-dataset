@@ -3,6 +3,7 @@ import raw from "../../public/data/cards.json";
 import { makeCatalog } from "./cards";
 import { autoDeck } from "./deck";
 import type { Card } from "./types";
+import { LINKS } from "./links";
 
 const cards = raw as unknown as Card[];
 
@@ -30,5 +31,12 @@ describe("public/data/cards.json (v2)", () => {
     const d = autoDeck(cat.cards);
     expect(new Set(d).size).toBe(12);
     expect(d.filter((id) => cat.byId.get(id)!.cost === 6)).toHaveLength(1);
+  });
+
+  it("duos and rivalries name real cards, each pair once", () => {
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    for (const l of LINKS) expect([byId.get(l.a)?.name, byId.get(l.b)?.name]).toEqual(l.names);
+    const keys = LINKS.map((l) => [l.a, l.b].sort().join("-"));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

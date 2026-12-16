@@ -30,12 +30,14 @@ La partie est sauvegardée dans le navigateur (par appareil).
   UFC/PFL/KSW (victoires, KO, soumissions, combats pour le titre, têtes d'affiche), salaire et niveau actuel. Les stats
   VIT/TEC/PUI suivent le profil réel (poste, taille, poids, âge, façon de gagner). Chaque fiche affiche « Pourquoi 94 ? »
   avec 3 faits (« 8× Ballon d'Or », « Bilan 19-2 »). La rareté est le rang dans son sport (top 2 % Mythique).
-- **Raretés** (chance par carte de pack) : Commun 70 % · Peu commun 20 % (+3 sur sa meilleure stat) ·
-  Rare 7,5 % (+5 partout + une capacité) · Épique 2 % (capacité plus forte) · Mythique 0,5 % (capacité signature).
+- **Raretés** (chance par carte de pack) : Commun 70 %, Peu commun 20 % (+3 sur sa meilleure stat),
+  Rare 7,5 % (+5 partout + une capacité), Épique 2 % (capacité plus forte), Mythique 0,5 % (capacité signature).
 - **Packs** : 1 pack gratuit par jour ; Standard 100, Sport 150, Élite 500 pièces. Épique garantie au plus tard au 20ᵉ pack
   sans Épique, Mythique au 100ᵉ. Doublons → poussière pour fabriquer la carte de son choix.
 - **Match « Terrains »** : deck de **12 cartes**, **6 tours**, énergie = numéro du tour (le chiffre en haut à droite d'une
-  carte est son coût). 3 terrains tirés au hasard (dévoilés aux tours 1, 2, 3), **2 places par camp** sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone (5 à 9 places en tout, connues dès le début).
+  carte est son coût). 3 terrains tirés au hasard (dévoilés aux tours 1, 2, 3), **2 places par camp** sur un terrain,
+  3 sur les 4 grands terrains (Stade plein à craquer, Parquet légendaire, Sous le panier, Ring du main event), 1 dans l'Octogone (environ 6 places par
+  match, connues dès le début) : les places sont rares, les grandes cartes valent leur coût.
   Les deux camps posent en secret, puis tout se révèle (celui qui mène révèle d'abord). Après le tour 6, gagne
   **2 terrains sur 3** (égalité : puissance totale).
   - Chaque terrain fait compter une stat (VIT, TEC, PUI ou ★) et a une règle (23 terrains).
@@ -44,10 +46,24 @@ La partie est sauvegardée dans le navigateur (par appareil).
     SOUMIS ! ») ; « ARRÊT ! / CONTRÉ ! » si l'autre camp garde l'avantage. Fin de match : MVP avec son palmarès.
   - **Puissance** d'une carte = sa **note** + des bonus tous annoncés : **+3 sport** pour les athlètes du sport du terrain (pelouse → foot, parquet → basket, cage → MMA, ring → catch), **+5** sur un terrain VIT/TEC/PUI pour les spécialistes de cette stat (leur meilleure stat), plus la règle du terrain, le collectif et les capacités. Touche une carte posée : « 54 de base +3 sport +2 terrain = 59 ».
     **Collectif** : +2 si un coéquipier du même club est sur le terrain, +1 pour la même nationalité.
+    **Duos et rivalités réels** (`src/game/links.ts`) : Khabib et Makhachev, Curry et Durant, les Uso… +3 chacun s'ils
+    jouent sur le même terrain ; une carte qui rejoint un terrain où son rival adverse était déjà (Messi / Ronaldo,
+    Khabib / McGregor, Cody / Reigns…) gagne +5.
+  - **Événements** (`src/game/twists.ts`) : un par tour à partir du tour 2, annoncé aux deux camps avant de jouer :
+    Ola du public, Prime time, Jeunes pousses, Carton rouge, Blessure, Mercato, Remontada, Temps additionnel, Coupure de
+    courant. Chaque effet apparaît dans le détail de la puissance sous le nom de l'événement.
   - **Capacités**, selon la rareté et la meilleure stat (le style de l'athlète) : Peu commun Régulier / Endurant, Rare
     Sprinteur (VIT) / Meneur (TEC) / Mur (PUI), Épique Clutch / Capitaine / Intimidation, Mythique Légende — et Ballon d'or
     pour les vrais lauréats.
 - **Récompenses** : victoire 30 / 50 / 80 🪙 (Facile / Normal / Difficile), défaite ou nul 10 🪙.
+- **Carrière** (`src/game/career.ts`) : 6 tournois à thème de 3 manches (quart, demi, finale), du Tournoi de quartier au
+  Panthéon en passant par la Coupe des nations, la Nuit des combats, les Finales NBA et la Ligue des champions. Chaque
+  adversaire joue les cartes de son thème (les Bleus, les Warriors, le Real Madrid…). Première victoire d'une manche :
+  des pièces ; finale gagnée : des packs, et le tournoi suivant s'ouvre.
+- **Missions du jour** (`src/game/missions.ts`) : 3 défis tirés chaque jour (gagner un match, poser 3 cartes d'un sport,
+  gagner les 3 terrains…), payés en pièces ; les 3 réussies donnent un Pack Standard.
+- **Aide au deck** : courbe d'énergie avec la cible conseillée par coût, alertes (pas assez de petites cartes, coût
+  moyen trop haut, trop de cartes à 6), bouton « Compléter » qui garde tes choix, duos à former.
 
 ## Développement
 
@@ -57,8 +73,9 @@ python3 -m pytest pipeline/tests -q
 ```
 
 - `src/game/` : logique pure (packs, pitié, économie, deck, moteur de match `match.ts`, terrains, capacités, IA `matchAi.ts`).
-- Équilibrage vérifié par simulation : avec ~20 packs ouverts et le deck auto, ~70 % de victoires contre l'IA Normal ;
-  le deck auto bat un deck aléatoire ~76 % du temps.
+- Équilibrage vérifié par simulation (`npm run simulate`, `npm run progression`, détails dans
+  `docs/simulation-equilibrage.md`) : un deck plus rare gagne plus souvent sans tout écraser, et la Carrière monte en
+  difficulté d'un tournoi à l'autre.
 - `src/ui/` : écrans React et rendu des cartes (`Card.tsx`, `card.css`).
 - `pipeline/` : génération de `public/data/cards.json` et des images `public/img/`.
 
@@ -79,7 +96,12 @@ TheSportsDB. Les ids ne changent jamais : les collections sauvegardées restent 
 
 Quand TheSportsDB est incomplet, `pipeline/overrides.json` corrige une carte à la main (titres manquants, bilan de
 combat, gabarit, lignes « Pourquoi ? », note visée) avec la raison de chaque correction ; `ratings.py` l'applique à chaque
-recalcul. Aujourd'hui : Khabib Nurmagomedov, Gunther, Logan Paul.
+recalcul. Une note visée fixe le rang de la carte dans son sport ; quand plusieurs cartes visent la même note, la suivante
+prend le rang juste en dessous. Aujourd'hui : Khabib Nurmagomedov, Gunther, Logan Paul, puis l'audit de décembre 2026
+(Tom Aspinall, Georges St-Pierre, Daniel Cormier, Zhang Weili, Julianna Peña, Alexa Grasso, Raquel Pennington,
+Belal Muhammad, Jéssica Andrade ; Damian Priest, Iyo Sky, Tiffany Stratton, Liv Morgan, Bianca Belair, Nia Jax,
+Jade Cargill, LA Knight, Jacob Fatu, Alexa Bliss, et le rang d'anciens champions du monde qu'ils auraient fait reculer).
+`merge_v2.py` unifie aussi les noms de club (« Paris SG » → « Paris Saint-Germain ») pour que le bonus de club marche.
 
 Le script récupère le profil complet des ~4 300 footballeurs candidats via l'API TheSportsDB v2 (clé Premium requise ;
 réponses mises en cache dans `pipeline/.cache/`), calcule les stats (notoriété, salaire, palmarès MMA, physique, poste),

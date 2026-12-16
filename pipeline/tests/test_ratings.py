@@ -50,6 +50,21 @@ def test_hand_set_note_takes_matching_rank():
     assert others == sorted(others)  # the other cards keep their order
 
 
+def test_many_hand_set_notes_stay_close_to_their_target():
+    # several cards asking for the same few notes (the wrestling corrections): each lands within 2 notes of its
+    # target, in the order of the targets, and nobody is pushed far down by the others
+    n = 120
+    rows = [{"c": {"id": i}} for i in range(n)]
+    wants = {100: 78, 101: 78, 102: 78, 103: 78, 104: 76, 105: 76, 106: 75, 107: 74, 108: 73, 109: 72, 110: 72}
+    out = place_fixed(rows, {k: {"note": v} for k, v in wants.items()})
+    assert {r["c"]["id"] for r in out} == set(range(n))
+    notes = {r["c"]["id"]: curve(1 - k / (n - 1)) for k, r in enumerate(out)}
+    for i, w in wants.items():
+        assert abs(notes[i] - w) <= 2.5, (i, w, notes[i])
+    order = [r["c"]["id"] for r in out if r["c"]["id"] in wants]
+    assert [wants[i] for i in order] == sorted(wants.values(), reverse=True)
+
+
 def test_overrides_file_is_well_formed():
     with open(os.path.join(os.path.dirname(__file__), "..", "overrides.json"), encoding="utf-8") as f:
         data = json.load(f)

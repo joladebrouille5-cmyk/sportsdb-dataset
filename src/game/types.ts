@@ -73,4 +73,23 @@ export interface Save {
   tutoV3?: boolean;
   wins: number;
   losses: number;
+  /** Career rounds beaten at least once (career.ts). */
+  career?: string[];
+  /** Today's missions (missions.ts). */
+  missions?: Missions;
+  /** The "v4" news (fewer places, events, duos, career, missions) has been shown or isn't needed. */
+  newsV4?: boolean;
+}
+
+export interface MissionState {
+  id: string;
+  sport?: Sport;
+  prog: number;
+  done: boolean;
+}
+export interface Missions {
+  day: string;
+  list: MissionState[];
+  /** The pack for all three missions has been given. */
+  bonus: boolean;
 }

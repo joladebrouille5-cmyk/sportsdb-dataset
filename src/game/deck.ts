@@ -39,3 +39,55 @@ export function autoDeck(cards: Card[], curve = CURVE): number[] {
 }
 
 export const ownedCards = (save: Save, cat: Catalog) => Object.keys(save.owned).map((id) => cat.byId.get(+id)!).filter(Boolean);
+
+/**
+ * Fill a deck in progress up to 12 cards without touching the cards already chosen: first the costs where the deck is
+ * below the target curve, best cards first, then the best remaining cards.
+ */
+export function completeDeck(deck: number[], cards: Card[], curve = CURVE): number[] {
+  const out = [...deck];
+  const inDeck = new Set(deck);
+  const byCost = (k: number) => out.filter((id) => cards.find((c) => c.id === id)?.cost === k).length;
+  const sorted = cards.filter((c) => !inDeck.has(c.id)).sort((a, b) => cardValue(b) - cardValue(a));
+  for (const [cost, n] of Object.entries(curve)) {
+    const need = n - byCost(+cost);
+    for (const c of sorted.filter((c) => c.cost === +cost).slice(0, Math.max(0, need))) {
+      if (out.length >= DECK_SIZE) break;
+      out.push(c.id);
+      inDeck.add(c.id);
+    }
+  }
+  for (const c of sorted) {
+    if (out.length >= DECK_SIZE) break;
+    if (!inDeck.has(c.id)) (out.push(c.id), inDeck.add(c.id));
+  }
+  return out.slice(0, DECK_SIZE);
+}
+
+export interface DeckAdvice {
+  level: "warn" | "tip";
+  text: string;
+}
+
+/**
+ * What a player should know about a deck before a match: too few cheap cards to open the match, too expensive on
+ * average for the energy of 6 turns, too many 6-cost cards for the places.
+ */
+export function deckAdvice(cards: Card[], pool: Card[] = []): DeckAdvice[] {
+  if (!cards.length) return [];
+  const out: DeckAdvice[] = [];
+  const ids = new Set(cards.map((c) => c.id));
+  const strongLeft = pool.filter((c) => c.cost >= 4 && !ids.has(c.id)).length;
+  const cheap = cards.filter((c) => c.cost <= 2).length;
+  const six = cards.filter((c) => c.cost === 6).length;
+  const avg = cards.reduce((a, c) => a + c.cost, 0) / cards.length;
+  if (cards.length >= 6 && cheap < 3)
+    out.push({ level: "warn", text: `Seulement ${cheap} carte${cheap > 1 ? "s" : ""} à 1 ou 2 énergie : tu risques de ne rien poser aux tours 1 et 2.` });
+  if (avg > 3.8) out.push({ level: "warn", text: `Coût moyen ${avg.toFixed(1).replace(".", ",")} : avec environ 21 énergie par match, tu poseras peu de cartes.` });
+  if (cards.length === DECK_SIZE && cards.every((c) => c.cost <= 3) && strongLeft > 0)
+    out.push({ level: "warn", text: "Aucune carte à 4 énergie ou plus : avec environ 6 places par match, des cartes plus chères rapportent plus de puissance par place." });
+  if (six > 2) out.push({ level: "warn", text: `${six} cartes à 6 énergie : en général une seule se joue par match, au tour 6.` });
+  if (!out.length && cards.length === DECK_SIZE && cards.some((c) => c.cost >= 4))
+    out.push({ level: "tip", text: "Courbe équilibrée : tu as de quoi jouer à chaque tour." });
+  return out;
+}

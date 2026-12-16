@@ -85,13 +85,18 @@ def place_fixed(rows, overrides):
     """Cards whose note is set by hand in overrides.json take the rank that gives that note on the curve; the
     rest keep their order. Rarity and cost then follow from the rank, so the rarity shares stay the same."""
     fixed = [r for r in rows if overrides.get(r["c"]["id"], {}).get("note")]
-    rest = [r for r in rows if r not in fixed]
+    if not fixed:
+        return rows
+    rest = iter([r for r in rows if r not in fixed])
     n = len(rows)
+    at, last = {}, -1
     for r in sorted(fixed, key=lambda r: -overrides[r["c"]["id"]]["note"]):
         want = overrides[r["c"]["id"]]["note"]
         rank = min(range(n), key=lambda k: (abs(curve(1 - k / (n - 1)) - want), k))
-        rest.insert(min(rank, len(rest)), r)
-    return rest
+        # two cards cannot share a rank: the next one asking for the same note takes the rank just below
+        rank = max(rank, last + 1)
+        at[rank], last = r, rank
+    return [at[k] if k in at else next(rest) for k in range(n)]
 
 
 def rarity_by_rank(n):

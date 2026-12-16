@@ -4,7 +4,9 @@ import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon } from "../icons";
-import { autoDeck, cardValue, ownedCards, validateDeck } from "../../game/deck";
+import { autoDeck, cardValue, completeDeck, CURVE, deckAdvice, ownedCards, validateDeck } from "../../game/deck";
+import { DUO, isDuo, linksOf } from "../../game/links";
+import { Links } from "../Links";
 import { DECK_SIZE, SPORT_NAMES } from "../../game/constants";
 import { capacityRange } from "../../game/terrains";
 import { HAND_START, TURNS } from "../../game/match";
@@ -20,6 +22,16 @@ export function Deck() {
   const setDeck = (d: number[]) => setSave({ ...save, deck: d });
   const deckCards = deck.map((id) => cat.byId.get(id)!).sort((a, b) => a.cost - b.cost || b.rarity - a.rarity);
   const curve = [1, 2, 3, 4, 5, 6].map((k) => deckCards.filter((c) => c.cost === k).length);
+  // one row per card: the scale grows only when a cost holds more than 4 cards
+  const scale = Math.max(4, ...curve, ...Object.values(CURVE));
+  const advice = deckAdvice(deckCards, ownedCards(save, cat));
+  // duos: the ones already in the deck, and the partners the player owns but left out
+  const duos = deckCards.flatMap((c) => linksOf(c.id).filter((x) => x.link.kind === "duo" && inDeck.has(x.other) && c.id < x.other).map((x) => x.link));
+  const missing = deckCards.flatMap((c) =>
+    linksOf(c.id)
+      .filter((x) => x.link.kind === "duo" && !inDeck.has(x.other) && save.owned[x.other])
+      .map((x) => ({ have: c.name, add: cat.byId.get(x.other)!.name, id: x.other })),
+  ).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i);
   // What a match allows: places on the 3 terrains, cards drawn, energy over the 6 turns.
   const cap = capacityRange();
   const drawn = Math.min(DECK_SIZE, HAND_START + TURNS);
@@ -43,21 +55,85 @@ export function Deck() {
       <main className="deckscreen">
         <section className="panel deckbox">
           <div className="deckhead">
-            <b className={v.ok ? "ok" : "ko"}>
-              {deck.length}/{DECK_SIZE} cartes
-            </b>
-            <div className="curve" title="Courbe d'énergie">
+            <p className={`dk-count ${v.ok ? "ok" : "ko"}`}>
+              <b>{deck.length}</b>
+              <span>sur {DECK_SIZE} cartes</span>
+            </p>
+            <div className="dk-actions">
+              {deck.length < DECK_SIZE && (
+                <button onClick={() => setDeck(completeDeck(deck, ownedCards(save, cat)))}>
+                  <Icon name="spark" /> Compléter
+                </button>
+              )}
+              <button onClick={() => setDeck(autoDeck(ownedCards(save, cat)))}>Deck auto</button>
+            </div>
+          </div>
+          <figure className="curve-chart" style={{ ["--n" as string]: scale }}>
+            <figcaption>
+              Courbe d'énergie <small>une case par carte, le pointillé marque la cible conseillée</small>
+            </figcaption>
+            <div className="cc-plot" aria-hidden="true">
               {curve.map((n, i) => (
-                <div key={i} className="cbar">
-                  <i style={{ height: `${Math.min(100, n * 20)}%` }} />
-                  <span>{i + 1}</span>
+                <div key={i} className="cc-col" title={`Coût ${i + 1} : ${n} carte${n > 1 ? "s" : ""}, cible ${CURVE[i + 1]}`}>
+                  <span className="cc-stack">
+                    {Array.from({ length: n }, (_, k) => (
+                      <i key={k} className={k >= CURVE[i + 1] ? "over" : ""} />
+                    ))}
+                  </span>
+                  <span className="cc-target" style={{ ["--t" as string]: CURVE[i + 1] }} />
+                  <span className="cc-x">
+                    <Icon name="bolt" />
+                    {i + 1}
+                  </span>
                 </div>
               ))}
             </div>
-            <button onClick={() => setDeck(autoDeck(ownedCards(save, cat)))}>
-              <Icon name="spark" /> Deck auto
-            </button>
-          </div>
+            <table className="sr-only">
+              <caption>Cartes par coût d'énergie</caption>
+              <thead>
+                <tr>
+                  <th>Coût</th>
+                  <th>Cartes</th>
+                  <th>Cible</th>
+                </tr>
+              </thead>
+              <tbody>
+                {curve.map((n, i) => (
+                  <tr key={i}>
+                    <td>{i + 1}</td>
+                    <td>{n}</td>
+                    <td>{CURVE[i + 1]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </figure>
+          {(advice.length > 0 || duos.length > 0 || missing.length > 0) && (
+            <ul className="advice">
+              {advice.map((a) => (
+                <li key={a.text} className={`ad-${a.level}`}>
+                  <Icon name={a.level === "warn" ? "whistle" : "check"} />
+                  <span>{a.text}</span>
+                </li>
+              ))}
+              {duos.map((l) => (
+                <li key={`${l.a}-${l.b}`} className="ad-duo">
+                  <Icon name="spark" />
+                  <span>
+                    <b>Duo</b> {l.names[0]} et {l.names[1]} : +{DUO} chacun s'ils jouent sur le même terrain.
+                  </span>
+                </li>
+              ))}
+              {missing.slice(0, 2).map((x) => (
+                <li key={x.id} className="ad-hint">
+                  <Icon name="spark" />
+                  <span>
+                    Tu as {x.add} : avec {x.have}, ça fait un duo (+{DUO} chacun).
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="match-facts" aria-label="Ce que permet un match">
             <span>
               <b>{cap.min} à {cap.max}</b> places
@@ -89,7 +165,7 @@ export function Deck() {
         </section>
         <div className="chips">
           {(["all", "foot", "basket", "mma", "catch"] as const).map((s) => (
-            <button key={s} className={`chip ${sport === s ? "on" : ""}`} onClick={() => setSport(s)}>
+            <button key={s} className={`chip ${s === "all" ? "" : `sc-${s}`} ${sport === s ? "on" : ""}`} onClick={() => setSport(s)}>
               {s === "all" ? "Tous" : SPORT_NAMES[s]}
             </button>
           ))}
@@ -99,7 +175,7 @@ export function Deck() {
           {pool.map((c) => (
             <div
               key={c.id}
-              className={`pickable ${inDeck.has(c.id) ? "picked" : ""} ${!inDeck.has(c.id) && deck.length >= DECK_SIZE ? "locked" : ""}`}
+              className={`pickable ${inDeck.has(c.id) ? "picked" : ""} ${!inDeck.has(c.id) && deck.length >= DECK_SIZE ? "locked" : ""} ${!inDeck.has(c.id) && deck.some((id) => isDuo(id, c.id)) ? "duo-hint" : ""}`}
               onContextMenu={(e) => (e.preventDefault(), setZoom(c))}
             >
               <Card card={c} size="xs" onClick={() => toggle(c)} />
@@ -116,10 +192,11 @@ export function Deck() {
               <div className="detail-info">
                 {zoom.ability && (
                   <p>
-                    <b className="gold">{zoom.ability.name}</b> — {zoom.ability.text}
+                    <b className="gold">{zoom.ability.name}</b> : {zoom.ability.text}
                   </p>
                 )}
                 <Facts c={zoom} />
+                <Links c={zoom} />
                 {zoom.bio && <p className="bio">{zoom.bio}</p>}
                 <button onClick={() => setZoom(null)}>Fermer</button>
               </div>

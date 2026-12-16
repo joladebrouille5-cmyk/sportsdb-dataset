@@ -20,6 +20,22 @@
   qui donne la note visée, rareté et coût suivent, les parts de rareté restent fixes. Khabib 95 Mythique (29-0, champion
   UFC), Gunther 87 Épique (champion du monde WWE 2024), Logan Paul 76 Rare (champion des États-Unis WWE 2023).
 
+- Audit de décembre 2026 : 22 cartes corrigées ou fixées (titres récents absents de TheSportsDB : Aspinall champion
+  des lourds 2025, Priest champion du monde 2024, Iyo Sky, Tiffany Stratton, Nia Jax, Jacob Fatu… ; légendes retraitées
+  sous-notées : St-Pierre, Cormier). Plusieurs cartes visant la même note prennent des rangs voisins ; d'anciens champions
+  du monde (Owens, McIntyre, Rey Mysterio, Kofi, Sheamus, Bálor) gardent leur rang. Noms de club unifiés.
+
+## v4 : « Prime Time », l'appli comme une soirée de sport à la télé
+- Palette : nuit #070D1C (ciel du stade), plateaux studio #0F1930, craie #EEF2FA, or trophée #F2C14E pour l'unique
+  action du moment, une couleur de chaîne par sport (foot #2F9E4F, basket #E0701F, MMA #C8272F, catch #2A62D6) qui ne
+  sert qu'à dire le sport, vert / rose pour les deux camps.
+- Typo : Big Shoulders Display (titres, chiffres, en casse de phrase), Archivo (texte).
+- Grammaire télé : bandeaux « lower third » à bord biseauté (titres de section, annonces de tour), bouton principal en
+  « slash » or incliné, liseré des 4 chaînes sous la barre du haut, score en « bug » télé, ticker « Direct ».
+- Un élément fort par écran : le nom de ta star en géant derrière sa carte (accueil), le tableau de chaque tournoi
+  (Carrière), la courbe d'énergie case par case (deck), l'annonce de l'arbitre rayée noir et blanc (événements en match).
+- Plancher qualité : jusqu'à 340 px de large, focus visible, animations coupées en « réduire les animations ».
+
 ## Nouveau modèle (cards-v2.json, 1 800 cartes, ids inchangés)
 - `note` : note globale, puissance de base en match.
   Commun 45-65 · Peu commun 60-75 · Rare 72-85 · Épique 83-92 · Mythique 90-97.
