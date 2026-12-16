@@ -1,6 +1,7 @@
 # FC Omnisport : document de conception
 
-Date : 2026-12-16 · Statut : en attente de validation
+Date : 2026-12-16 · Statut : validé par l'utilisateur (« réalise-moi ce jeu »), avec les décisions de la
+section 15 (5 grands championnats pour le foot, remplacement de l'appli actuelle, son, références).
 Remplace : `2026-12-16-multisport-tcg-design.md` et `2026-12-16-v2-visuels-et-terrains-design.md`. Le jeu de
 cartes à terrains est abandonné. On garde les données, le pipeline des notes, les images et la chaîne de
 construction Android.
@@ -54,7 +55,7 @@ note est la moyenne des notes des 7 équipes, pondérée par le nombre de postes
 
 | Section | Titulaires | Remplaçants | Postes | D'où viennent les athlètes |
 |---|---|---|---|---|
-| Football | 11 | 5 | Formation au choix (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2). Postes G, DD, DC, DG, MDC, MC, MOC, AD, AG, BU | 10 grands championnats |
+| Football | 11 | 5 | Formation au choix (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2). Postes G, DD, DC, DG, MDC, MC, MOC, AD, AG, BU | Les 5 grands championnats : Premier League, Liga, Serie A, Bundesliga, Ligue 1 |
 | Basket | 5 | 3 | Meneur, arrière, ailier, ailier fort, pivot | NBA |
 | Tennis | 2 | 1 | 1 joueur (ATP) et 1 joueuse (WTA) | ATP, WTA |
 | Cyclisme | 6 | 2 | Leader, 2 grimpeurs, sprinteur, 2 rouleurs | UCI World Tour |
@@ -110,11 +111,11 @@ Chaque carte représente un athlète réel. Elle porte :
 - La rareté change l'habillage : bronze, argent, or mat, élite holographique.
 
 ### 4.4 Taille du catalogue
-Environ 4 000 cartes à la sortie, réparties ainsi :
+Environ 4 800 cartes à la sortie, réparties ainsi :
 
 | Sport | Cartes |
 |---|---|
-| Football | 1 600 |
+| Football | 2 460 (tous les joueurs des 5 grands championnats qui ont une photo détourée, sur 2 603) |
 | Basket | 450 |
 | Tennis | 300 |
 | Cyclisme | 450 |
@@ -336,9 +337,12 @@ Les leçons du prototype :
   - une sortie unique, `public/data/cards.json`, plus les images.
 - **Les fonds de mise en scène** (stades, salles, circuits) sont choisis à la main parmi les images de la base :
   une douzaine par sport.
-- **Budget de taille :** l'application installée doit rester sous 150 Mo. Avec 4 000 cartes à environ 25 Ko par
-  image, plus les fonds et les sons, on est vers 120 Mo. Si ça dépasse, les cartes Bronze passent en 360 px
-  seulement.
+- **Budget de taille :** l'application installée doit rester sous 150 Mo.
+  - Toutes les cartes ont une image de 360 px en WebP (environ 17 Ko, mesuré sur les images actuelles), soit
+    environ 80 Mo pour 4 800 cartes.
+  - Les cartes Or et Élite ont en plus une image de 720 px pour la carte ouverte, en AVIF (environ deux fois plus
+    léger que le WebP à cette taille).
+  - Le pipeline affiche le total à chaque construction. Si on dépasse, les Bronze passent à 280 px.
 
 ## 11. L'architecture technique
 
@@ -413,3 +417,72 @@ autres sports.
 4. **Taille de l'application.** Voir le budget de la section 10.
 5. **Équilibre entre sports.** Chaque sport doit être aussi intéressant à jouer. Les simulations vérifient que
    les chances de victoire suivent les mêmes cibles dans les 7 sports.
+
+## 15. Décisions de l'utilisateur et règles de fabrication
+
+### 15.1 Décisions (16 décembre)
+- **Football : uniquement les 5 grands championnats** (Premier League, Liga, Serie A, Bundesliga, Ligue 1).
+  98 clubs, 2 603 joueurs, dont 2 461 avec photo détourée.
+- **Le nouveau jeu remplace l'appli actuelle :** même identifiant Android, mêmes clés de signature, nouveau nom
+  « FC Omnisport ». La sauvegarde de l'ancien jeu n'est pas reprise.
+- **Références à égaler :** EA FC Ultimate Team (packs, cartes, menus animés) et les meilleurs jeux mobiles
+  (Clash Royale, Top Eleven) pour le rythme court et les récompenses.
+- **Son : ambiance et effets**, réglables séparément et coupables.
+- **Livraisons :** l'étape 1 est montrée en captures et en vidéo. Les builds Android commencent à l'étape 2,
+  quand le jeu est jouable, puisque la mise à jour remplace l'ancien jeu sur le téléphone.
+
+### 15.2 Ne pas faire « jeu fait par une IA »
+L'utilisateur rejette les quatre défauts : visuels génériques, textes de robot, interface figée, contenu qui sonne
+faux. Chaque écran est relu contre ces règles avant d'être livré.
+
+**Visuels**
+- Pas de dégradé décoratif, pas de lueur autour des éléments, pas de grille de cartes arrondies identiques.
+- Le langage graphique vient du sport lui-même : lignes du terrain, habillage de retransmission (bandeaux coupés en
+  biais, chiffres larges), matières des cartes.
+- Chaque écran a une composition qui lui est propre : le terrain pour l'équipe, la tribune pour les packs, le
+  plateau TV pour le match.
+- Des photos réelles partout : athlètes, stades, blasons. Aucune illustration générique, aucun emoji.
+
+**Textes**
+- Court et dans le vocabulaire du sport (« contre », « bloc bas », « relance », « à la limite du hors-jeu »).
+- Les temps forts sont écrits comme un commentateur, avec des variantes, jamais deux fois la même phrase dans un
+  match.
+- Pas de phrase qui explique ce que l'écran montre déjà. Pas de « Félicitations ! » ni de point d'exclamation en
+  série.
+
+**Vie de l'interface**
+- Tout ce qui change est animé : apparition, déplacement, comptage des chiffres, transitions entre écrans.
+- Chaque geste a un retour : son, vibration, rebond.
+- Les écrans au repos respirent : lumière qui balaie la carte, foule qui bouge en fond, chiffres qui défilent.
+- Réglage « réduire les animations » pour l'accessibilité.
+
+**Contenu crédible**
+- Uniquement de vrais athlètes, avec leurs vrais club, poste, nation et photo.
+- Les notes sont relues sport par sport : les 30 meilleurs de chaque sport et de chaque championnat doivent
+  sembler justes à un fan.
+- Les clubs adverses de l'ordinateur ont des noms de vraies villes (« Racing Albi », « US Saint-Malo »), jamais
+  des noms de grands clubs.
+- Les chiffres du match restent plausibles : environ 2,7 buts par match, 10 à 15 tirs par équipe.
+
+### 15.3 La boîte à outils
+Recherche du 16 décembre ; tout est gratuit et utilisable dans une appli distribuée.
+
+| Outil | Rôle | Licence |
+|---|---|---|
+| Motion 15 (`motion/react`) | Transitions d'écran, animations de mise en page, gestes | MIT |
+| GSAP 3.15, avec SplitText | Séquences chorégraphiées (packs, avant-match, fin de match), texte animé | Licence gratuite GSAP, usage commercial autorisé depuis 2025 |
+| Howler 2.2 | Sons : ambiance en boucle, effets, mixage | MIT |
+| @capacitor/haptics 9 | Vibrations | MIT |
+| @capacitor/preferences 9 | Sauvegarde sur le téléphone | MIT |
+| @tanstack/react-virtual | Collection de milliers de cartes sans ralentir | MIT |
+| WebGL écrit à la main | Faisceaux de lumière et particules de l'ouverture de pack | — |
+
+- **Sons :**
+  - ambiances de stade, réactions de foule et sifflets : enregistrements Freesound sous licence CC0 (domaine
+    public), par exemple une ambiance de match à San Siro ;
+  - sons d'interface : packs Kenney, CC0, récupérés sur OpenGameArt ;
+  - sons d'ouverture de pack : montées, souffles et impacts créés pour le jeu ;
+  - tous les sons sont listés dans la page Crédits.
+- **Pas de three.js en v1.** La carte en 3D CSS avec reflet holographique a fait ses preuves dans le prototype et
+  coûte bien moins cher en batterie. three.js reste une option pour la v1.1 si l'ouverture de pack doit monter
+  encore d'un cran.
