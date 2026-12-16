@@ -2,24 +2,33 @@ import type { PackKind, Sport } from "../../game/types";
 import { PACK_NAMES, SPORT_NAMES } from "../../game/constants";
 import { Crest, SportIcon } from "../icons";
 
-export function PackArt({ kind, sport, torn, onClick }: { kind: PackKind; sport?: Sport; torn?: boolean; onClick?: () => void }) {
+/** A 3D CSS booster pack: front, back, two sides, crimped edges, holo sweep. */
+export function PackArt({ kind, sport, torn, still, onClick }: { kind: PackKind; sport?: Sport; torn?: boolean; still?: boolean; onClick?: () => void }) {
   return (
-    <div className={`pack pack-${kind} ${torn ? "torn" : ""}`} onClick={onClick}>
-      <div className="pack-top" />
-      <div className="pack-body">
-        <Crest />
-        <div className="pack-name">{PACK_NAMES[kind]}</div>
-        {sport ? (
-          <div className="pack-sport">
-            <SportIcon sport={sport} /> {SPORT_NAMES[sport]}
+    <div className={`pack3d k-${kind} ${torn ? "torn" : ""} ${still ? "static" : ""}`} onClick={onClick}>
+      <div className="box">
+        <div className="face backf" />
+        <div className="face side l" />
+        <div className="face side r" />
+        <div className="face front">
+          <div className="holo" />
+          <div className="content">
+            <Crest />
+            <div className="pname">{PACK_NAMES[kind]}</div>
+            <div className="psport">
+              {sport ? (
+                <>
+                  <SportIcon sport={sport} /> {SPORT_NAMES[sport]}
+                </>
+              ) : (
+                (["foot", "basket", "mma", "catch"] as Sport[]).map((s) => <SportIcon key={s} sport={s} />)
+              )}
+            </div>
           </div>
-        ) : (
-          <div className="pack-sport">
-            {(["foot", "basket", "mma", "catch"] as Sport[]).map((s) => (
-              <SportIcon key={s} sport={s} />
-            ))}
-          </div>
-        )}
+          <div className="crimp top" />
+          <div className="crimp bottom" />
+          <div className="light" />
+        </div>
       </div>
     </div>
   );

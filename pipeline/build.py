@@ -6,7 +6,7 @@ import argparse, hashlib, json, os, re, sys
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(__file__))
-import images, profiles, sources
+import extras, images, profiles, sources
 from scoring import assign_cost, assign_rarity, finalize, percentiles, scale
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -169,6 +169,7 @@ def main():
         if bio:
             card["bio"] = bio
         out.append(card)
+    extras.augment(out, args.data)
     os.makedirs(os.path.join(PUBLIC, "data"), exist_ok=True)
     with open(os.path.join(PUBLIC, "data", "cards.json"), "w") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

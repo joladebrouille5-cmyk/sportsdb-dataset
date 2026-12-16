@@ -1,260 +1,323 @@
-/* ---------- Card: everything is in em; the card is 20em x 26.67em ---------- */
+/* =====================================================================
+   Card — 20em x 26.67em. Layers: frame > window(bg) > athlete > fx > ui > shine > glare
+   Pointer vars from tilt.ts: --rx --ry --tx --ty --px --py --pc
+   ===================================================================== */
 .tcg {
-  --frame: linear-gradient(160deg, #8b939e, #5f6772 45%, #747c87);
-  --rim: #aab2bd;
-  --accent: #c9d0da;
-  --band: linear-gradient(90deg, #13254a, #1c3263);
-  --bar: linear-gradient(180deg, #2b323c, #1d222a);
-  --bar-sep: #6b7480;
+  --frame: linear-gradient(160deg, #9aa3ad, #5c646f 45%, #7d8590 70%, #59616b);
+  --rim: #c3cad3; --accent: #cfd6df; --bevel: rgba(255,255,255,.45);
+  --band: linear-gradient(95deg, #0f1f42, #1d3466 70%, #24407a);
+  --bar: linear-gradient(180deg, #2c333d, #181c23);
+  --bar-sep: rgba(255,255,255,.18);
   --name: #fff;
-  --cost-bg: radial-gradient(circle at 35% 30%, #8d96a2, #4f5763);
-  --tag-bg: linear-gradient(180deg, #f2f4f7, #d4d9e0);
+  --cost-bg: radial-gradient(circle at 35% 28%, #b9c1cb, #6c7581 55%, #444b55);
+  --cost-ring: #e8edf3;
+  --tag-bg: linear-gradient(180deg, #f6f8fb, #d3d9e1);
   --tag-fg: #1d2430;
-  --dot: radial-gradient(circle at 35% 30%, #d8d2c4, #8a8170);
+  --dot: radial-gradient(circle at 35% 30%, #e6dfd0, #8a8170);
+  --glow: transparent;
   font-size: var(--fs, 11px);
-  width: 20em;
-  aspect-ratio: 3 / 4;
-  position: relative;
-  flex: none;
-  border-radius: 1.1em;
-  user-select: none;
+  width: 20em; aspect-ratio: 3 / 4; position: relative; flex: none;
+  perspective: 70em; user-select: none; -webkit-tap-highlight-color: transparent;
   font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
-  transform: perspective(60em) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.25s ease-out;
-  -webkit-tap-highlight-color: transparent;
 }
 .tcg.size-xs { --fs: 4.6px; }
 .tcg.size-s { --fs: 7.4px; }
 .tcg.size-m { --fs: 11px; }
 .tcg.size-l { --fs: min(18px, 4.3vw); }
-.tcg.tilt { transition: transform 0.08s linear; }
+.tcg.size-xl { --fs: min(22px, 4.4vw, 3.2vh); }
+
+.tcg .card3d {
+  position: absolute; inset: 0; border-radius: 1.15em; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .25s;
+}
+.tcg.live .card3d { transition: none; }
+@media (hover: hover) { .tcg:not(.live):hover .card3d { transform: translateY(-0.35em) scale(1.02); } }
 
 .tcg .frame {
-  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; isolation: isolate;
   background: var(--frame);
-  box-shadow: inset 0 0 0 0.18em var(--rim), 0 0.5em 1.4em rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 0 0 0.16em var(--rim),
+    inset 0 0.22em 0.35em var(--bevel),
+    inset 0 -0.3em 0.5em rgba(0,0,0,.4),
+    calc(var(--tx, 0) * -1.2em) calc(0.7em + var(--ty, 0) * -0.8em) 1.6em rgba(0,0,0,.55),
+    0 0 1.6em var(--glow);
 }
+.tcg .frame-tex { position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+  background: url(../assets/tex/brushed.png) 0 0 / 14em 14em; }
 /* side stripes like the reference */
 .tcg .frame::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background:
-    repeating-linear-gradient(-35deg, transparent 0 0.5em, rgba(255,255,255,.35) 0.5em 0.85em) left 0 top 47% / 0.8em 7em no-repeat,
-    repeating-linear-gradient(35deg, transparent 0 0.5em, rgba(255,255,255,.35) 0.5em 0.85em) right 0 top 47% / 0.8em 7em no-repeat;
+    repeating-linear-gradient(-35deg, transparent 0 0.5em, rgba(255,255,255,.32) 0.5em 0.8em) left 0 top 46% / 0.8em 7em no-repeat,
+    repeating-linear-gradient(35deg, transparent 0 0.5em, rgba(255,255,255,.32) 0.5em 0.8em) right 0 top 46% / 0.8em 7em no-repeat;
 }
 
+/* ---------- photo window ---------- */
 .tcg .window {
   position: absolute; left: 0.85em; right: 0.85em; top: 0.85em; bottom: 5.3em;
-  border-radius: 0.7em; overflow: hidden;
-  box-shadow: 0 0 0 0.2em var(--accent);
-  background: #9fb4c8;
+  border-radius: 0.7em; overflow: hidden; background: #8ea4bb;
+  box-shadow: 0 0 0 0.2em var(--accent), 0 0 0 0.32em rgba(0,0,0,.35);
 }
 .tcg .bg {
-  position: absolute; inset: 0; background-size: cover; background-position: center;
-  filter: saturate(0.85) brightness(0.9) blur(0.06em);
-  transform: scale(1.06);
+  position: absolute; inset: -6%; background-size: cover; background-position: center;
+  filter: saturate(.9) brightness(.82) blur(0.05em);
+  transform: translate(calc(var(--tx, 0) * -0.8em), calc(var(--ty, 0) * -0.6em));
 }
-.tcg .bg:not([style]) { filter: none; transform: none; }
+.tcg .vignette { position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, transparent 45%, rgba(0,0,0,.45)), linear-gradient(180deg, rgba(0,0,0,.15), transparent 30%, transparent 65%, rgba(5,10,25,.55)); }
 .tcg .bg[data-sport="foot"]:not([style]) { background: linear-gradient(180deg, #a9c6e3 0 38%, #6c8fb0 38% 46%, #3f8a46 46% 70%, #b0533c 70%); }
 .tcg .bg[data-sport="basket"]:not([style]) { background: radial-gradient(ellipse at 50% 20%, #ffe7b5, transparent 55%), linear-gradient(180deg, #2a2f3d 0 45%, #c78a4a 45%, #a46a33); }
 .tcg .bg[data-sport="mma"] {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 245, 220, 0.75), transparent 55%),
-    repeating-linear-gradient(45deg, transparent 0 1.1em, rgba(30, 30, 30, 0.55) 1.1em 1.25em),
-    repeating-linear-gradient(-45deg, transparent 0 1.1em, rgba(30, 30, 30, 0.55) 1.1em 1.25em),
-    linear-gradient(180deg, #1b1d22 0 55%, #3b3e46 55% 60%, #e7e2d6 60%);
+    radial-gradient(ellipse at 50% -5%, rgba(255,245,220,.85), transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(200,20,40,.35), transparent 60%),
+    repeating-linear-gradient(45deg, transparent 0 1.1em, rgba(20,20,20,.6) 1.1em 1.25em),
+    repeating-linear-gradient(-45deg, transparent 0 1.1em, rgba(20,20,20,.6) 1.1em 1.25em),
+    linear-gradient(180deg, #15171c 0 55%, #34373f 55% 60%, #ddd8cb 60%);
 }
 .tcg .bg[data-sport="catch"] {
   background:
-    radial-gradient(ellipse at 30% 0%, rgba(255, 70, 90, 0.55), transparent 50%),
-    radial-gradient(ellipse at 75% 0%, rgba(80, 140, 255, 0.55), transparent 50%),
+    radial-gradient(ellipse at 25% -5%, rgba(255,60,90,.65), transparent 45%),
+    radial-gradient(ellipse at 75% -5%, rgba(70,130,255,.65), transparent 45%),
     linear-gradient(180deg, transparent 0 56%, #d22 56% 57%, transparent 57% 60%, #eee 60% 61%, transparent 61% 64%, #2251d6 64% 65%, transparent 65%),
-    linear-gradient(180deg, #0b0c14 0 60%, #2a2c3a 60% 66%, #e9e9ef 66%);
-}
-.tcg .athlete {
-  position: absolute; left: 50%; bottom: 1.5em; width: 92%; transform: translateX(-50%);
-  filter: drop-shadow(0 0.4em 0.6em rgba(0, 0, 0, 0.45));
-  pointer-events: none;
+    linear-gradient(180deg, #07080f 0 60%, #262838 60% 66%, #e4e4ec 66%);
 }
 
-.tcg .topbar {
-  position: absolute; left: 0; top: 0; height: 3.3em; width: 64%;
-  display: flex; align-items: center; gap: 0.4em; padding-left: 0.2em;
-  background: linear-gradient(180deg, rgba(245,247,250,.95), rgba(210,216,224,.95));
-  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
-  border-bottom-right-radius: 0.4em;
+/* ---------- athlete (parallax, head may break out of the window) ---------- */
+.tcg .athlete-wrap { position: absolute; left: 0.85em; right: 0.85em; top: 0; bottom: 5.3em; clip-path: inset(0 0 0 0); pointer-events: none; }
+.tcg .athlete {
+  position: absolute; left: 50%; bottom: 0.4em; width: 108%;
+  transform: translateX(-50%) translate(calc(var(--tx, 0) * 0.45em), calc(var(--ty, 0) * 0.3em));
+  filter: drop-shadow(0 0.5em 0.7em rgba(0,0,0,.55)) drop-shadow(0 0 0.15em rgba(0,0,0,.4));
 }
-.tcg .crest { height: 3.9em; width: auto; margin-top: 0.5em; filter: drop-shadow(0 0.15em 0.2em rgba(0,0,0,.4)); flex: none; }
-.tcg .sports { display: flex; gap: 0.25em; color: #273041; }
-.tcg .sports svg { width: 1.75em; height: 1.75em; opacity: 0.55; }
-.tcg .sports svg.on { opacity: 1; color: #c8102e; transform: scale(1.12); }
+
+/* ---------- top bar, cost, ornaments ---------- */
+.tcg .topbar {
+  position: absolute; left: 0.85em; top: 0.85em; height: 3.1em; width: 58%; z-index: 2;
+  display: flex; align-items: center; gap: 0.35em; padding-left: 0.1em; border-top-left-radius: 0.7em;
+  background: linear-gradient(180deg, rgba(248,250,252,.97), rgba(206,213,222,.97));
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+  box-shadow: inset 0 -0.1em 0 rgba(0,0,0,.15);
+}
+.tcg .crest { height: 3.9em; width: auto; margin-top: 0.6em; filter: drop-shadow(0 0.15em 0.2em rgba(0,0,0,.45)); flex: none; }
+.tcg .sports { display: flex; gap: 0.22em; color: #273041; }
+.tcg .sports svg { width: 1.65em; height: 1.65em; opacity: .45; }
+.tcg .sports svg.on { opacity: 1; color: #c8102e; transform: scale(1.15); filter: drop-shadow(0 0 0.15em rgba(200,16,46,.5)); }
 
 .tcg .cost {
-  position: absolute; right: 0.7em; top: 0.7em; width: 3.1em; height: 3.1em; border-radius: 50%;
+  position: absolute; right: 0.6em; top: 0.6em; width: 3.2em; height: 3.2em; border-radius: 50%; z-index: 3;
   display: grid; place-items: center; background: var(--cost-bg);
-  box-shadow: 0 0 0 0.22em rgba(255,255,255,.85), 0 0.25em 0.5em rgba(0,0,0,.4);
+  box-shadow: 0 0 0 0.22em var(--cost-ring), 0 0 0 0.34em rgba(0,0,0,.35), 0 0.3em 0.6em rgba(0,0,0,.5), inset 0 0.2em 0.3em rgba(255,255,255,.6), inset 0 -0.25em 0.35em rgba(0,0,0,.35);
 }
-.tcg .cost span { color: #fff; font-weight: 900; font-size: 1.9em; text-shadow: 0 0.06em 0.1em rgba(0,0,0,.5); }
+.tcg .cost span { color: #fff; font: 700 2.1em/1 "Oswald", "Inter", sans-serif; text-shadow: 0 0.06em 0.12em rgba(0,0,0,.6); }
 
+.tcg .ornament { position: absolute; left: 50%; top: -0.05em; transform: translateX(-50%); z-index: 3; width: 3em; height: 1.4em; }
+.tcg .ornament.o2 { background: linear-gradient(180deg, #fff5c8, #d9a52c); clip-path: polygon(50% 100%, 0 0, 100% 0); filter: drop-shadow(0 0 0.3em #ffd76a); }
+.tcg .ornament.o3 { background: linear-gradient(180deg, #f1dcff, #8d4fe0 60%, #e9c873); clip-path: polygon(50% 100%, 10% 20%, 30% 0, 70% 0, 90% 20%); }
+.tcg .ornament.o4 { width: 4.4em; height: 2em; top: -0.15em;
+  background: linear-gradient(180deg, #fffbe0, #f0c64e 55%, #b98314);
+  clip-path: polygon(0 100%, 4% 22%, 24% 58%, 38% 8%, 50% 46%, 62% 8%, 76% 58%, 96% 22%, 100% 100%);
+  filter: drop-shadow(0 0 0.4em rgba(255, 215, 110, .9)); }
+
+/* ---------- name band, rarity tag, stats, footer ---------- */
 .tcg .nameband {
-  position: absolute; left: 0; bottom: 5em; width: 66%; height: 3.6em;
-  padding: 0.35em 0 0 1.1em; box-sizing: border-box;
+  position: absolute; left: 0; bottom: 4.95em; width: 66%; height: 3.75em; z-index: 2;
+  padding: 0.32em 0 0 1.1em; box-sizing: border-box;
   background: var(--band);
   clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
-  box-shadow: inset 0 0.12em 0 rgba(255,255,255,.25);
+  box-shadow: inset 0 0.14em 0 rgba(255,255,255,.28), inset 0 -0.1em 0 rgba(0,0,0,.4);
 }
 .tcg .name {
-  color: var(--name); font-weight: 900; font-size: calc(1.55em * var(--nf, 1)); line-height: 1.15; letter-spacing: 0.01em;
-  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92%;
+  color: var(--name); font: 700 calc(1.7em * var(--nf, 1))/1.12 "Oswald", "Inter", sans-serif; letter-spacing: 0.02em;
+  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 94%;
+  text-shadow: 0 0.08em 0.15em rgba(0,0,0,.5);
 }
-.tcg .sub { color: rgba(225,232,245,.9); font-size: 0.78em; margin-top: 0.25em; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 88%; }
+.tcg .sub { display: flex; align-items: center; gap: 0.35em; margin-top: 0.22em; color: rgba(225,232,245,.92); font-size: 0.74em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; max-width: 76%; }
+.tcg .sub span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcg .sub .flag { height: 1.05em; width: auto; border-radius: 0.12em; box-shadow: 0 0 0 0.06em rgba(255,255,255,.5); flex: none; }
+.tcg .sub .club { height: 1.35em; width: 1.35em; object-fit: contain; flex: none; filter: drop-shadow(0 0 0.1em rgba(0,0,0,.6)); }
 
 .tcg .rtag {
-  position: absolute; right: 0.85em; bottom: 5.55em; height: 2.1em; padding: 0 0.7em 0 0.6em;
+  position: absolute; right: 0.85em; bottom: 5.5em; height: 2em; padding: 0 0.6em 0 0.5em; z-index: 3;
   display: flex; align-items: center; gap: 0.35em;
-  background: var(--tag-bg); color: var(--tag-fg); font-weight: 900; font-size: 0.85em; letter-spacing: 0.02em;
-  border-radius: 0.25em; box-shadow: 0 0.15em 0.35em rgba(0,0,0,.3);
+  background: var(--tag-bg); color: var(--tag-fg); font: 700 0.88em/1 "Oswald", "Inter", sans-serif; letter-spacing: 0.04em;
+  border-radius: 0.25em; box-shadow: 0 0.15em 0.35em rgba(0,0,0,.35), inset 0 0.08em 0 rgba(255,255,255,.7);
 }
-.tcg .rtag .dot { width: 0.95em; height: 0.95em; border-radius: 50%; background: var(--dot); flex: none; }
-.tcg .rtag .stars { color: #f5c542; letter-spacing: -0.05em; text-shadow: 0 0 0.2em rgba(0,0,0,.4); }
+.tcg .rtag .dot { width: 0.95em; height: 0.95em; border-radius: 50%; background: var(--dot); flex: none; box-shadow: 0 0 0.25em rgba(0,0,0,.3); }
+.tcg .rtag .stars { color: #f5c542; letter-spacing: -0.05em; text-shadow: 0 0 0.25em rgba(255,190,40,.8); }
 
 .tcg .statbar {
-  position: absolute; left: 0.85em; right: 0.85em; bottom: 1.75em; height: 3em;
+  position: absolute; left: 0.85em; right: 0.85em; bottom: 1.72em; height: 3.05em; z-index: 2;
   display: grid; grid-template-columns: repeat(4, 1fr); align-items: center;
   background: var(--bar); border-radius: 0.45em;
-  box-shadow: 0 0 0 0.12em var(--accent), inset 0 0.1em 0 rgba(255,255,255,.12);
+  box-shadow: 0 0 0 0.12em var(--accent), inset 0 0.12em 0 rgba(255,255,255,.14), inset 0 -0.15em 0.3em rgba(0,0,0,.4);
 }
-.tcg .stat { text-align: center; color: #d5dae3; font-size: 0.98em; white-space: nowrap; position: relative; }
-.tcg .stat + .stat::before { content: ""; position: absolute; left: 0; top: 15%; bottom: 15%; width: 0.12em; background: var(--bar-sep); }
-.tcg .stat .k { font-weight: 500; opacity: 0.9; }
-.tcg .stat .k::after { content: ":"; margin-right: 0.2em; }
-.tcg .stat b { color: #fff; font-weight: 900; font-size: 1.12em; }
-.tcg .stat.boosted b { color: #7dffb0; }
-.tcg .stat.hl { background: rgba(255, 214, 80, 0.25); border-radius: 0.3em; }
+.tcg .stat { text-align: center; color: #c8cfda; white-space: nowrap; position: relative; display: flex; align-items: baseline; justify-content: center; gap: 0.25em; }
+.tcg .stat + .stat::before { content: ""; position: absolute; left: 0; top: 10%; bottom: 10%; width: 0.1em; background: var(--bar-sep); }
+.tcg .stat .k { font: 500 0.92em "Oswald", "Inter", sans-serif; letter-spacing: 0.04em; opacity: .85; }
+.tcg .stat b { color: #fff; font: 700 1.55em/1 "Oswald", "Inter", sans-serif; }
+.tcg .stat.boosted b { color: #8dffc0; text-shadow: 0 0 0.35em rgba(80,255,160,.45); }
+.tcg .rtag .stars { font-size: .9em; }
+.tcg.r2 .rtag .stars, .tcg.r3 .rtag .stars { color: #7a4d00; text-shadow: 0 0 .15em #fff3c0; }
+.tcg .stat.hl { background: rgba(255, 214, 80, .28); border-radius: 0.3em; }
 
 .tcg .foot {
-  position: absolute; left: 1.1em; right: 1.1em; bottom: 0.35em; height: 1.3em;
+  position: absolute; left: 1.1em; right: 1.1em; bottom: 0.33em; height: 1.3em; z-index: 2;
   display: flex; justify-content: space-between; align-items: center;
-  color: rgba(255,255,255,.88); font-size: 0.72em; font-weight: 600; letter-spacing: 0.03em;
+  color: rgba(255,255,255,.85); font: 600 0.7em "Inter", sans-serif; letter-spacing: 0.06em;
 }
+.tcg .gem { position: absolute; right: 1em; bottom: 8.1em; width: 3em; height: 3em; z-index: 2; }
 
-/* ---------- Rarity 1 : Peu commun (teal brushed) ---------- */
+/* ---------- glare (all) and shine (per rarity) ---------- */
+.tcg .shine, .tcg .glare { position: absolute; inset: 0; pointer-events: none; z-index: 4; border-radius: inherit; }
+.tcg .shine { z-index: 0; } /* behind the athlete and the UI: frame + background shimmer, the face stays crisp */
+.tcg .glare {
+  mix-blend-mode: overlay; opacity: calc(0.25 + var(--pc, 0) * 0.5);
+  background: radial-gradient(farthest-corner circle at var(--px, 50%) var(--py, 30%), rgba(255,255,255,.75) 5%, rgba(255,255,255,.2) 25%, rgba(0,0,0,.35) 90%);
+}
+.tcg:not(.live) .glare { opacity: .22; }
+
+/* ---------- R1 Peu commun : brushed teal metal + specular band ---------- */
 .tcg.r1 {
-  --frame: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 0.08em, transparent 0.08em 0.22em), linear-gradient(160deg, #6cc6cf, #2f8d98 45%, #4fb1bb);
-  --rim: #bfeef2; --accent: #8fe3ea;
-  --bar: linear-gradient(180deg, #23434c, #16303a); --bar-sep: #3fd0dc;
-  --cost-bg: radial-gradient(circle at 35% 30%, #6ee3ea, #198a96);
+  --frame: linear-gradient(160deg, #7fd3db, #2a8792 40%, #5ec0ca 65%, #22737d);
+  --rim: #c9f4f7; --accent: #8fe3ea;
+  --bar: linear-gradient(180deg, #20444e, #122c35); --bar-sep: rgba(63,208,220,.45);
+  --cost-bg: radial-gradient(circle at 35% 28%, #a6f3f7, #2fb3bf 50%, #156b75);
   --dot: conic-gradient(from 30deg, #28c6d4, #a7f4f8, #1b8f9b, #28c6d4);
 }
-/* ---------- Rarity 2 : Rare (gold) ---------- */
+.tcg.r1 .frame-tex { opacity: .7; }
+.tcg.r1 .shine { mix-blend-mode: soft-light; opacity: .8;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.9) 46%, rgba(160,250,255,.6) 50%, transparent 64%);
+  background-size: 250% 250%; background-position: var(--px, 50%) var(--py, 50%); }
+.tcg.r1:not(.live) .shine { animation: sweep 5s ease-in-out infinite; }
+
+/* ---------- R2 Rare : textured gold foil + glitter ---------- */
 .tcg.r2 {
-  --frame: linear-gradient(150deg, #f8e08a, #c8952a 30%, #fbe7a1 52%, #b57f1d 75%, #f2d27a);
-  --rim: #fff3c4; --accent: #f4d27a;
-  --band: linear-gradient(90deg, #4a3110, #7a5418);
+  --frame: linear-gradient(150deg, #fff0b0, #c8922a 28%, #ffe9a6 48%, #a87414 70%, #f5d77d);
+  --rim: #fff6d1; --accent: #f2cf74; --bevel: rgba(255,250,220,.7);
+  --band: linear-gradient(95deg, #3e280b, #77521a 75%, #8c6420);
   --name: #ffe7a3;
-  --bar: linear-gradient(180deg, #5a3e14, #3a280b); --bar-sep: #e0b450;
-  --cost-bg: radial-gradient(circle at 35% 30%, #ffeaa0, #c08a20);
-  --tag-bg: linear-gradient(180deg, #ffe9a6, #e2b24a); --tag-fg: #3a2608;
-  --dot: radial-gradient(circle at 35% 30%, #fff6c8, #d79e25);
+  --bar: linear-gradient(180deg, #5a3e14, #33230a); --bar-sep: rgba(255,210,110,.4);
+  --cost-bg: radial-gradient(circle at 35% 28%, #fff4c6, #e0aa36 50%, #8d5f10);
+  --cost-ring: #fff2c0;
+  --tag-bg: linear-gradient(180deg, #fff0b8, #e0ad45); --tag-fg: #3a2608;
+  --glow: rgba(255, 200, 80, .35);
 }
-.tcg.r2 .topbar { background: linear-gradient(180deg, rgba(255,238,170,.96), rgba(220,170,60,.96)); }
+.tcg.r2 .frame-tex { background: url(../assets/tex/glitter.png) 0 0 / 10em 10em; mix-blend-mode: color-dodge; opacity: .55; }
+.tcg.r2 .topbar { background: linear-gradient(180deg, rgba(255,240,180,.97), rgba(218,168,64,.97)); }
 .tcg.r2 .sports { color: #5a3e10; }
 .tcg.r2 .rtag .dot { display: none; }
-/* ---------- Rarity 3 : Épique (violet + lightning) ---------- */
-.tcg.r3 {
-  --frame: linear-gradient(155deg, #8d4fe0, #4b1c8f 40%, #7a3bd0 65%, #3a1470);
-  --rim: #e9c873; --accent: #d9b45a;
-  --band: linear-gradient(90deg, #3d1478, #6a2bbd);
-  --bar: linear-gradient(180deg, #35145f, #220b42); --bar-sep: #d9b45a;
-  --cost-bg: radial-gradient(circle at 35% 30%, #d7a8ff, #6a24b8);
-  --tag-bg: linear-gradient(180deg, #f7e3a6, #d5ab4c); --tag-fg: #2c0d55;
-  --dot: radial-gradient(circle at 35% 30%, #e6c6ff, #7b2fd0);
-}
-.tcg.r3 .topbar { background: linear-gradient(180deg, rgba(110,50,190,.96), rgba(70,25,130,.96)); }
-.tcg.r3 .sports { color: #f2d37e; }
-.tcg.r3 .sports svg.on { color: #fff; }
-.tcg.r3 .window { background: #7656a8; }
-.tcg.r3 .bg { filter: saturate(0.7) brightness(0.85) hue-rotate(-25deg) sepia(0.15); }
-.tcg.r3 .aura { position: absolute; inset: 15% 10% 0; background: radial-gradient(ellipse at 50% 55%, rgba(190, 110, 255, .75), transparent 62%); animation: pulse 2.2s ease-in-out infinite; }
-.tcg .bolts { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.tcg .bolts path { fill: none; stroke: #f1dcff; stroke-width: 0.9; filter: drop-shadow(0 0 1.5px #b060ff) drop-shadow(0 0 3px #9a3cff); vector-effect: non-scaling-stroke; stroke-width: 0.25em; opacity: 0; animation: zap 2.4s infinite; }
-.tcg .bolts path:nth-child(2) { animation-delay: 0.6s; }
-.tcg .bolts path:nth-child(3) { animation-delay: 1.3s; }
-.tcg .bolts path:nth-child(4) { animation-delay: 1.8s; }
-@keyframes zap { 0%, 100% { opacity: 0; } 3% { opacity: 1; } 6% { opacity: 0.2; } 9% { opacity: 1; } 16% { opacity: 0; } }
-@keyframes pulse { 50% { opacity: 0.55; transform: scale(1.05); } }
-/* ---------- Rarity 4 : Mythique (holographic) ---------- */
-.tcg.r4 {
-  --frame: linear-gradient(135deg, #8fd0f2, #f09ad8 22%, #ffe17a 42%, #8ee8be 62%, #a891f2 82%, #8fd0f2);
-  --rim: #f3d377; --accent: #e9c45c;
-  --band: linear-gradient(90deg, #17224d, #3a3f8a 60%, #6d4b96);
-  --name: #ffe08a;
-  --bar: linear-gradient(180deg, #1a2350, #121838); --bar-sep: #e9c45c;
-  --cost-bg: radial-gradient(circle at 35% 30%, #ffffff, #b6c6ff 40%, #7e5ad8);
-  --tag-bg: linear-gradient(90deg, #e2f3ff, #f6d9f3, #fff3c8); --tag-fg: #1d2160;
-  --dot: conic-gradient(#ff8bd0, #ffe08a, #8bffd0, #8bc6ff, #c98bff, #ff8bd0);
-}
-.tcg.r4 .frame { box-shadow: inset 0 0 0 0.18em #f6dc8a, inset 0 0 0 0.45em rgba(255,255,255,.5), 0 0 1.2em rgba(255, 210, 120, .6), 0 0.5em 1.4em rgba(0,0,0,.45); }
-.tcg.r4 .frame::before { background: conic-gradient(from 200deg at 50% 50%, #ff9ad5, #ffd36e, #a8ffcf, #7fc8ff, #c39bff, #ff9ad5); opacity: .55; mix-blend-mode: overlay; }
-.tcg.r4 .foot { color: #2b2f66; }
-.tcg.r3 .frame::before, .tcg.r2 .frame::before { opacity: .6; }
-.tcg.r4 .topbar { background: linear-gradient(90deg, rgba(230,245,255,.95), rgba(250,220,245,.95)); }
-.tcg.r4 .cost { width: 3.4em; height: 3.4em; box-shadow: 0 0 0 0.22em #f3d377, 0 0 1.2em 0.4em rgba(255, 220, 120, .8); }
-.tcg.r4 .aura { position: absolute; inset: 5% 0 0; background: radial-gradient(ellipse at 50% 45%, rgba(255, 228, 140, .85), transparent 60%); animation: pulse 3s ease-in-out infinite; }
-.tcg.r4 .holo {
-  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0.55;
-  background:
-    radial-gradient(circle at var(--mx, 50%) var(--my, 40%), rgba(255,255,255,.75), transparent 38%),
-    linear-gradient(115deg, transparent 20%, rgba(255,120,200,.55) 32%, rgba(255,240,120,.55) 42%, rgba(120,255,200,.55) 52%, rgba(120,190,255,.55) 62%, rgba(200,130,255,.55) 72%, transparent 84%);
-  background-size: 100% 100%, 250% 250%;
-  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
-  transition: background-position 0.1s;
-  animation: holo 6s linear infinite;
-}
-@keyframes holo { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
-.tcg .gem { position: absolute; right: 1em; bottom: 1.6em; width: 3em; height: 3em; }
 .tcg.r2 .gem { background: radial-gradient(circle at 40% 35%, #fffbe0, #f6cf55 40%, #b98314 75%); clip-path: polygon(50% 100%, 0 35%, 20% 8%, 80% 8%, 100% 35%); filter: drop-shadow(0 0 0.4em #ffd76a); }
-.tcg.r3 .gem { background: radial-gradient(circle at 40% 35%, #f5e4ff, #a35bf0 45%, #4a1690); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); box-shadow: inset 0 0 0 0.25em #e2bd62; }
-.tcg.r4 .gem { background: conic-gradient(#ff8bd0, #ffe08a, #8bffd0, #8bc6ff, #c98bff, #ff8bd0); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); animation: holo 4s linear infinite; }
-
-/* sparkles (rare+) */
-.tcg .sparkles {
-  position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    radial-gradient(circle, #fff 0 0.08em, transparent 0.18em),
-    radial-gradient(circle, #fff7c2 0 0.06em, transparent 0.16em),
-    radial-gradient(circle, #fff 0 0.05em, transparent 0.14em);
-  background-size: 5.3em 6.1em, 7.7em 4.9em, 3.9em 8.3em;
-  background-position: 0.7em 1.3em, 3.1em 2.2em, 1.9em 4.4em;
-  animation: twinkle 2.6s ease-in-out infinite alternate;
-  opacity: 0.7;
+.tcg.r2 .shine {
+  mix-blend-mode: color-dodge; opacity: calc(.35 + var(--pc, 0) * .55);
+  background:
+    url(../assets/tex/glitter.png) calc(var(--px, 50%) * .3) calc(var(--py, 50%) * .3) / 9em 9em,
+    linear-gradient(120deg, transparent 25%, rgba(255,225,140,.7) 45%, rgba(255,255,255,.6) 50%, rgba(255,200,90,.6) 55%, transparent 75%) var(--px, 50%) var(--py, 50%) / 260% 260%;
+  -webkit-mask-image: radial-gradient(circle at var(--px, 50%) var(--py, 40%), #000 10%, rgba(0,0,0,.35) 60%);
+          mask-image: radial-gradient(circle at var(--px, 50%) var(--py, 40%), #000 10%, rgba(0,0,0,.35) 60%);
 }
-.tcg.r3 .sparkles { filter: hue-rotate(230deg) saturate(3); }
-@keyframes twinkle { 0% { opacity: 0.25; } 100% { opacity: 0.9; } }
+.tcg.r2:not(.live) .shine { animation: sweep 4.5s ease-in-out infinite; opacity: .5; }
 
-/* sheen sweep (peu commun+) */
-.tcg .sheen {
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.45) 50%, transparent 60%);
-  background-size: 300% 100%; animation: sheen 4.5s ease-in-out infinite;
+/* ---------- R3 Épique : violet energy, lightning, aura ---------- */
+.tcg.r3 {
+  --frame: linear-gradient(155deg, #9b5cf0, #4a1a8e 38%, #7d3fd6 62%, #2e0f5e);
+  --rim: #efd38a; --accent: #dcb65c;
+  --band: linear-gradient(95deg, #31106a, #6a2bbd 80%);
+  --bar: linear-gradient(180deg, #34135e, #1d0a3a); --bar-sep: rgba(220,182,92,.45);
+  --cost-bg: radial-gradient(circle at 35% 28%, #f0dcff, #9a55f0 50%, #4a1690);
+  --cost-ring: #f0d68e;
+  --tag-bg: linear-gradient(180deg, #fbe9b6, #d5ab4c); --tag-fg: #2c0d55;
+  --dot: radial-gradient(circle at 35% 30%, #e6c6ff, #7b2fd0);
+  --glow: rgba(160, 90, 255, .55);
 }
-.tcg.r1 .sheen { opacity: 0.55; }
-@keyframes sheen { 0% { background-position: 150% 0; } 60%, 100% { background-position: -50% 0; } }
+.tcg.r3 .frame-tex { background: url(../assets/tex/noise.png) 0 0 / 8em 8em; mix-blend-mode: soft-light; opacity: .35; }
+.tcg.r3 .topbar { background: linear-gradient(180deg, rgba(118,56,200,.97), rgba(64,22,124,.97)); }
+.tcg.r3 .sports { color: #f2d37e; }
+.tcg.r3 .sports svg.on { color: #fff; filter: drop-shadow(0 0 0.25em #c58bff); }
+.tcg.r3 .bg { filter: saturate(.6) brightness(.7) hue-rotate(-30deg) sepia(.2); }
+.tcg.r3 .aura { position: absolute; left: 0.85em; right: 0.85em; top: 0.85em; bottom: 5.3em; border-radius: 0.7em; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 58%, rgba(190,110,255,.85), rgba(120,40,255,.25) 45%, transparent 68%); animation: pulse 2.2s ease-in-out infinite; }
+.tcg.r3 .gem { background: radial-gradient(circle at 40% 35%, #f5e4ff, #a35bf0 45%, #4a1690); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); box-shadow: inset 0 0 0 0.25em #e2bd62; filter: drop-shadow(0 0 0.4em #b06bff); }
+.tcg .bolts { position: absolute; left: 0.85em; right: 0.85em; top: 0.85em; bottom: 5.3em; width: calc(100% - 1.7em); height: auto; pointer-events: none; z-index: 1; }
+.tcg .bolts path { fill: none; stroke: #f5e6ff; stroke-width: 0.22em; vector-effect: non-scaling-stroke; stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.15em #c27bff) drop-shadow(0 0 0.45em #8a3cff); opacity: 0; animation: zap 2.4s infinite; }
+.tcg .bolts path:nth-child(2) { animation-delay: .6s; } .tcg .bolts path:nth-child(3) { animation-delay: 1.3s; } .tcg .bolts path:nth-child(4) { animation-delay: 1.8s; }
+.tcg.r3 .shine { mix-blend-mode: color-dodge; opacity: calc(.3 + var(--pc, 0) * .5);
+  background:
+    repeating-linear-gradient(125deg, rgba(120,60,255,.0) 0 1.4em, rgba(190,120,255,.55) 2.2em, rgba(90,160,255,.4) 2.8em, rgba(120,60,255,0) 3.8em) var(--px, 50%) var(--py, 50%) / 200% 200%,
+    url(../assets/tex/glitter.png) 0 0 / 11em 11em; }
+.tcg.r3:not(.live) .shine { animation: sweep 6s linear infinite; }
+
+/* ---------- R4 Mythique : multi-layer holographic ---------- */
+.tcg.r4 {
+  --frame: linear-gradient(135deg, #a9dcf5, #f2b2e3 22%, #ffe9a0 42%, #a9efcd 62%, #c0aef5 82%, #a9dcf5);
+  --rim: #f6dc8a; --accent: #edc65a; --bevel: rgba(255,255,255,.8);
+  --band: linear-gradient(95deg, #121a42, #33397f 60%, #5f4590);
+  --name: #ffe08a;
+  --bar: linear-gradient(180deg, #19214c, #0f1432); --bar-sep: rgba(237,198,90,.45);
+  --cost-bg: radial-gradient(circle at 35% 28%, #ffffff, #c7d3ff 35%, #8a63e0 70%, #4b2f9a);
+  --cost-ring: #f6dc8a;
+  --tag-bg: linear-gradient(90deg, #e4f4ff, #f8dcf4, #fff3c8); --tag-fg: #1d2160;
+  --dot: conic-gradient(#ff8bd0, #ffe08a, #8bffd0, #8bc6ff, #c98bff, #ff8bd0);
+  --glow: rgba(255, 220, 140, .6);
+}
+.tcg.r4 .frame-tex { background: url(../assets/tex/foil.png) 0 0 / 9em 9em; mix-blend-mode: soft-light; opacity: .55; }
+.tcg.r4 .frame::after { content: ""; position: absolute; inset: 0.4em; border-radius: 0.9em; pointer-events: none; z-index: 1;
+  box-shadow: inset 0 0 0 0.12em rgba(246,220,138,.95), inset 0 0 0 0.24em rgba(255,255,255,.5); }
+.tcg.r4 .topbar { background: linear-gradient(90deg, rgba(232,246,255,.96), rgba(250,222,246,.96), rgba(255,244,205,.96)); }
+.tcg.r4 .cost { box-shadow: 0 0 0 0.22em #f6dc8a, 0 0 1.3em 0.4em rgba(255,220,120,.85), inset 0 0.2em 0.3em rgba(255,255,255,.8); }
+.tcg.r4 .aura { position: absolute; left: 0.85em; right: 0.85em; top: 0.85em; bottom: 5.3em; border-radius: 0.7em; pointer-events: none;
+  background: conic-gradient(from 0deg at 50% 45%, transparent, rgba(255,230,150,.55), transparent 15%, transparent 30%, rgba(255,230,150,.5), transparent 45%, transparent 60%, rgba(255,230,150,.5), transparent 75%),
+              radial-gradient(ellipse at 50% 45%, rgba(255,235,160,.9), transparent 60%);
+  animation: rays 14s linear infinite; }
+.tcg.r4 .gem { background: conic-gradient(#ff8bd0, #ffe08a, #8bffd0, #8bc6ff, #c98bff, #ff8bd0); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); animation: hue 4s linear infinite; filter: drop-shadow(0 0 0.4em #fff); }
+.tcg.r4 .foot { color: #262b66; }
+.tcg.r4 .shine {
+  mix-blend-mode: color-dodge; opacity: calc(.6 + var(--pc, 0) * .4);
+  background:
+    url(../assets/tex/glitter.png) calc(var(--px, 50%) * -.4) calc(var(--py, 50%) * -.4) / 8em 8em,
+    repeating-linear-gradient(110deg,
+      hsl(330, 90%, 70%) 0%, hsl(45, 95%, 68%) 4%, hsl(140, 80%, 68%) 8%, hsl(195, 95%, 70%) 12%, hsl(265, 85%, 75%) 16%, hsl(330, 90%, 70%) 20%)
+      var(--px, 50%) var(--py, 50%) / 360% 360%,
+    url(../assets/tex/foil.png) 0 0 / 12em 12em;
+  background-blend-mode: overlay, normal, soft-light;
+  filter: brightness(.7) contrast(1.6) saturate(1.2);
+  -webkit-mask-image: radial-gradient(farthest-corner circle at var(--px, 50%) var(--py, 50%), #000 0%, rgba(0,0,0,.55) 70%);
+          mask-image: radial-gradient(farthest-corner circle at var(--px, 50%) var(--py, 50%), #000 0%, rgba(0,0,0,.55) 70%);
+}
+.tcg.r4:not(.live) .shine { animation: holo 7s linear infinite; }
+.tcg.r4 .glare { mix-blend-mode: overlay; opacity: calc(.45 + var(--pc, 0) * .5); }
+
+.tcg .sparks { position: absolute; left: 0.85em; right: 0.85em; top: 0.85em; bottom: 5.3em; width: calc(100% - 1.7em); height: calc(100% - 6.15em); pointer-events: none; z-index: 1; }
+
+@keyframes zap { 0%, 100% { opacity: 0; } 3% { opacity: 1; } 6% { opacity: .2; } 9% { opacity: 1; } 16% { opacity: 0; } }
+@keyframes pulse { 50% { opacity: .55; transform: scale(1.04); } }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes hue { to { filter: hue-rotate(360deg) drop-shadow(0 0 0.4em #fff); } }
+@keyframes sweep { 0% { background-position: 0% 0%, 0 0; } 50% { background-position: 100% 100%, 3em 3em; } 100% { background-position: 0% 0%, 0 0; } }
+@keyframes holo { 0% { background-position: 0 0, 0% 0%, 0 0; } 50% { background-position: 4em 4em, 100% 100%, 2em 2em; } 100% { background-position: 0 0, 0% 0%, 0 0; } }
 
 /* unowned silhouette */
-.tcg.unowned .athlete { filter: brightness(0) opacity(0.55); }
-.tcg.unowned .frame { filter: grayscale(1) brightness(0.55); }
-.tcg.unowned .holo, .tcg.unowned .sheen, .tcg.unowned .sparkles, .tcg.unowned .bolts, .tcg.unowned .aura { display: none; }
+.tcg.unowned .athlete { filter: brightness(0) opacity(.55); }
+.tcg.unowned .frame { filter: grayscale(1) brightness(.55); }
+.tcg.unowned .shine, .tcg.unowned .aura, .tcg.unowned .bolts, .tcg.unowned .sparks { display: none; }
 
 /* small sizes: drop the busy bits */
-.tcg.size-xs .sports, .tcg.size-xs .foot, .tcg.size-xs .sub, .tcg.size-xs .gem { display: none; }
+.tcg.size-xs .sports, .tcg.size-xs .foot, .tcg.size-xs .sub, .tcg.size-xs .gem, .tcg.size-xs .ornament, .tcg.size-xs .frame::before { display: none; }
+.tcg.size-xs .bolts, .tcg.size-s .bolts { display: none; }
 
-/* back of card */
-.tcg.facedown {
-  border-radius: 1.1em; overflow: hidden;
-  background: radial-gradient(circle at 50% 40%, #2b3f78, #0d1530 70%);
-  box-shadow: inset 0 0 0 0.35em #c9d2e3, 0 0.5em 1.4em rgba(0,0,0,.45);
-}
-.tcg.facedown .back { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1em;
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 0.6em, transparent 0.6em 1.2em); }
-.tcg.facedown .crest { height: 9em; margin: 0; }
-.tcg.facedown .back-title { color: #dfe6f5; font-weight: 900; letter-spacing: 0.12em; font-size: 1.2em; }
+/* ---------- back of card ---------- */
+.tcg.facedown .card3d { overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #2f4a8f, #101a3a 55%, #070c1d);
+  box-shadow: inset 0 0 0 0.3em #c9d2e3, inset 0 0 0 0.55em #0b1430, inset 0 0 0 0.68em #e0b43c, 0 0.6em 1.4em rgba(0,0,0,.55); }
+.tcg.facedown .back { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.5em;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 0.6em, transparent 0.6em 1.2em),
+              repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 0.6em, transparent 0.6em 1.2em); }
+.tcg.facedown .back-ring { position: absolute; left: 50%; top: 42%; width: 15em; height: 15em; margin: -7.5em 0 0 -7.5em; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(224,180,60,.55), transparent 25%, transparent 50%, rgba(120,170,255,.45), transparent 75%);
+  animation: rays 8s linear infinite; filter: blur(0.3em); }
+.tcg.facedown .crest { height: 9em; margin: 0; position: relative; }
+.tcg.facedown .back-title { color: #f1f4fb; font: 700 1.7em/1 "Oswald", sans-serif; letter-spacing: 0.14em; position: relative; }
+.tcg.facedown .back-sub { color: #e0b43c; font: 600 0.75em/1 "Inter", sans-serif; letter-spacing: 0.3em; position: relative; }

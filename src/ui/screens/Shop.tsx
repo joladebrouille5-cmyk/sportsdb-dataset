@@ -5,6 +5,7 @@ import { buyPack } from "../../game/economy";
 import { PACK_NAMES, PACK_PRICE, SPORT_NAMES } from "../../game/constants";
 import type { PackKind, Sport } from "../../game/types";
 import { PackArt } from "./PackArt";
+import { Icon } from "../icons";
 
 const DESC: Record<PackKind, string> = {
   standard: "5 cartes · au moins 1 Peu commun",
@@ -27,7 +28,7 @@ export function Shop() {
       <TopBar title="Boutique" />
       <main className="shop">
         {(["standard", "sport", "elite"] as PackKind[]).map((k) => (
-          <div key={k} className={`shop-item ${k}`}>
+          <div key={k} className={`shop-item panel ${k}`}>
             <PackArt kind={k} sport={k === "sport" ? sport : undefined} />
             <div className="shop-info">
               <h2>{PACK_NAMES[k]}</h2>
@@ -42,7 +43,7 @@ export function Shop() {
                 </div>
               )}
               <button className="primary" disabled={save.coins < PACK_PRICE[k]} onClick={() => buy(k)}>
-                🪙 {PACK_PRICE[k]}
+                <Icon name="coin" /> {PACK_PRICE[k]}
               </button>
             </div>
           </div>
@@ -50,7 +51,7 @@ export function Shop() {
         {msg && <p className="toast">{msg}</p>}
         {save.unopened.length > 0 && (
           <button className="big glow" onClick={() => go("open")}>
-            🎁 Ouvrir mes packs ({save.unopened.length})
+            <Icon name="pack" /> Ouvrir mes packs ({save.unopened.length})
           </button>
         )}
         <p className="hint">Taux par carte : Commun 70 % · Peu commun 20 % · Rare 7,5 % · Épique 2 % · Mythique 0,5 %. Épique garantie au 20ᵉ pack sans, Mythique au 100ᵉ.</p>

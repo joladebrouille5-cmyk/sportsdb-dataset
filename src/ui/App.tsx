@@ -14,6 +14,7 @@ import { Collection } from "./screens/Collection";
 import { TeamBuilder } from "./screens/TeamBuilder";
 import { Duel } from "./screens/Duel";
 import { Preview } from "./screens/Preview";
+import { Stadium } from "./Stadium";
 
 export function App() {
   const rng = useMemo(() => makeRng(), []);
@@ -75,13 +76,16 @@ export function App() {
   };
   return (
     <AppCtx.Provider value={{ cat, save, setSave, rng, go }}>
+      <Stadium />
       <div className={`app screen-${screen}`}>
+        <div className="screen" key={screen}>
         {screen === "home" && <Home />}
         {screen === "shop" && <Shop />}
         {screen === "open" && <PackOpening />}
         {screen === "collection" && <Collection />}
         {screen === "team" && <TeamBuilder />}
         {screen === "duel" && <Duel />}
+        </div>
       </div>
     </AppCtx.Provider>
   );

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Icon } from "../icons";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
@@ -41,7 +42,7 @@ export function TeamBuilder() {
         </div>
         <div className={`energy ${cost > TEAM_BUDGET ? "over" : ""}`}>
           <span>
-            ⚡ Énergie {cost} / {TEAM_BUDGET}
+            <Icon name="bolt" /> Énergie {cost} / {TEAM_BUDGET}
           </span>
           <span className="bar">
             <i style={{ width: `${Math.min(100, (100 * cost) / TEAM_BUDGET)}%` }} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
+import { Icon } from "../icons";
 import { todayLocal } from "../../game/economy";
 import { validateTeam } from "../../game/team";
 
@@ -22,42 +23,50 @@ export function Home() {
   const teamOk = validateTeam(save.team, save, cat).ok;
   const best = Object.keys(save.owned)
     .map((id) => cat.byId.get(+id)!)
-    .sort((a, b) => b.rarity - a.rarity || b.cost - a.cost)
-    .slice(0, 3);
+    .sort((a, b) => b.rarity - a.rarity || b.cost - a.cost || b.stats[0] + b.stats[2] - a.stats[0] - a.stats[2])[0];
   const n = save.unopened.length;
+  const ready = save.lastDaily !== todayLocal();
   return (
     <>
       <TopBar back={false} />
       <main className="home">
         <section className="hero">
-          <div className="hero-cards">
-            {best.map((c, i) => (
-              <Card key={c.id} card={c} size="s" className={`fan fan-${i}`} />
-            ))}
-          </div>
-          <div className="daily">
-            {save.lastDaily === todayLocal() ? (
-              <span>Prochain pack gratuit dans {untilMidnight()}</span>
-            ) : (
-              <span>Pack gratuit du jour disponible !</span>
-            )}
+          <div className="spot" />
+          {best && <Card card={best} size="m" tilt showcase />}
+          <div className={`daily ${ready ? "ready" : ""}`}>
+            <Icon name="pack" />
+            {ready ? <span>Pack gratuit du jour disponible !</span> : <span>Prochain pack gratuit dans {untilMidnight()}</span>}
           </div>
         </section>
         <nav className="menu">
           <button className={`big ${n ? "glow" : ""}`} disabled={!n} onClick={() => go("open")}>
-            🎁 Ouvrir mes packs {n > 0 && <span className="badge">{n}</span>}
+            <Icon name="pack" /> Ouvrir mes packs {n > 0 && <span className="badge">{n}</span>}
           </button>
           <button className="big primary" onClick={() => go("duel")}>
-            ⚔️ Jouer un duel
+            <Icon name="play" /> Jouer un duel
           </button>
           {!teamOk && <p className="hint">Compose d'abord une équipe valide de 5 cartes (≤ 15 énergie).</p>}
           <div className="row">
-            <button onClick={() => go("team")}>🛡️ Équipe</button>
-            <button onClick={() => go("shop")}>🛒 Boutique</button>
-            <button onClick={() => go("collection")}>📚 Collection</button>
+            <button onClick={() => go("team")}>
+              <Icon name="deck" />
+              Équipe
+            </button>
+            <button onClick={() => go("shop")}>
+              <Icon name="shop" />
+              Boutique
+            </button>
+            <button onClick={() => go("collection")}>
+              <Icon name="cards" />
+              Collection
+            </button>
           </div>
           <p className="stats-line">
-            Victoires {save.wins} · Défaites {save.losses}
+            <span>
+              <Icon name="trophy" className="icon" /> Victoires <b>{save.wins}</b>
+            </span>
+            <span>
+              Défaites <b>{save.losses}</b>
+            </span>
           </p>
         </nav>
       </main>

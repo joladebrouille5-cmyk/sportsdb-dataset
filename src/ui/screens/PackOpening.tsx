@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
+import { Icon } from "../icons";
+import { Sparks } from "../Sparks";
 import { PackArt } from "./PackArt";
+import { Walkout } from "./Walkout";
 import { openPack } from "../../game/packs";
 import { addCards, type AddResult } from "../../game/economy";
 import { RARITY_NAMES } from "../../game/constants";
@@ -13,25 +16,33 @@ export function PackOpening() {
   const [opened, setOpened] = useState<{ cards: CardT[]; results: AddResult[] } | null>(null);
   const [flipped, setFlipped] = useState<boolean[]>([]);
   const [tearing, setTearing] = useState(false);
+  const [walkout, setWalkout] = useState<CardT | null>(null);
   const [zoom, setZoom] = useState<CardT | null>(null);
   const next = save.unopened[0];
 
   const tear = () => {
     if (!next || tearing) return;
     setTearing(true);
+    navigator.vibrate?.(30);
     setTimeout(() => {
       const r = openPack(next.kind, save, cat, rng, next.sport);
       const a = addCards({ ...r.save, unopened: save.unopened.slice(1) }, r.cards.map((c) => c.id), cat);
       setSave(a.save); // persisted immediately: reloading cannot re-roll a pack
       // reveal order: lowest rarity first, biggest last
-      const order = r.cards.map((c, i) => i).sort((i, j) => r.cards[i].rarity - r.cards[j].rarity);
-      setOpened({ cards: order.map((i) => r.cards[i]), results: order.map((i) => a.results[i]) });
-      setFlipped(r.cards.map(() => false));
+      const order = r.cards.map((_, i) => i).sort((i, j) => r.cards[i].rarity - r.cards[j].rarity);
+      const cards = order.map((i) => r.cards[i]);
+      setOpened({ cards, results: order.map((i) => a.results[i]) });
+      setFlipped(cards.map(() => false));
       setTearing(false);
-    }, 700);
+      const top = cards[cards.length - 1];
+      if (top.rarity >= 3) setWalkout(top);
+    }, 1100);
   };
 
-  const flip = (i: number) => setFlipped((f) => f.map((x, j) => (j === i ? true : x)));
+  const flip = (i: number) => {
+    if (opened && opened.cards[i].rarity >= 2) navigator.vibrate?.(opened.cards[i].rarity * 25);
+    setFlipped((f) => f.map((x, j) => (j === i ? true : x)));
+  };
   const allFlipped = flipped.length > 0 && flipped.every(Boolean);
 
   if (!opened)
@@ -41,14 +52,15 @@ export function PackOpening() {
         <main className="opening">
           {next ? (
             <>
-              <p className="hint">Touche le pack pour l'ouvrir · {save.unopened.length} pack(s) en attente</p>
               <PackArt kind={next.kind} sport={next.sport} torn={tearing} onClick={tear} />
+              {!tearing && <div className="tap">Touche pour déchirer</div>}
+              <p className="hint">{save.unopened.length} pack(s) en attente</p>
             </>
           ) : (
             <>
-              <p>Plus de pack à ouvrir.</p>
+              <p className="hint">Plus de pack à ouvrir.</p>
               <button className="primary" onClick={() => go("shop")}>
-                🛒 Boutique
+                <Icon name="shop" /> Boutique
               </button>
             </>
           )}
@@ -66,9 +78,9 @@ export function PackOpening() {
           {opened.cards.map((c, i) => (
             <div
               key={i}
-              className={`flip ${flipped[i] ? "flipped" : ""} glow-r${c.rarity} ${flipped[i] && c.rarity >= 3 ? "burst" : ""}`}
+              className={`flip ${flipped[i] ? "flipped" : ""} glow-r${c.rarity}`}
               onClick={() => (flipped[i] ? setZoom(c) : flip(i))}
-              style={{ animationDelay: `${i * 0.08}s` }}
+              style={{ animationDelay: `${i * 0.12}s` }}
             >
               <div className="inner">
                 <div className="face back">
@@ -78,21 +90,34 @@ export function PackOpening() {
                   <Card card={c} size="s" />
                   {flipped[i] && (
                     <span className={`tag ${opened.results[i].isNew ? "new" : "dup"}`}>
-                      {opened.results[i].isNew ? "NOUVEAU" : `+${opened.results[i].dust} ✨`}
+                      {opened.results[i].isNew ? (
+                        "NOUVEAU"
+                      ) : (
+                        <>
+                          +{opened.results[i].dust} <Icon name="dust" />
+                        </>
+                      )}
                     </span>
                   )}
                 </div>
               </div>
+              {flipped[i] && c.rarity >= 2 && <Sparks kind={c.rarity === 4 ? "burst-mythic" : c.rarity === 3 ? "burst-epic" : "burst-rare"} className="burst" />}
             </div>
           ))}
         </div>
         {!allFlipped ? (
           <button onClick={() => setFlipped(flipped.map(() => true))}>Tout retourner</button>
         ) : (
-          <div className="summary">
+          <div className="summary panel">
             <p>
-              <b>{newCount}</b> nouvelle(s) carte(s){dust > 0 && <> · poussière <b>+{dust} ✨</b></>} · meilleure :{" "}
-              <b>{RARITY_NAMES[opened.cards[opened.cards.length - 1].rarity]}</b>
+              <b>{newCount}</b> nouvelle(s) carte(s)
+              {dust > 0 && (
+                <>
+                  {" "}
+                  · poussière <b>+{dust}</b>
+                </>
+              )}{" "}
+              · meilleure : <b>{RARITY_NAMES[opened.cards[opened.cards.length - 1].rarity]}</b>
             </p>
             <div className="row">
               {save.unopened.length > 0 && (
@@ -100,15 +125,24 @@ export function PackOpening() {
                   Pack suivant ({save.unopened.length})
                 </button>
               )}
-              <button onClick={() => go("collection")}>📚 Collection</button>
+              <button onClick={() => go("collection")}>Collection</button>
               <button onClick={() => go("home")}>Accueil</button>
             </div>
           </div>
         )}
         {zoom && (
           <div className="modal" onClick={() => setZoom(null)}>
-            <Card card={zoom} size="l" tilt />
+            <Card card={zoom} size="l" tilt showcase />
           </div>
+        )}
+        {walkout && (
+          <Walkout
+            card={walkout}
+            onDone={() => {
+              setWalkout(null);
+              setFlipped((f) => f.map((x, i) => (i === f.length - 1 ? true : x)));
+            }}
+          />
         )}
       </main>
     </>

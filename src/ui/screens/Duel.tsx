@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "../icons";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
@@ -70,7 +71,7 @@ export function Duel() {
                       beginRound(s);
                     }}
                   >
-                    {LEVEL_NAMES[lv]} <small>victoire 🪙 {REWARD_WIN[lv]} · défaite 🪙 {REWARD_OTHER}</small>
+                    {LEVEL_NAMES[lv]} <small>victoire +{REWARD_WIN[lv]} pièces · défaite +{REWARD_OTHER}</small>
                   </button>
                 ))}
               </div>
@@ -191,7 +192,7 @@ export function Duel() {
         <main className="duel">
           {scoreBar}
           <div className={`end-banner ${res}`}>{res === "win" ? "VICTOIRE !" : res === "loss" ? "DÉFAITE" : "MATCH NUL"}</div>
-          <p className="reward">+{reward} 🪙</p>
+          <p className="reward">+{reward} <Icon name="coin" /></p>
           <div className="log">
             {st.log.map((l, i) => (
               <div key={i} className={`logline ${l.winner}`}>

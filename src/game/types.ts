@@ -19,6 +19,8 @@ export interface Card {
   img: string;
   bg?: string;
   bio?: string;
+  iso?: string;
+  badge?: string;
 }
 
 export interface Catalog {

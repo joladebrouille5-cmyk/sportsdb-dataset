@@ -1,4 +1,5 @@
 import { useApp } from "./store";
+import { Crest, Icon } from "./icons";
 
 export function TopBar({ title, back = true }: { title?: string; back?: boolean }) {
   const { save, go, cat } = useApp();
@@ -6,18 +7,27 @@ export function TopBar({ title, back = true }: { title?: string; back?: boolean 
   return (
     <header className="topbar-app">
       {back ? (
-        <button className="ghost" onClick={() => go("home")}>
-          ‹ Accueil
+        <button className="iconbtn" onClick={() => go("home")} aria-label="Accueil">
+          <Icon name="back" />
         </button>
       ) : (
-        <div className="logo">MULTI-SPORT <b>TCG</b></div>
+        <div className="logo">
+          <Crest />
+          <span>
+            MULTI-SPORT <b>TCG</b>
+          </span>
+        </div>
       )}
       {title && <h1>{title}</h1>}
       <div className="wallet">
-        <span title="Pièces">🪙 {save.coins}</span>
-        <span title="Poussière">✨ {save.dust}</span>
-        <span title="Collection" className="hide-sm">
-          📚 {owned}/{cat.cards.length}
+        <span className="chip-stat" title="Pièces">
+          <Icon name="coin" /> {save.coins}
+        </span>
+        <span className="chip-stat" title="Poussière">
+          <Icon name="dust" /> {save.dust}
+        </span>
+        <span className="chip-stat hide-sm" title="Collection">
+          <Icon name="cards" /> {owned}/{cat.cards.length}
         </span>
       </div>
     </header>

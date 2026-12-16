@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useApp } from "../store";
+import { Icon } from "../icons";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { craft } from "../../game/economy";
@@ -61,7 +62,7 @@ export function Collection() {
             </button>
             {[1, 2, 3, 4, 5].map((k) => (
               <button key={k} className={`chip ${cost === k ? "on" : ""}`} onClick={() => (setCost(k), setLimit(PAGE))}>
-                ⚡{k}
+                <Icon name="bolt" className="icon" />{k}
               </button>
             ))}
             <label className="chip">
@@ -88,7 +89,7 @@ export function Collection() {
         {sel && (
           <div className="modal" onClick={() => setSel(null)}>
             <div className="detail" onClick={(e) => e.stopPropagation()}>
-              <Card card={sel} size="l" tilt owned={!!save.owned[sel.id]} />
+              <Card card={sel} size="l" tilt showcase={!!save.owned[sel.id]} owned={!!save.owned[sel.id]} />
               <div className="detail-info">
                 <h2>{sel.name}</h2>
                 <p className="muted">
@@ -105,7 +106,7 @@ export function Collection() {
                       if (s) setSave(s);
                     }}
                   >
-                    Fabriquer · ✨ {CRAFT_COST[sel.rarity]}
+                    Fabriquer · <Icon name="dust" /> {CRAFT_COST[sel.rarity]}
                   </button>
                 )}
                 <button onClick={() => setSel(null)}>Fermer</button>
