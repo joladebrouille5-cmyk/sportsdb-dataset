@@ -1,0 +1,173 @@
+# Simulation d'équilibrage — règles actuelles et cards-v2.json
+
+Script : `scripts/simulate.ts`, à lancer avec `npm run simulate -- [matchs] [niveau IA] [graine] [K] [cartes.json]`.
+Les matchs se jouent IA contre IA avec le vrai moteur (`src/game`). Chaque deck compte 12 cartes tirées au hasard
+selon une courbe de coûts réaliste (coût moyen tiré entre 2,2 et 3,8), avec un profil de rareté propre à chaque deck.
+**Aucune règle ni aucune carte n'a été modifiée dans l'app** : les hypothèses (K, coûts) n'existent que dans le script.
+
+Précision : avec 1000 matchs (2000 decks), une tranche de 300 decks a une marge d'environ ±3 points ; une tranche de 50 decks, ±7.
+
+## Verdict
+
+1. **Une rareté écrase les autres, mais à l'envers : les decks Communs et bon marché gagnent.**
+   Un deck plus rare que l'adversaire de 0,5 à 1 point de rareté moyenne ne gagne que **27 %** de ses matchs, et
+   un deck de coût moyen ≥ 3,5 environ **25 %**. L'IA Difficile donne le même résultat (300 matchs).
+2. **Les cartes coût 6 se jouent, mais elles font perdre.** Quand elles sont en main au tour 6, l'IA Normal en pose
+   85 % (l'IA Difficile seulement 36 %). Un deck qui en contient au moins une gagne **33 %**, contre 55 % sans.
+3. **La cause est la règle « puissance de base = note », pas les valeurs.** Les notes vont de 45 à 97 (× 2,2) alors
+   que les coûts vont de 1 à 6 (× 6). Une carte à 1 ⚡ rend environ **50 points de puissance par énergie**, une carte
+   à 6 ⚡ environ **16**. Avec 21 énergies et 12 places par match, c'est le nombre de cartes posées qui décide.
+
+## Résultats — règles actuelles (1000 matchs, IA Normal, graine 7)
+
+### Victoires selon la rareté moyenne du deck (0 = Commun … 4 = Mythique)
+
+| tranche | decks | victoires |
+|---|---:|---:|
+| 0 – 0.5 | 46 | 78.3 % |
+| 0.5 – 1 | 506 | 64.6 % |
+| 1 – 1.5 | 872 | 51.1 % |
+| 1.5 – 2 | 485 | 34.2 % |
+| 2 – 2.5 | 90 | 27.8 % |
+| 2.5 – 3 | 1 | 0.0 % |
+
+### Victoires selon l'écart de rareté moyenne avec l'adversaire
+
+| tranche | decks | victoires |
+|---|---:|---:|
+| < -1.5 | 6 | 100.0 % |
+| -1.5 – -1 | 69 | 87.0 % |
+| -1 – -0.5 | 314 | 75.5 % |
+| -0.5 – -0.15 | 440 | 60.5 % |
+| -0.15 – +0.15 | 342 | 50.0 % |
+| +0.15 – +0.5 | 388 | 39.9 % |
+| +0.5 – +1 | 342 | 27.2 % |
+| +1 – +1.5 | 88 | 13.6 % |
+| > +1.5 | 11 | 0.0 % |
+
+### Victoires selon le coût moyen du deck
+
+| tranche | decks | victoires |
+|---|---:|---:|
+| < 2 | 39 | 66.7 % |
+| 2 – 2.5 | 290 | 77.2 % |
+| 2.5 – 3 | 616 | 61.0 % |
+| 3 – 3.5 | 604 | 43.5 % |
+| 3.5 – 4 | 350 | 25.4 % |
+| ≥ 4 | 101 | 21.8 % |
+
+### Par rareté des cartes : présence, taux de jeu, victoires quand la carte est dans le deck
+
+| rareté | decks contenant | jouée (si dans le deck) | victoires du deck |
+|---|---:|---:|---:|
+| Commun | 5580 | 57.5 % | 58.7 % |
+| Peu commun | 9392 | 45.3 % | 51.5 % |
+| Rare | 7134 | 53.1 % | 44.8 % |
+| Épique | 1679 | 61.5 % | 36.7 % |
+| Mythique | 215 | 70.2 % | 35.3 % |
+
+### Par coût
+
+| coût | cartes | decks contenant | jouée (si dans le deck) | victoires du deck | note moy. | note / ⚡ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 470 | 2724 | 66.9 % | 64.0 % | 49.7 | 49.7 |
+| 2 | 630 | 5567 | 52.1 % | 56.4 % | 60.1 | 30.0 |
+| 3 | 367 | 7410 | 43.4 % | 50.1 % | 69.6 | 23.2 |
+| 4 | 170 | 5542 | 51.0 % | 43.5 % | 78.8 | 19.7 |
+| 5 | 129 | 2230 | 59.5 % | 36.5 % | 87.1 | 17.4 |
+| 6 | 34 | 527 | 64.3 % | 32.8 % | 93.9 | 15.7 |
+
+Cartes coût 6 en main au tour 6 : 400, posées : 339 (84.8 %).
+Decks avec ≥ 1 carte coût 6 : 33.1 % de victoires (432) · sans : 54.7 % (1568).
+
+### Les 10 cartes les plus présentes dans les decks gagnants
+
+| carte | rareté | coût | note | capacité | dans un deck gagnant | victoires quand dans le deck |
+|---|---|---:|---:|---|---:|---:|
+| Tony Ferguson | Rare | 3 | 73 | Mur | 27 | 69.2 % (39) |
+| Rani Yahya | Rare | 3 | 73 | Sprinteur | 26 | 68.4 % (38) |
+| Andre Drummond | Rare | 3 | 73 | Mur | 26 | 65.0 % (40) |
+| Cade Cunningham | Rare | 3 | 74 | Meneur | 25 | 58.1 % (43) |
+| Chucky Hepburn | Rare | 3 | 73 | Meneur | 24 | 61.5 % (39) |
+| Jonathan Martinez | Peu commun | 2 | 64 | Endurant | 24 | 75.0 % (32) |
+| Clint Capela | Rare | 3 | 73 | Mur | 24 | 70.6 % (34) |
+| Joel Embiid | Rare | 4 | 79 | Mur | 24 | 64.9 % (37) |
+| Sean Longstaff | Rare | 3 | 73 | Meneur | 23 | 57.5 % (40) |
+| Mason Mount | Rare | 4 | 81 | Meneur | 22 | 48.9 % (45) |
+
+### Recoupement avec l'IA Difficile (300 matchs, graine 11)
+
+| rareté moyenne du deck | victoires | | coût moyen du deck | victoires |
+|---|---:|---|---|---:|
+|  0 – 0.5  |  54.5 %  | |  < 2  |  80.0 %  |
+|  0.5 – 1  |  70.2 %  | |  2 – 2.5  |  75.0 %  |
+|  1 – 1.5  |  49.8 %  | |  2.5 – 3  |  58.7 %  |
+|  1.5 – 2  |  31.3 %  | |  3 – 3.5  |  50.8 %  |
+|  2 – 2.5  |  47.1 %  | |  3.5 – 4  |  21.3 %  |
+| | | | ≥ 4 | 4.3 % |
+
+Cartes coût 6 en main au tour 6 : 124, posées : 45 (36.3 %).
+Decks avec ≥ 1 carte coût 6 : 33.1 % de victoires (130) · sans : 54.7 % (470).
+
+## Propositions chiffrées (non appliquées)
+
+### Pourquoi les notes et les coûts seuls ne suffisent pas
+
+Dans cards-v2.json, le coût est une fonction stricte de la note :
+
+| coût | notes | note moyenne | note / ⚡ |
+|---:|---|---:|---:|
+| 1 | 45 – 54 | 49,7 | 49,7 |
+| 2 | 55 – 64 | 60,1 | 30,0 |
+| 3 | 65 – 74 | 69,6 | 23,2 |
+| 4 | 75 – 83 | 78,8 | 19,7 |
+| 5 | 84 – 91 | 87,1 | 17,4 |
+| 6 | 92 – 97 | 93,9 | 15,7 |
+
+Tant que la puissance de base est égale à la note, il faudrait une note d'environ 300 pour qu'une carte à 6 ⚡ rende
+autant par énergie qu'une carte à 1 ⚡. C'est impossible dans la plage 45-97, quel que soit le rebrassage des coûts.
+En revanche, la grille de coûts suit presque exactement `note ≈ 40 + 10 × coût`. Elle est cohérente si l'on compte
+la puissance **au-dessus d'un plancher** plutôt que la note brute.
+
+### Proposition 1 (recommandée) : puissance de base = note − K, avec un minimum de 1
+
+Le bonus d'axe `max(0, stat − note)` ne change pas. La note affichée sur la carte reste la même ; seule la puissance
+en match est décalée de K. Résultats sur 1000 matchs (IA Normal, graine 7) :
+
+| K | deck rareté 0,5-1 | 1-1,5 | 1,5-2 | 2-2,5 | deck +0,5 à +1 de rareté que l'adversaire | coût moyen ≥ 4 | decks avec un coût 6 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 (actuel) | 64,6 % | 51,1 % | 34,2 % | 27,8 % | 27,2 % | 21,8 % | 33,1 % |
+| 40 | 56,7 % | 54,4 % | 40,0 % | 18,3 % | 36,5 % | 13,8 % | 38,4 % |
+| 45 | 53,5 % | 54,3 % | 43,1 % | 36,5 % | 47,5 % | 32,9 % | 41,5 % |
+| **48** | **48,6 %** | **53,3 %** | **48,3 %** | **50,7 %** | **50,7 %** | 39,8 % | **43,9 %** |
+| 50 | 44,3 % | 55,9 % | 50,5 % | 42,3 % | 57,0 % | 35,2 % | 46,6 % |
+
+- **K = 48** neutralise la rareté : les quatre tranches principales (98 % des decks) sont entre 48 et 54 %, dans la marge de bruit.
+  Les cas extrêmes restent faibles : decks presque tout Communs 22 % (40 decks), coût moyen < 2 à 14 % (35 decks), coût moyen ≥ 4 à 40 %.
+- **K = 50** donne un léger avantage aux decks plus rares (57 % à +0,5-1 de rareté), si tu veux que la collection
+  pèse un peu.
+- **Minimum de 1 obligatoire** : à K = 48, une Commune notée 45 aurait une puissance de base de −3.
+- **Conséquences pour l'app** : les puissances affichées en match deviennent plus petites (de 1 à 49 au lieu de
+  45 à 97). Les bonus fixes (+2 sport, +2 club, effets de terrain, capacités +1 à +5) pèsent alors vraiment, ce qui
+  rend les synergies intéressantes. Le bonus d'axe (jusqu'à environ +20) devient lui aussi décisif ; il faudra
+  peut-être le diviser par 2. Le tutoriel et le texte « Puissance = note » sont à mettre à jour.
+
+### Proposition 2 (secondaire) : coût 6 → 5 pour les 16 cartes notées 92-93
+
+À tester seulement en plus de la proposition 1. Avec K = 48, les decks qui ont un coût 6 passent de 43,9 % à 46,3 % de
+victoires et les cartes coût 6 en main au tour 6 sont posées à 89 % au lieu de 86 %. Mais les decks de coût moyen ≥ 4
+reculent (39,8 % → 35,4 %). L'effet reste dans la marge de bruit : **non recommandé pour l'instant**. Une fois K fixé,
+les cartes coût 6 ne sont plus injouables en pratique.
+
+### Ce qui reste inchangé
+
+Les raretés, les ids et les capacités. Aucune proposition ne touche aux sauvegardes.
+
+## Reproduire
+
+```bash
+npm run simulate -- 1000 1 7            # règles actuelles
+npm run simulate -- 300 2 11            # IA Difficile
+npm run simulate -- 1000 1 7 48         # proposition 1, K = 48
+npm run simulate -- 1000 1 7 48 cartes-modifiées.json   # proposition 2 (fichier de cartes au même schéma)
+```
