@@ -1,0 +1,74 @@
+import { useEffect, useMemo, useState } from "react";
+import { makeCatalog } from "../game/cards";
+import { claimDaily, loadSave, todayLocal } from "../game/economy";
+import { makeRng } from "../game/rng";
+import { SAVE_KEY } from "../game/constants";
+import type { Card as CardT, Catalog, Save } from "../game/types";
+import { AppCtx, type Screen } from "./store";
+import { setCardTotal } from "./Card";
+import { Home } from "./screens/Home";
+import { Shop } from "./screens/Shop";
+import { PackOpening } from "./screens/PackOpening";
+import { Collection } from "./screens/Collection";
+import { TeamBuilder } from "./screens/TeamBuilder";
+import { Duel } from "./screens/Duel";
+import { Preview } from "./screens/Preview";
+
+export function App() {
+  const rng = useMemo(() => makeRng(), []);
+  const [cat, setCat] = useState<Catalog | null>(null);
+  const [save, setSaveState] = useState<Save | null>(null);
+  const [screen, setScreen] = useState<Screen>("home");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("data/cards.json")
+      .then((r) => r.json())
+      .then((cards: CardT[]) => {
+        const c = makeCatalog(cards);
+        setCardTotal(cards.length);
+        setCat(c);
+        let s = loadSave(localStorage.getItem(SAVE_KEY), c, rng);
+        s = claimDaily(s, todayLocal());
+        localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+        setSaveState(s);
+      })
+      .catch((e) => setError(String(e)));
+  }, [rng]);
+
+  // A new day while the app stays open: give the daily pack on the next interaction.
+  useEffect(() => {
+    if (!save) return;
+    const t = setInterval(() => {
+      const d = claimDaily(save, todayLocal());
+      if (d !== save) setSave(d);
+    }, 60_000);
+    return () => clearInterval(t);
+  });
+
+  const setSave = (s: Save) => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    setSaveState(s);
+  };
+
+  if (error) return <div className="loading">Impossible de charger les cartes : {error}</div>;
+  if (!cat || !save) return <div className="loading">Chargement des cartes…</div>;
+  if (location.search.includes("preview")) return <Preview cat={cat} />;
+
+  const go = (s: Screen) => {
+    setScreen(s);
+    window.scrollTo(0, 0);
+  };
+  return (
+    <AppCtx.Provider value={{ cat, save, setSave, rng, go }}>
+      <div className={`app screen-${screen}`}>
+        {screen === "home" && <Home />}
+        {screen === "shop" && <Shop />}
+        {screen === "open" && <PackOpening />}
+        {screen === "collection" && <Collection />}
+        {screen === "team" && <TeamBuilder />}
+        {screen === "duel" && <Duel />}
+      </div>
+    </AppCtx.Provider>
+  );
+}

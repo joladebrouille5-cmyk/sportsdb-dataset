@@ -1,0 +1,60 @@
+import { useState } from "react";
+import { useApp } from "../store";
+import { TopBar } from "../TopBar";
+import { buyPack } from "../../game/economy";
+import { PACK_NAMES, PACK_PRICE, SPORT_NAMES } from "../../game/constants";
+import type { PackKind, Sport } from "../../game/types";
+import { PackArt } from "./PackArt";
+
+const DESC: Record<PackKind, string> = {
+  standard: "5 cartes · au moins 1 Peu commun",
+  sport: "5 cartes d'un seul sport · au moins 1 Peu commun",
+  elite: "5 cartes · au moins 1 Rare · Épique et Mythique ×3",
+};
+
+export function Shop() {
+  const { save, setSave, go } = useApp();
+  const [sport, setSport] = useState<Sport>("foot");
+  const [msg, setMsg] = useState("");
+  const buy = (k: PackKind) => {
+    const s = buyPack(save, k, k === "sport" ? sport : undefined);
+    if (!s) return setMsg("Pas assez de pièces. Gagne des duels !");
+    setSave(s);
+    setMsg(`${PACK_NAMES[k]} acheté !`);
+  };
+  return (
+    <>
+      <TopBar title="Boutique" />
+      <main className="shop">
+        {(["standard", "sport", "elite"] as PackKind[]).map((k) => (
+          <div key={k} className={`shop-item ${k}`}>
+            <PackArt kind={k} sport={k === "sport" ? sport : undefined} />
+            <div className="shop-info">
+              <h2>{PACK_NAMES[k]}</h2>
+              <p>{DESC[k]}</p>
+              {k === "sport" && (
+                <div className="chips">
+                  {(Object.keys(SPORT_NAMES) as Sport[]).map((s) => (
+                    <button key={s} className={`chip ${s === sport ? "on" : ""}`} onClick={() => setSport(s)}>
+                      {SPORT_NAMES[s]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button className="primary" disabled={save.coins < PACK_PRICE[k]} onClick={() => buy(k)}>
+                🪙 {PACK_PRICE[k]}
+              </button>
+            </div>
+          </div>
+        ))}
+        {msg && <p className="toast">{msg}</p>}
+        {save.unopened.length > 0 && (
+          <button className="big glow" onClick={() => go("open")}>
+            🎁 Ouvrir mes packs ({save.unopened.length})
+          </button>
+        )}
+        <p className="hint">Taux par carte : Commun 70 % · Peu commun 20 % · Rare 7,5 % · Épique 2 % · Mythique 0,5 %. Épique garantie au 20ᵉ pack sans, Mythique au 100ᵉ.</p>
+      </main>
+    </>
+  );
+}
