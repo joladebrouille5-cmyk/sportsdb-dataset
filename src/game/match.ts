@@ -164,16 +164,21 @@ export function newMatch(deck0: number[], deck1: number[], rng: Rng, terrainIds?
 
 export const energyUsed = (plays: Play[], cat: Catalog) => plays.reduce((a, p) => a + cat.byId.get(p.id)!.cost, 0);
 
-export function canPlay(m: Match, cat: Catalog, side: Side, staged: Play[], id: number, li: number): boolean {
-  if (m.over) return false;
-  if (!m.hand[side].some((h) => h.id === id) || staged.some((p) => p.id === id)) return false;
-  if (energyUsed(staged, cat) + cat.byId.get(id)!.cost > m.turn) return false;
+/** Why a card can't go on a lane now, or null if it can. */
+export type Block = "over" | "notInHand" | "energy" | "closed" | "full";
+export function playBlock(m: Match, cat: Catalog, side: Side, staged: Play[], id: number, li: number): Block | null {
+  if (m.over) return "over";
+  if (!m.hand[side].some((h) => h.id === id) || staged.some((p) => p.id === id)) return "notInHand";
+  if (energyUsed(staged, cat) + cat.byId.get(id)!.cost > m.turn) return "energy";
   const l = m.lanes[li];
   const t = terrainOf(l);
-  if (l.revealed && t.noPlayAfter && m.turn > t.noPlayAfter) return false;
+  if (l.revealed && t.noPlayAfter && m.turn > t.noPlayAfter) return "closed";
   const n = l.units.filter((u) => u.side === side).length + staged.filter((p) => p.lane === li).length;
-  return n < slotsOf(l);
+  return n < slotsOf(l) ? null : "full";
 }
+
+export const canPlay = (m: Match, cat: Catalog, side: Side, staged: Play[], id: number, li: number): boolean =>
+  playBlock(m, cat, side, staged, id, li) === null;
 
 /** Places a side's cards in order. Returns a new match. */
 export function applyPlays(m0: Match, cat: Catalog, side: Side, plays: Play[]): Match {

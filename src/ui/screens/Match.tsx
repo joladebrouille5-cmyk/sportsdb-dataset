@@ -1,35 +1,86 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon, SportIcon } from "../icons";
-import { abilityText } from "../../game/abilities";
 import { validateDeck } from "../../game/deck";
 import { rewardFor } from "../../game/economy";
-import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN } from "../../game/constants";
+import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
 import {
-  applyPlays, canPlay, endTurn, energyUsed, newMatch, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
-  type Match as MatchT, type Play, type Unit,
+  applyPlays, basePower, canPlay, endTurn, energyUsed, newMatch, playBlock, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
+  type Block, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
 import { aiDeck, aiPlays } from "../../game/matchAi";
 import type { Card as CardT, Level } from "../../game/types";
 
 const TUTO = [
-  { t: "3 terrains", b: "La puissance d'une carte, c'est sa note. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne l'écart entre cette stat et sa note ; ★ = la note seule. Chaque terrain a sa propre règle. Les terrains se dévoilent aux tours 1, 2 et 3." },
-  { t: "Pose tes cartes", b: "Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main, puis un terrain. Un athlète sur le terrain de son sport gagne +2 ; même club ou même pays sur un terrain : ils se boostent." },
-  { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte. Peu communs et plus : capacités spéciales !" },
+  { t: "3 terrains", b: "La puissance d'une carte, c'est sa note. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne l'écart entre cette stat et sa note ; ★ = la note seule. Chaque terrain a sa règle : touche-le pour la lire. Les terrains se dévoilent aux tours 1, 2 et 3." },
+  { t: "Pose tes cartes", b: "Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : sa fiche s'ouvre avec un bouton par terrain et la puissance qu'elle y aurait. Un athlète sur le terrain de son sport gagne +2 ; même club ou même pays sur un terrain : ils se boostent." },
+  { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Tant que le tour n'est pas fini, appui long sur une carte posée pour la reprendre. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte." },
 ];
 
-function UnitTile({ c, power, staged, fresh, delay, onClick }: { c: CardT; power: number; staged?: boolean; fresh?: boolean; delay?: number; onClick?: () => void }) {
+const BLOCK_TEXT: Record<Block, string> = { over: "Match terminé", notInHand: "Déjà posée", energy: "⚡ insuffisante", closed: "Terrain fermé", full: "Complet" };
+const AXIS_TEXT: Record<string, string> = {
+  VIT: "Axe VIT : chaque carte gagne l'écart entre sa VIT et sa note (si positif).",
+  TEC: "Axe TEC : chaque carte gagne l'écart entre sa TEC et sa note (si positif).",
+  PUI: "Axe PUI : chaque carte gagne l'écart entre sa PUI et sa note (si positif).",
+  "★": "Axe ★ : seule la note compte, sans bonus de stat.",
+};
+
+/** Tap opens, a long press (≥ 450 ms) triggers `onLong` instead. */
+function usePress(onTap: () => void, onLong?: () => void) {
+  const t = useRef<number | undefined>(undefined);
+  const long = useRef(false);
+  const clear = () => window.clearTimeout(t.current);
+  return {
+    onPointerDown: () => {
+      long.current = false;
+      if (onLong) t.current = window.setTimeout(() => ((long.current = true), onLong()), 450);
+    },
+    onPointerUp: clear,
+    onPointerLeave: clear,
+    onPointerCancel: clear,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!long.current) onTap();
+    },
+  };
+}
+
+/** Placed card: photo, current power, cost. Nothing else (details on tap). */
+function UnitTile({ c, power, staged, fresh, delay, onTap, onLong }: { c: CardT; power: number; staged?: boolean; fresh?: boolean; delay?: number; onTap: () => void; onLong?: () => void }) {
+  const press = usePress(onTap, onLong);
   return (
-    <div className={`unit r${c.rarity} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""}`} style={{ animationDelay: `${delay ?? 0}s` }} onClick={onClick}>
-      <img src={c.img} alt={c.name} draggable={false} />
+    <button
+      type="button"
+      className={`unit r${c.rarity} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""}`}
+      style={{ animationDelay: `${delay ?? 0}s` }}
+      aria-label={`${c.name}, puissance ${power}, coût ${c.cost}`}
+      {...press}
+    >
+      <img src={c.img} alt="" draggable={false} />
       <span className="ucost">{c.cost}</span>
-      {c.ab && <span className="uab" title={c.ab.name}>★</span>}
-      <span className={`upw ${power < 0 ? "neg" : ""}`}>{power}</span>
-    </div>
+      <span className={`upw ${power < c.note ? "neg" : power > c.note ? "pos" : ""}`}>{power}</span>
+    </button>
   );
 }
+
+/** Dev only (?fullboard): turn 6 with every slot of the 3 terrains taken, for layout checks. */
+function fullBoard(m0: MatchT): MatchT {
+  const m: MatchT = JSON.parse(JSON.stringify(m0));
+  m.turn = TURNS;
+  const ids = [...m.pile[0], ...m.pile[1], ...m.hand[0].map((h) => h.id), ...m.hand[1].map((h) => h.id)];
+  let k = 0;
+  m.lanes.forEach((l) => {
+    l.revealed = true;
+    for (const side of [0, 1] as const) for (let i = 0; i < slotsOf(l); i++) l.units.push({ uid: m.uid++, id: ids[k++ % ids.length], side, turn: 1 + (i % 6), mod: 0 });
+  });
+  m.hand[0] = m.hand[0].slice(0, 2);
+  return m;
+}
+
+type Sheet = { kind: "hand"; id: number } | { kind: "unit"; li: number; uid: number } | { kind: "terrain"; li: number } | null;
 
 export function Match() {
   const { save, setSave, cat, rng, go } = useApp();
@@ -37,35 +88,25 @@ export function Match() {
   const [m, setM] = useState<MatchT | null>(null);
   const [prevUid, setPrevUid] = useState(0);
   const [staged, setStaged] = useState<Play[]>([]);
-  const [sel, setSel] = useState<number | null>(null);
   const [revealing, setRevealing] = useState(false);
-  const [zoom, setZoom] = useState<{ c: CardT; p?: number } | null>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [tuto, setTuto] = useState(save.tuto ? -1 : 0);
   const [reward, setReward] = useState<{ res: "win" | "loss" | "draw"; coins: number } | null>(null);
   const deckOk = validateDeck(save.deck, save, cat);
 
   const start = (lv: Level) => {
     setLevel(lv);
-    const mm = newMatch(save.deck, aiDeck(cat, lv, rng), rng);
+    let mm = newMatch(save.deck, aiDeck(cat, lv, rng), rng);
+    if (import.meta.env.DEV && location.search.includes("fullboard")) mm = fullBoard(mm);
     setM(mm);
     setPrevUid(mm.uid);
     setStaged([]);
-    setSel(null);
+    setSheet(null);
     setReward(null);
   };
 
   // Board as the player sees it: their hidden plays placed (no "À la pose" yet).
   const view = useMemo(() => (m ? applyPlays(m, cat, 0, staged) : null), [m, staged, cat]);
-  const preview = useMemo(() => {
-    if (!m || !view || sel == null) return null;
-    return [0, 1, 2].map((li) => {
-      if (!canPlay(m, cat, 0, staged, sel, li)) return null;
-      const v2 = applyPlays(view, cat, 0, [{ id: sel, lane: li }]);
-      const u = v2.lanes[li].units[v2.lanes[li].units.length - 1];
-      return unitPower(v2, cat, li, u);
-    });
-  }, [m, view, sel, staged, cat]);
-
   useEffect(() => {
     if (!m || !m.over || revealing || reward || level == null) return;
     const w = winner(m, cat);
@@ -118,45 +159,62 @@ export function Match() {
   const used = energyUsed(staged, cat);
   const left = m.turn - used;
   const handIds = new Set(staged.map((p) => p.id));
+  const busy = revealing || m.over;
 
-  const playOn = (li: number) => {
-    if (sel == null || revealing || m.over) return;
-    if (!canPlay(m, cat, 0, staged, sel, li)) return;
-    setStaged([...staged, { id: sel, lane: li }]);
-    setSel(null);
+  const play = (id: number, li: number) => {
+    if (busy || !canPlay(m, cat, 0, staged, id, li)) return;
+    setStaged([...staged, { id, lane: li }]);
+    setSheet(null);
   };
-  const unstage = (id: number) => !revealing && setStaged(staged.filter((p) => p.id !== id));
+  const unstage = (id: number) => {
+    if (revealing) return;
+    setStaged(staged.filter((p) => p.id !== id));
+    setSheet(null);
+  };
   const finishTurn = () => {
-    if (revealing || m.over) return;
+    if (busy) return;
     const ai = aiPlays(m, cat, 1, level, rng);
     const next = endTurn(m, cat, [staged, ai], rng);
     setPrevUid(m.uid);
     setM(next);
     setStaged([]);
-    setSel(null);
+    setSheet(null);
     setRevealing(true);
     const placed = next.events.filter((e) => e.kind === "place").length;
     setTimeout(() => setRevealing(false), 700 + placed * 260);
   };
+
+  /** Lanes a hand card could go to now (with the power it would have there), or why not. */
+  const options = (id: number) =>
+    [0, 1, 2].map((li) => {
+      const block = playBlock(m, cat, 0, staged, id, li);
+      if (block) return { li, block, power: null };
+      const v2 = applyPlays(v, cat, 0, [{ id, lane: li }]);
+      const u = v2.lanes[li].units[v2.lanes[li].units.length - 1];
+      return { li, block: null, power: unitPower(v2, cat, li, u) };
+    });
+  const laneName = (li: number) => (v.lanes[li].revealed ? terrainOf(v.lanes[li]).name : `Terrain ${li + 1} (caché)`);
 
   const order = new Map(m.over || revealing ? m.events.filter((e) => e.kind === "place").map((e, i) => [e.uid!, i]) : []);
   const tile = (li: number, u: Unit) => {
     const c = cat.byId.get(u.id)!;
     const isStaged = u.side === 0 && u.uid >= m.uid;
     const fresh = revealing && u.uid >= prevUid && u.uid < m.uid;
-    const p = unitPower(v, cat, li, u);
     return (
       <UnitTile
         key={u.uid}
         c={c}
-        power={p}
+        power={unitPower(v, cat, li, u)}
         staged={isStaged}
         fresh={fresh}
         delay={(order.get(u.uid) ?? 0) * 0.26}
-        onClick={() => (isStaged ? unstage(u.id) : setZoom({ c, p }))}
+        onTap={() => setSheet({ kind: "unit", li, uid: u.uid })}
+        onLong={isStaged ? () => unstage(u.id) : undefined}
       />
     );
   };
+
+  const sheetUnit = sheet?.kind === "unit" ? v.lanes[sheet.li].units.find((u) => u.uid === sheet.uid) : undefined;
 
   return (
     <>
@@ -166,10 +224,10 @@ export function Match() {
           <span className="turn">
             Tour <b>{m.over ? TURNS : m.turn}</b>/{TURNS}
           </span>
-          <span className="score">
+          <span className="score" aria-label="Terrains gagnés">
             <b className="me">{st.won[0]}</b> – <b className="ai">{st.won[1]}</b>
           </span>
-          <span className={`energy-orb ${left === 0 ? "empty" : ""}`}>
+          <span className={`energy-orb ${left === 0 ? "empty" : ""}`} aria-label="Énergie restante">
             <Icon name="bolt" />
             {m.over ? 0 : left}
           </span>
@@ -178,38 +236,36 @@ export function Match() {
           {v.lanes.map((l, li) => {
             const t = terrainOf(l);
             const [me, ai] = st.lanes[li];
-            const can = sel != null && preview?.[li] != null;
             const slots = slotsOf(l);
             const mine = l.units.filter((u) => u.side === 0);
             const theirs = l.units.filter((u) => u.side === 1);
             return (
-              <div key={li} className={`lane ${can ? "target" : ""} ${sel != null && !can ? "blocked" : ""}`} onClick={() => playOn(li)}>
+              <div key={li} className="lane">
                 <div className="side ai">
                   {theirs.map((u) => tile(li, u))}
                   {Array.from({ length: Math.max(0, slots - theirs.length) }, (_, i) => (
                     <i key={i} className="slot" />
                   ))}
                 </div>
-                <div className={`terrain ${l.revealed ? `t-${t.sport ?? "neutral"}` : "hidden"}`}>
-                  <span className={`lp ai ${ai > me ? "lead" : ""}`}>{ai}</span>
+                <button type="button" className={`terrain ${l.revealed ? `t-${t.sport ?? "neutral"}` : "hidden"}`} onClick={() => setSheet({ kind: "terrain", li })}>
+                  <span className={`lp ai ${ai > me ? "lead" : ""}`} aria-label="Score adverse">{ai}</span>
                   {l.revealed ? (
                     <>
-                      <div className="tname">
+                      <span className="tname">{t.name}</span>
+                      <span className={`taxis ${t.stat === "★" ? "star" : ""}`}>
                         {t.sport && <SportIcon sport={t.sport} />}
-                        {t.name}
-                      </div>
-                      <div className="tstat">{t.stat === "★" ? "★ Note" : t.stat}</div>
-                      <div className="trule">{t.text}</div>
+                        {t.stat}
+                      </span>
+                      <span className="trule">{t.short}</span>
                     </>
                   ) : (
                     <>
-                      <div className="tname">?</div>
-                      <div className="trule">Dévoilé au tour {li + 1}</div>
+                      <span className="tname">?</span>
+                      <span className="trule">Dévoilé au tour {li + 1}</span>
                     </>
                   )}
-                  <span className={`lp me ${me > ai ? "lead" : ""}`}>{me}</span>
-                  {can && <span className="ghost">+{preview![li]}</span>}
-                </div>
+                  <span className={`lp me ${me > ai ? "lead" : ""}`} aria-label="Ton score">{me}</span>
+                </button>
                 <div className="side me">
                   {mine.map((u) => tile(li, u))}
                   {Array.from({ length: Math.max(0, slots - mine.length) }, (_, i) => (
@@ -220,61 +276,126 @@ export function Match() {
             );
           })}
         </div>
-        {revealing && (
-          <div className="events">
-            {m.events
-              .filter((e) => e.kind !== "place")
-              .map((e, i) => (
-                <div key={i} className={`ev ${e.side ? "ai" : "me"}`} style={{ animationDelay: `${0.3 + i * 0.25}s` }}>
-                  {e.text}
-                </div>
-              ))}
-          </div>
-        )}
         <div className="hand">
           {m.hand[0]
             .filter((h) => !handIds.has(h.id))
             .map((h) => {
               const c = cat.byId.get(h.id)!;
-              const afford = !m.over && c.cost <= left;
+              const opts = options(h.id);
+              const ok = opts.some((o) => !o.block);
+              const why = m.over ? "" : c.cost > left ? BLOCK_TEXT.energy : ok ? "" : "Aucune place";
               return (
-                <div
-                  key={h.id}
-                  className={`hcard ${sel === h.id ? "sel" : ""} ${afford ? "" : "dim"}`}
-                  onClick={() => (sel === h.id ? setZoom({ c }) : afford && setSel(h.id))}
-                >
-                  <Card card={c} size="xs" />
+                <button type="button" key={h.id} className={`hcard ${ok ? "" : "dim"}`} onClick={() => setSheet({ kind: "hand", id: h.id })} aria-label={`${c.name}${why ? ` — ${why}` : ""}`}>
+                  <Card card={c} size="s" compact />
                   {h.mod > 0 && <span className="hmod">+{h.mod}</span>}
-                </div>
+                  {why && <span className="why">{why}</span>}
+                </button>
               );
             })}
-          {m.pile[0].length > 0 && <div className="pile">{m.pile[0].length}</div>}
+          {m.pile[0].length > 0 && (
+            <div className="pile" aria-label="Cartes restantes dans la pioche">
+              {m.pile[0].length}
+            </div>
+          )}
         </div>
         <div className="actions">
-          {sel != null ? <span className="hint">Touche un terrain (re-touche la carte pour la voir en grand)</span> : <span className="hint">{staged.length ? "Touche une carte posée pour la reprendre" : ""}</span>}
-          <button className="primary" disabled={revealing || m.over} onClick={finishTurn}>
+          <span className="hint">
+            {m.over
+              ? ""
+              : staged.length
+                ? "Appui long sur une carte posée pour la reprendre"
+                : m.hand[0].some((h) => [0, 1, 2].some((li) => canPlay(m, cat, 0, staged, h.id, li)))
+                  ? "Touche une carte pour la jouer"
+                  : "Rien à jouer : termine le tour"}
+          </span>
+          <button className="primary" disabled={busy} onClick={finishTurn}>
             {m.turn === TURNS ? "Dernier tour !" : "Fin du tour"}
           </button>
         </div>
 
-        {zoom && (
-          <div className="modal" onClick={() => setZoom(null)}>
-            <div className="detail">
-              <Card card={zoom.c} size="l" tilt />
-              <div className="detail-info">
-                <h2>{zoom.c.name}</h2>
-                {zoom.p != null && <p>Puissance ici : <b>{zoom.p}</b></p>}
-                {zoom.c.ab ? (
-                  <p>
-                    <b className="gold">{zoom.c.ab.name}</b> — {abilityText(zoom.c)}
-                  </p>
-                ) : (
-                  <p className="muted">Pas de capacité (Commun).</p>
-                )}
+        {sheet?.kind === "hand" && (() => {
+          const c = cat.byId.get(sheet.id)!;
+          return (
+            <div className="modal sheet" onClick={() => setSheet(null)}>
+              <div className="detail" onClick={(e) => e.stopPropagation()}>
+                <Card card={c} size="l" tilt />
+                <div className="detail-info">
+                  <div className="lane-picks">
+                    {options(c.id).map((o) => (
+                      <button key={o.li} className={o.block ? "" : "primary"} disabled={!!o.block || busy} onClick={() => play(c.id, o.li)}>
+                        <span className="lp-name">{laneName(o.li)}</span>
+                        <span className="lp-val">{o.block ? BLOCK_TEXT[o.block] : `Puissance ${o.power}`}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={() => setSheet(null)}>Fermer</button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
+
+        {sheet?.kind === "unit" && sheetUnit && (() => {
+          const c = cat.byId.get(sheetUnit.id)!;
+          const lane = v.lanes[sheet.li];
+          const p = unitPower(v, cat, sheet.li, sheetUnit);
+          const axis = basePower(c, lane) - c.note;
+          const other = p - c.note - axis;
+          const isStaged = sheetUnit.side === 0 && sheetUnit.uid >= m.uid;
+          return (
+            <div className="modal sheet" onClick={() => setSheet(null)}>
+              <div className="detail" onClick={(e) => e.stopPropagation()}>
+                <Card card={c} size="l" tilt />
+                <div className="detail-info">
+                  <p className="power-line">
+                    Puissance sur {laneName(sheet.li)} : <b>{p}</b>
+                    <small>
+                      note {c.note}
+                      {axis > 0 && ` · axe +${axis}`}
+                      {other !== 0 && ` · effets ${other > 0 ? "+" : "−"}${Math.abs(other)}`}
+                    </small>
+                  </p>
+                  {sheetUnit.side === 1 && <p className="muted">Carte adverse</p>}
+                  {isStaged && (
+                    <button className="primary" onClick={() => unstage(c.id)} disabled={revealing}>
+                      Reprendre en main
+                    </button>
+                  )}
+                  <button onClick={() => setSheet(null)}>Fermer</button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {sheet?.kind === "terrain" && (() => {
+          const l = v.lanes[sheet.li];
+          const t = terrainOf(l);
+          const [me, ai] = st.lanes[sheet.li];
+          return (
+            <div className="modal sheet" onClick={() => setSheet(null)}>
+              <div className="bubble panel terrain-sheet" onClick={(e) => e.stopPropagation()}>
+                {l.revealed ? (
+                  <>
+                    <h2>{t.name}</h2>
+                    <p className="gold">{AXIS_TEXT[t.stat]}</p>
+                    <p>{t.text}</p>
+                    {t.sport && <p className="muted">Athlètes {SPORT_NAMES[t.sport]} : +2 ici.</p>}
+                  </>
+                ) : (
+                  <>
+                    <h2>Terrain {sheet.li + 1}</h2>
+                    <p>Il sera dévoilé au tour {sheet.li + 1}. D'ici là, seule la note compte.</p>
+                  </>
+                )}
+                <p>
+                  Toi <b className="me-c">{me}</b> – <b className="ai-c">{ai}</b> Adversaire
+                </p>
+                <button onClick={() => setSheet(null)}>Fermer</button>
+              </div>
+            </div>
+          );
+        })()}
 
         {tuto >= 0 && (
           <div className="modal tuto">
