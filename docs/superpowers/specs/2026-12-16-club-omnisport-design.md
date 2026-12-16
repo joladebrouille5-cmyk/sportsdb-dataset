@@ -36,7 +36,7 @@ vécue comme un événement.
 ## 2. La boucle de jeu
 
 ```
-   jouer des matchs ──► gagner des pièces et de l'XP
+   jouer des matchs ──► gagner des pièces
          ▲                        │
          │                        ▼
   battre des clubs          ouvrir des packs, finir des défis
@@ -212,9 +212,13 @@ corriger un bug à l'identique.
 
 ### 7.1 Saison
 - **10 divisions.** Une saison dure 10 journées.
-- À chaque journée, tu affrontes un club de l'ordinateur sur **3 sports tirés au sort** parmi les 7.
+- **6 clubs par division** (le tien et 5 clubs de l'ordinateur), en matchs aller et retour. Chaque club joue à
+  chaque journée, sans journée de repos, et chaque adversaire devient un vrai rival qu'on affronte deux fois.
+- À chaque journée, tu affrontes un club de l'ordinateur sur **3 sports tirés au sort** parmi les 7 (un seul
+  sport, le foot, tant que les autres sections ne sont pas construites).
 - Points : 3 par victoire, 1 par égalité.
-- En fin de saison : montée, maintien ou descente, et des récompenses selon la division.
+- En fin de saison : les 2 premiers montent, les 2 derniers descendent, avec des récompenses selon la division et
+  le classement.
 - **Les clubs de l'ordinateur** ont un nom et un blason, et sont construits avec les mêmes cartes que toi. Leur
   niveau monte avec la division, ce qui garde le jeu équitable.
 
@@ -334,7 +338,7 @@ Les leçons du prototype :
     Elles passent avant les données de l'API.
 - **Le pipeline Python est étendu :**
   - un module par sport pour lire les profils et les palmarès et calculer les notes et stats ;
-  - une sortie unique, `public/data/cards.json`, plus les images.
+  - un fichier de cartes par sport (`public/data/foot.json`, puis un par sport ajouté), plus les images.
 - **Les fonds de mise en scène** (stades, salles, circuits) sont choisis à la main parmi les images de la base :
   une douzaine par sport.
 - **Budget de taille :** l'application installée doit rester sous 150 Mo.
@@ -356,8 +360,8 @@ Les leçons du prototype :
 |---|---|
 | `src/data/` | Chargement et index des cartes |
 | `src/club/` | Club, équipes, postes, collectif, lien de nation |
-| `src/match/engine.ts` | Le moteur commun |
-| `src/match/sports/` | Un fichier par sport : phases, tactiques, décisions, textes |
+| `src/match/engine.ts` | Les types et le déroulé communs à tous les sports |
+| `src/match/sports/` | Un dossier par sport : phases, tactiques, décisions, textes |
 | `src/modes/` | Saison, week-end, défis, objectifs |
 | `src/economy/` | Pièces, packs, mercato |
 | `src/ui/` | Écrans et composants, système de mouvement, son, vibrations |
@@ -387,18 +391,19 @@ Chaque étape se termine par les deux builds Android, envoyés pour que tu les e
 
 | Étape | Contenu | Ce que tu peux tester |
 |---|---|---|
-| 1. Socle | Nouveau squelette de l'appli, système visuel (fonds, matières, typo, mouvement), sauvegarde, pipeline des cartes pour les 7 sports | Le nouvel habillage, la collection qu'on peut parcourir |
-| 2. Le foot complet | Club, onze en formation, collectif, ouverture de pack, match foot avec tactique et décisions, saison, économie de base | **Le jeu complet sur un sport** : la tranche qui valide tout |
-| 3. Basket | Équipe et match basket | Deux sports dans la saison |
-| 4. Tennis | Équipe et match tennis | |
-| 5. Cyclisme | Équipe et étape | |
-| 6. F1 | Pilotes, écurie et course | |
-| 7. Combat et catch | Équipes et matchs | Les 7 sections |
-| 8. Le multisport | Lien de nation, week-end multisport, défis d'équipe, objectifs, mercato | Le jeu complet |
+| 1. Socle | Nouveau squelette de l'appli, système visuel (fonds, matières, typo, mouvement), son, sauvegarde, pipeline des cartes du foot | Le nouvel habillage, la collection qu'on peut parcourir |
+| 2. Le foot complet | Club, onze en formation, collectif, ouverture de pack, match foot avec tactique et décisions, saison, économie, objectifs, mercato et pack du jour | **Le jeu complet sur un sport** : la tranche qui valide tout |
+| 3. Basket | Cartes, équipe et match basket | Deux sports dans la saison |
+| 4. Tennis | Cartes, équipe et match tennis | |
+| 5. Cyclisme | Cartes, équipe et étape | |
+| 6. F1 | Cartes, pilotes, écurie et course | |
+| 7. Combat et catch | Cartes, équipes et matchs | Les 7 sections |
+| 8. Le multisport | Lien de nation, week-end multisport, défis d'équipe, objectifs et mercato étendus à tous les sports | Le jeu complet |
 | 9. Finitions | Son, vibrations, tutoriels, réglages fins d'équilibre, performance, page Crédits | Version candidate pour le Play Store |
 
 L'étape 2 est la plus importante : si le foot n'est pas au niveau « studio », on corrige avant d'ajouter les
-autres sports.
+autres sports. Le pipeline des cartes de chaque sport arrive avec son étape : un pack ne contient que des cartes
+d'un sport jouable, et les réglages de l'économie sont faits sur le foot d'abord.
 
 ## 14. Risques et points ouverts
 
@@ -411,7 +416,7 @@ autres sports.
      ou basculer vers des noms et visuels génériques.
    - Ce choix ne bloque pas la construction.
 2. **Notes des nouveaux sports.** Les palmarès de TheSportsDB pour le tennis, le cyclisme et la F1 sont à
-   vérifier au début de l'étape 1. S'ils sont pauvres, les meilleurs athlètes sont notés à la main.
+   vérifier au début de l'étape de chaque sport. S'ils sont pauvres, les meilleurs athlètes sont notés à la main.
 3. **Fraîcheur des données.** Les effectifs changent (transferts, retraites). Une mise à jour des données par
    saison réelle suffit, avec le script d'ingestion existant.
 4. **Taille de l'application.** Voir le budget de la section 10.
