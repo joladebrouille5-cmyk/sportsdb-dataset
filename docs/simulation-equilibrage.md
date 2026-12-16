@@ -205,9 +205,22 @@ aux collections plus rares, sans écrasement. Grands terrains (3 places) : Stade
 panier, Salle d'entraînement, Ring du main event, Terrain vague, Derby, Choc des sports, Tournoi international,
 Centre de formation, Finale.
 
+### Notes recalculées sur le palmarès réel (v3)
+
+Les notes, raretés, coûts, stats et capacités viennent maintenant du palmarès réel (`pipeline/ratings.py`). La répartition
+des raretés et des coûts reste la même (Commun 990, Peu commun 450, Rare 216, Épique 108, Mythique 36 ; coûts 523 / 534 /
+415 / 189 / 109 / 30), l'équilibre aussi :
+
+| | IA Normal (1000 matchs, graine 7) | IA Difficile (300 matchs, graine 11) |
+|---|---:|---:|
+| victoires du deck selon la rareté de la carte : Commun / Peu commun / Rare / Épique / Mythique | 47,7 / 51,8 / 50,9 / 47,5 / 46,8 % | 45,5 / 50,9 / 52,7 / 49,3 / 55,1 % |
+| decks de rareté moyenne 0,5-1 / 1-1,5 / 1,5-2 | 50,2 / 53,4 / 50,5 % | 36,8 / 56,0 / 55,5 % |
+| decks avec un coût 6 | 46,8 % (sans : 51,0 %) | 56,3 % (sans : 48,3 %) |
+| cartes posées par camp | 5,8 sur 7,3 places | 6,4 sur 7,4 places |
+
 ### Ce qui reste inchangé
 
-Les raretés, les ids et les capacités. Aucune proposition ne touche aux sauvegardes.
+Les ids (les sauvegardes restent valides). Depuis la v3, raretés et capacités suivent le palmarès réel.
 
 ## Reproduire
 

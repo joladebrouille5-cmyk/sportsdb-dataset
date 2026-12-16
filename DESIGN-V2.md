@@ -6,6 +6,17 @@
 - Moyennes : Commun 49, Peu commun 76, Rare 89, Épique 94, Mythique 96.
   Saut énorme puis écrasement en haut. Toutes les Épiques/Mythiques coûtent 5.
 
+## v3 : notes fondées sur le palmarès réel (pipeline/facts.py + ratings.py)
+- Source : TheSportsDB (titres et distinctions avec saisons, exploits, profil : taille, poids, âge, salaire) et les
+  résultats UFC/PFL/KSW du dataset (victoires, KO, soumissions, combats pour le titre, têtes d'affiche).
+- Score = 0,7 × max(palmarès, niveau actuel) + 0,3 × min : une légende et une star montante sont toutes deux bien placées.
+  Palmarès en échelle log (8 Ballons d'Or ≫ 1 titre), titres individuels > titres d'équipe > coupes.
+- Note = rang dans le sport, courbe monotone qui respecte les plages ci-dessous ; rareté = rang (2 / 6 / 12 / 25 / 55 %).
+- Stats = note ± profil mesuré (poste, gabarit, âge ; MMA : part de KO → PUI, de soumissions → TEC, finitions rapides et
+  catégorie légère → VIT). Capacité = rareté × meilleure stat ; Ballon d'or réservé aux lauréats.
+- `facts` : 3 lignes affichées sous « Pourquoi 94 ? ». Ids inchangés ; 740 cartes changent de rareté (message unique).
+- Simulation (1000 matchs, IA Normal) : victoires selon la rareté des cartes 47-52 %, équilibre conservé.
+
 ## Nouveau modèle (cards-v2.json, 1 800 cartes, ids inchangés)
 - `note` : note globale, puissance de base en match.
   Commun 45-65 · Peu commun 60-75 · Rare 72-85 · Épique 83-92 · Mythique 90-97.
@@ -39,6 +50,6 @@
 ## Migration
 1. Remplacer cards.json par cards-v2.json (adapter le chargeur : stats est un objet).
 2. Puissance en match = note + bonus terrain/capacité/synergie, tous annoncés (l'équilibre vient des places : 2 par terrain, 3 sur les grands, 1 dans l'Octogone).
-   Terrain « TEC » : bonus basé sur l'écart TEC - note (spécialiste récompensé).
+   Terrain VIT/TEC/PUI : +5 pour les spécialistes de cette stat (leur meilleure stat), annoncé sur le terrain.
 3. Sauvegardes : ids et raretés inchangés, collection conservée.
    Prévoir un message « Les cartes ont été rééquilibrées ».

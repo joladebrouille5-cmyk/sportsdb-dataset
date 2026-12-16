@@ -25,6 +25,11 @@ La partie est sauvegardée dans le navigateur (par appareil).
 
 ## Règles en bref
 
+- **Notes fondées sur le réel** : la note (45-97) de chaque athlète vient de son palmarès TheSportsDB — titres et
+  distinctions pondérés (Ballon d'Or, MVP NBA, ceintures…), exploits (homme du match, matchs à 50 pts), bilans de combat
+  UFC/PFL/KSW (victoires, KO, soumissions, combats pour le titre, têtes d'affiche), salaire et niveau actuel. Les stats
+  VIT/TEC/PUI suivent le profil réel (poste, taille, poids, âge, façon de gagner). Chaque fiche affiche « Pourquoi 94 ? »
+  avec 3 faits (« 8× Ballon d'Or », « Bilan 19-2 »). La rareté est le rang dans son sport (top 2 % Mythique).
 - **Raretés** (chance par carte de pack) : Commun 70 % · Peu commun 20 % (+3 sur sa meilleure stat) ·
   Rare 7,5 % (+5 partout + une capacité) · Épique 2 % (capacité plus forte) · Mythique 0,5 % (capacité signature).
 - **Packs** : 1 pack gratuit par jour ; Standard 100, Sport 150, Élite 500 pièces. Épique garantie au plus tard au 20ᵉ pack
@@ -33,11 +38,15 @@ La partie est sauvegardée dans le navigateur (par appareil).
   carte est son coût). 3 terrains tirés au hasard (dévoilés aux tours 1, 2, 3), **2 places par camp** sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone (5 à 9 places en tout, connues dès le début).
   Les deux camps posent en secret, puis tout se révèle (celui qui mène révèle d'abord). Après le tour 6, gagne
   **2 terrains sur 3** (égalité : puissance totale).
-  - Chaque terrain fait compter une stat (VIT, END, TEC, PUI ou la meilleure) et a une règle (23 terrains).
+  - Chaque terrain fait compter une stat (VIT, TEC, PUI ou ★) et a une règle (23 terrains).
+  - **Temps forts** : après chaque révélation, chaque terrain où l'on a posé joue une action, dans le sport du terrain et
+    le style de la meilleure stat de la carte (« Haaland frappe — BUT ! », « Gobert dunke — DUNK ! », « Makhachev étrangle —
+    SOUMIS ! ») ; « ARRÊT ! / CONTRÉ ! » si l'autre camp garde l'avantage. Fin de match : MVP avec son palmarès.
   - **Puissance** d'une carte = sa **note** + des bonus tous annoncés : **+3 sport** pour les athlètes du sport du terrain (pelouse → foot, parquet → basket, cage → MMA, ring → catch), **+5** sur un terrain VIT/TEC/PUI pour les spécialistes de cette stat (leur meilleure stat), plus la règle du terrain, le collectif et les capacités. Touche une carte posée : « 54 de base +3 sport +2 terrain = 59 ».
     **Collectif** : +2 si un coéquipier du même club est sur le terrain, +1 pour la même nationalité.
-  - **Capacités** (Rare et plus) : Buteur, Mur, Meneur de jeu, Capitaine, Showman, K.-O., Pressing, Recrue, Remontada,
-    Relais, Coach, Clutch… et les signatures Mythiques (Ballon d'or, Icône, Soumission, Finisher).
+  - **Capacités**, selon la rareté et la meilleure stat (le style de l'athlète) : Peu commun Régulier / Endurant, Rare
+    Sprinteur (VIT) / Meneur (TEC) / Mur (PUI), Épique Clutch / Capitaine / Intimidation, Mythique Légende — et Ballon d'or
+    pour les vrais lauréats.
 - **Récompenses** : victoire 30 / 50 / 80 🪙 (Facile / Normal / Difficile), défaite ou nul 10 🪙.
 
 ## Développement
@@ -58,12 +67,15 @@ python3 -m pytest pipeline/tests -q
 ```bash
 git clone --depth 1 https://github.com/joladebrouille5-cmyk/sportsdb-dataset1 ../sportsdb-dataset1
 pip install pillow
-python3 pipeline/build.py --data ../sportsdb-dataset1/data
-python3 pipeline/merge_v2.py   # applique cards-v2.json (notes, coûts, stats VIT/TEC/PUI, capacités)
+python3 pipeline/build.py --data ../sportsdb-dataset1/data   # photos, bios, écussons (si la liste de cartes change)
+python3 pipeline/facts.py                                     # palmarès, distinctions, profils (cache pipeline/.cache/)
+python3 pipeline/ratings.py ../sportsdb-dataset1/data         # notes, raretés, coûts, stats, capacités, faits -> cards-v2.json
+python3 pipeline/merge_v2.py                                  # -> public/data/cards.json
 ```
 
-Depuis la v2, `cards-v2.json` (racine) fait foi pour tout ce qui compte en match ; `merge_v2.py` y ajoute
-seulement la bio, le drapeau, l'écusson et l'id TheSportsDB produits par `build.py`.
+`cards-v2.json` (racine) fait foi pour tout ce qui compte en match ; `ratings.py` le recalcule à partir des données
+réelles (voir l'en-tête du script pour les pondérations) et `merge_v2.py` y ajoute la bio, le drapeau, l'écusson et l'id
+TheSportsDB. Les ids ne changent jamais : les collections sauvegardées restent valides.
 
 Le script récupère le profil complet des ~4 300 footballeurs candidats via l'API TheSportsDB v2 (clé Premium requise ;
 réponses mises en cache dans `pipeline/.cache/`), calcule les stats (notoriété, salaire, palmarès MMA, physique, poste),

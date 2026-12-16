@@ -1,3 +1,4 @@
+import { Facts } from "../Facts";
 import { useMemo, useState } from "react";
 import { useApp } from "../store";
 import { Icon } from "../icons";
@@ -96,6 +97,7 @@ export function Collection() {
                   {SPORT_NAMES[sel.sport]} · {sel.pos} · {sel.team}
                   {sel.nat && ` · ${sel.nat}`}
                 </p>
+                <Facts c={sel} />
                 {!save.owned[sel.id] && (
                   <button
                     className="primary"

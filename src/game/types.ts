@@ -29,6 +29,8 @@ export interface Card {
   ability: CardAbility | null;
   img: string;
   bg?: string;
+  /** Real-world record behind the note, ≤ 3 short lines ("2× Ballon d'Or", "Bilan 19-2"). */
+  facts?: string[];
   /** Cosmetic, carried over from the v1 build (pipeline/merge_v2.py). */
   pid?: string;
   bio?: string;
@@ -65,6 +67,8 @@ export interface Save {
   tuto?: boolean;
   /** The "cards were rebalanced" notice (v2 data) has been shown or isn't needed. */
   rebalV2?: boolean;
+  /** The "ratings now come from the real record" notice has been shown or isn't needed. */
+  rebalV3?: boolean;
   /** Tutorial seen since the rules "note + bonus, places comptées" (players of earlier versions see it once more). */
   tutoV3?: boolean;
   wins: number;

@@ -105,13 +105,14 @@ export function App() {
         {screen === "duel" && <Match />}
         </div>
       </div>
-      {!save.rebalV2 && (
+      {!(save.rebalV2 && save.rebalV3) && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="rebal-title">
           <div className="bubble panel">
             <h2 id="rebal-title">Mise à jour des cartes</h2>
-            <p>Les cartes ont été rééquilibrées : nouvelles notes, coûts et capacités.</p>
-            <p className="muted">Ta collection et tes packs sont conservés.</p>
-            <button className="primary" onClick={() => setSave({ ...save, rebalV2: true })}>
+            <p>Les notes viennent maintenant du palmarès réel de chaque athlète : titres, distinctions, bilans de combat, niveau actuel.</p>
+            <p>Les stats suivent leur profil : poste, gabarit, âge, façon de gagner (KO, soumission…). Touche une carte pour voir « Pourquoi cette note ? ».</p>
+            <p className="muted">Ta collection et tes packs sont conservés ; certaines cartes changent de rareté.</p>
+            <button className="primary" onClick={() => setSave({ ...save, rebalV2: true, rebalV3: true })}>
               Compris
             </button>
           </div>

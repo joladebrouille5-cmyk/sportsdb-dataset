@@ -19,7 +19,7 @@ export function newSave(cat: Catalog, rng: Rng): Save {
   }
   const save: Save = {
     v: 1, coins: 0, dust: 0, owned, unopened: Array.from({ length: STARTER_PACKS }, () => ({ kind: "standard" as const })),
-    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0, rebalV2: true,
+    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0, rebalV2: true, rebalV3: true,
   };
   return { ...save, deck: autoDeck(ownedCards(save, cat)) };
 }

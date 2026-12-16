@@ -4,6 +4,7 @@ import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon, SportIcon } from "../icons";
 import { Venue } from "../Venue";
+import { Facts } from "../Facts";
 import { Count, SPORT_BANDS } from "../motion";
 import { reducedMotion } from "../labels";
 import { validateDeck } from "../../game/deck";
@@ -15,6 +16,7 @@ import {
   type Block, type Breakdown, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
 import { aiDeck, aiPlays } from "../../game/matchAi";
+import { highlights, mvp, type Highlight } from "../../game/highlights";
 import type { Card as CardT, Level } from "../../game/types";
 
 const TUTO = [
@@ -71,12 +73,12 @@ function usePress(onTap: () => void, onLong?: () => void) {
 }
 
 /** Placed card: photo, current power, cost. Nothing else (details on tap). */
-function UnitTile({ c, power, home, axis, staged, fresh, delay, onTap, onLong }: { c: CardT; power: number; home?: boolean; axis?: string; staged?: boolean; fresh?: boolean; delay?: number; onTap: () => void; onLong?: () => void }) {
+function UnitTile({ c, power, home, axis, staged, fresh, delay, play, onTap, onLong }: { c: CardT; power: number; home?: boolean; axis?: string; staged?: boolean; fresh?: boolean; delay?: number; play?: "actor" | "target-hit" | "target"; onTap: () => void; onLong?: () => void }) {
   const press = usePress(onTap, onLong);
   return (
     <button
       type="button"
-      className={`unit r${c.rarity} ${home ? `home s-${c.sport}` : ""} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""}`}
+      className={`unit r${c.rarity} ${home ? `home s-${c.sport}` : ""} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""} ${play ?? ""}`}
       style={{ animationDelay: `${delay ?? 0}s` }}
       aria-label={`${c.name}, puissance ${power}, coût ${c.cost}${home ? `, sport +${AFFINITY}` : ""}${axis ? `, spécialiste ${axis} +${AXIS_BONUS}` : ""}`}
       {...press}
@@ -178,8 +180,9 @@ function RewardCount({ coins }: { coins: number }) {
 }
 
 /** Lower third at the start of each turn: "TOUR 3 · 3 ⚡", and the terrain revealed this turn. */
-function TurnBanner({ m }: { m: MatchT }) {
+function TurnBanner({ m, won }: { m: MatchT; won: [number, number] }) {
   const last = m.turn === TURNS;
+  const lead = won[0] > won[1] ? `Tu mènes ${won[0]}–${won[1]}` : won[1] > won[0] ? `L'IA mène ${won[1]}–${won[0]}` : won[0] ? `Égalité ${won[0]}–${won[1]}` : "";
   const revealed = m.turn <= 3 ? terrainOf(m.lanes[m.turn - 1]) : null;
   return (
     <div className={`turn-banner ${last ? "last" : ""}`} key={m.turn} aria-live="polite">
@@ -195,6 +198,31 @@ function TurnBanner({ m }: { m: MatchT }) {
           Terrain {m.turn} : {revealed.name}
         </div>
       )}
+      {lead && <div className={`tb-lead ${won[0] > won[1] ? "me" : won[1] > won[0] ? "ai" : ""}`}>{lead}</div>}
+    </div>
+  );
+}
+
+/** Time of one "temps fort" on a terrain (ms). */
+const PLAY_MS = 1050;
+
+/**
+ * The play of a terrain after the reveal: the ball (glove, ring star) leaves the card that makes the play and crosses
+ * the terrain towards the other camp; "BUT !", "DUNK !", "KO !" if that camp now leads the terrain, "ARRÊT !",
+ * "CONTRÉ !" if not. The caption over the terrain plate names the player and the move, from their best stat.
+ */
+function PlayFx({ h }: { h: Highlight }) {
+  return (
+    <div className={`playfx ${h.side === 0 ? "me" : "ai"} ${h.outcome} k-${h.kind} st-${h.stat}`} aria-hidden="true">
+      <span className="pf-trail" />
+      <span className="pf-ball">
+        <SportIcon sport={h.kind} />
+      </span>
+      <span className="pf-burst" />
+      <span className="pf-word">{h.result}</span>
+      <span className="pf-cap">
+        <b>{h.name}</b> {h.move}
+      </span>
     </div>
   );
 }
@@ -213,9 +241,19 @@ export function Match() {
   const [reward, setReward] = useState<{ res: "win" | "loss" | "draw"; coins: number } | null>(null);
   const [intro, setIntro] = useState(false);
   const [banner, setBanner] = useState(0);
+  const [act, setAct] = useState<Highlight | null>(null);
+  const timers = useRef<number[]>([]);
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
+  useEffect(() => clearTimers, []);
   const deckOk = validateDeck(save.deck, save, cat);
 
   const start = (lv: Level) => {
+    clearTimers();
+    setAct(null);
+    setRevealing(false);
     setLevel(lv);
     let mm = newMatch(save.deck, aiDeck(cat, lv, rng), rng);
     if (import.meta.env.DEV) {
@@ -316,8 +354,25 @@ export function Match() {
     setStaged([]);
     setSheet(null);
     setRevealing(true);
+    clearTimers();
+    // cards flip in one by one, then each terrain where something was put down plays its "temps fort"
     const placed = next.events.filter((e) => e.kind === "place").length;
-    setTimeout(() => setRevealing(false), 700 + placed * 260);
+    const plays = reducedMotion() ? [] : highlights(m, next, cat);
+    const at = 700 + placed * 260;
+    plays.forEach((h, k) => timers.current.push(window.setTimeout(() => setAct(h), at + k * PLAY_MS)));
+    timers.current.push(
+      window.setTimeout(() => {
+        setAct(null);
+        setRevealing(false);
+      }, at + plays.length * PLAY_MS),
+    );
+  };
+  /** Tap on the board during the plays: skip to the end of the turn. */
+  const skipPlays = () => {
+    if (!revealing) return;
+    clearTimers();
+    setAct(null);
+    setRevealing(false);
   };
 
   /** Lanes a hand card could go to now (with the itemised power it would have there, none on hidden terrains), or why not. */
@@ -344,6 +399,7 @@ export function Match() {
         staged={isStaged}
         fresh={fresh}
         delay={(order.get(u.uid) ?? 0) * 0.26}
+        play={act?.li === li ? (u.uid === act.uid ? "actor" : u.uid === act.target ? (act.outcome === "hit" ? "target-hit" : "target") : undefined) : undefined}
         onTap={() => setSheet({ kind: "unit", li, uid: u.uid })}
         onLong={isStaged ? () => unstage(u.id) : undefined}
       />
@@ -377,7 +433,15 @@ export function Match() {
             <Count value={m.over ? 0 : left} ms={250} />
           </span>
         </div>
-        <div className="lanes">
+        <p className="sr-only" aria-live="polite">
+          {act ? `${act.name} ${act.move} : ${act.result}` : ""}
+        </p>
+        <div className={`lanes ${act ? "has-play" : ""}`} onClickCapture={(e) => {
+          if (act) {
+            e.stopPropagation();
+            skipPlays();
+          }
+        }}>
           {v.lanes.map((l, li) => {
             const t = terrainOf(l);
             const [me, ai] = st.lanes[li];
@@ -387,8 +451,9 @@ export function Match() {
             const kind = l.revealed ? (t.sport ?? "neutral") : "hidden";
             const verdict = m.over && !revealing ? (me > ai ? "won" : ai > me ? "lost" : "tied") : "";
             return (
-              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""} ${verdict}`} style={{ ["--d" as string]: `${li * 0.4}s` }}>
+              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""} ${verdict} ${act?.li === li ? `playing ${act.side === 0 ? "by-me" : "by-ai"} ${act.outcome}` : ""}`} style={{ ["--d" as string]: `${li * 0.4}s` }}>
                 <Venue key={`${l.tid}-${l.revealed}`} kind={kind} tid={l.revealed ? l.tid : undefined} />
+                {act?.li === li && <PlayFx key={`${m.turn}-${act.uid}`} h={act} />}
                 <div className="side ai">
                   {theirs.map((u) => tile(li, u))}
                   {Array.from({ length: Math.max(0, slots - theirs.length) }, (_, i) => (
@@ -532,6 +597,7 @@ export function Match() {
                     Puissance sur {lane.revealed ? laneName(sheet.li) : `le terrain ${sheet.li + 1}`} : <b>{bd.total}</b>
                     <small className="calc">{breakdownText(bd)}</small>
                   </p>
+                  <Facts c={c} compact />
                   {sheetUnit.side === 1 && <p className="muted">Carte adverse</p>}
                   {isStaged && (
                     <button className="primary" onClick={() => unstage(c.id)} disabled={revealing}>
@@ -581,7 +647,7 @@ export function Match() {
         })()}
 
         {intro && <MatchIntro m={m} level={level} onDone={() => setIntro(false)} />}
-        {!intro && banner > 0 && banner === m.turn && !m.over && <TurnBanner m={m} />}
+        {!intro && banner > 0 && banner === m.turn && !m.over && <TurnBanner m={m} won={st.won} />}
 
         {tuto >= 0 && !intro && (
           <div className="modal tuto">
@@ -621,6 +687,25 @@ export function Match() {
               <p className="muted">
                 Terrains {st.won[0]} – {st.won[1]} · puissance totale {st.total[0]} – {st.total[1]}
               </p>
+              {(() => {
+                const side = reward.res === "loss" ? 1 : 0;
+                const best = mvp(m, cat, side);
+                if (!best) return null;
+                const c = cat.byId.get(best.id)!;
+                return (
+                  <div className={`mvp ${side ? "ai" : "me"}`}>
+                    <img src={c.img} alt="" />
+                    <div>
+                      <small>MVP du match{side ? " · adversaire" : ""}</small>
+                      <b>{c.name}</b>
+                      <span>
+                        {best.power} de puissance · {terrainOf(m.lanes[best.li]).name}
+                      </span>
+                      {c.facts?.[0] && <em>{c.facts[0]}</em>}
+                    </div>
+                  </div>
+                );
+              })()}
               <p className="reward">
                 +<RewardCount coins={reward.coins} /> <Icon name="coin" />
               </p>

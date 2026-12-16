@@ -1,3 +1,4 @@
+import { Facts } from "../Facts";
 import { useMemo, useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
@@ -118,6 +119,7 @@ export function Deck() {
                     <b className="gold">{zoom.ability.name}</b> — {zoom.ability.text}
                   </p>
                 )}
+                <Facts c={zoom} />
                 {zoom.bio && <p className="bio">{zoom.bio}</p>}
                 <button onClick={() => setZoom(null)}>Fermer</button>
               </div>

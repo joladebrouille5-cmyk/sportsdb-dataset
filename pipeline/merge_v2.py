@@ -1,11 +1,14 @@
 """Build public/data/cards.json from the rebalanced cards-v2.json (repo root).
 
-cards-v2.json is the source of truth for gameplay (note, cost, stats, ability, rarity).
+cards-v2.json is the source of truth for gameplay (note, cost, stats, ability, rarity, facts), as computed by
+ratings.py from the athletes' real record. Ids never change, so saved collections keep working (a card's
+rarity may change when its rating does).
 It does not carry the cosmetic fields produced by build.py (bio, flag iso, club badge,
 TheSportsDB player id), so they are copied over from the current public/data/cards.json
 by card id. Run this after build.py:
 
-    python3 pipeline/build.py --data ../sportsdb-dataset1/data
+    python3 pipeline/build.py --data ../sportsdb-dataset1/data   # (images, bios: only when the card list changes)
+    python3 pipeline/facts.py && python3 pipeline/ratings.py ../sportsdb-dataset1/data
     python3 pipeline/merge_v2.py
 """
 import json
@@ -16,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 V2 = os.path.join(ROOT, "cards-v2.json")
 OUT = os.path.join(ROOT, "public", "data", "cards.json")
 COSMETIC = ("pid", "bio", "iso", "badge")
-GAMEPLAY = ("id", "name", "sport", "pos", "team", "nat", "rarity", "note", "cost", "stats", "ability", "img", "bg")
+GAMEPLAY = ("id", "name", "sport", "pos", "team", "nat", "rarity", "note", "cost", "stats", "ability", "facts", "img", "bg")
 
 
 def main():
@@ -32,8 +35,6 @@ def main():
         if set(c["stats"]) != {"VIT", "TEC", "PUI"}:
             sys.exit(f"card {c['id']}: stats must be VIT/TEC/PUI, got {sorted(c['stats'])}")
         prev = old.get(c["id"], {})
-        if prev and prev.get("rarity") != c["rarity"]:
-            sys.exit(f"card {c['id']}: rarity changed ({prev['rarity']} -> {c['rarity']}), saves would break")
         card = {k: c[k] for k in GAMEPLAY if c.get(k) is not None}
         card["ability"] = c.get("ability")  # explicit null for Communes
         for k in COSMETIC:
