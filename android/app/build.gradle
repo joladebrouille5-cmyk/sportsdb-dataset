@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+// Version: one step per minute of build time, so each build (perso or Play Store) is newer than the one before,
+// whichever machine or session builds it. Google Play refuses a version code it has already received.
+def buildTime = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+def autoVersionCode = Math.floorDiv(buildTime.toEpochSecond(), 60L) as int
+def autoVersionName = buildTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd.HHmm"))
+
+// Signing keys stay out of git (the repository is public): android/keys/signing.properties + the keystore it names.
+// See docs/android-builds.md. Without them, the perso APK gets the machine's debug key and the AAB is left unsigned.
+def keysFile = rootProject.file("keys/signing.properties")
+def keys = new Properties()
+if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
+def hasKeys = keysFile.exists()
+
 android {
     namespace = "com.multisport.tcg"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +20,8 @@ android {
         applicationId "com.multisport.tcg"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode autoVersionCode
+        versionName autoVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,12 +29,43 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasKeys) {
+            upload {
+                storeFile rootProject.file("keys/" + keys.getProperty("storeFile"))
+                storePassword keys.getProperty("storePassword")
+                keyAlias "upload"
+                keyPassword keys.getProperty("storePassword")
+            }
+            perso {
+                storeFile rootProject.file("keys/" + keys.getProperty("storeFile"))
+                storePassword keys.getProperty("storePassword")
+                keyAlias "perso"
+                keyPassword keys.getProperty("storePassword")
+            }
+        }
+    }
     buildTypes {
+        // Google Play: ./gradlew bundleRelease -> AAB signed with the upload key.
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasKeys) signingConfig signingConfigs.upload
+        }
+        // Your phone: ./gradlew assemblePerso -> APK of a separate app (".perso"), which never clashes with the
+        // Play Store version or with an APK signed by another key.
+        perso {
+            initWith release
+            applicationIdSuffix ".perso"
+            versionNameSuffix "-perso"
+            matchingFallbacks = ['release']
+            signingConfig hasKeys ? signingConfigs.perso : signingConfigs.debug
         }
     }
+}
+
+base {
+    archivesName = "MultiSportTCG-" + autoVersionName
 }
 
 repositories {

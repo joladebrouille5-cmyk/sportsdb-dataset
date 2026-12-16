@@ -108,16 +108,21 @@ réponses mises en cache dans `pipeline/.cache/`), calcule les stats (notoriét�
 les raretés par sport et le coût en énergie, puis télécharge uniquement les ~1 800 photos utiles en WebP.
 Quotas : foot 900, NBA 400, MMA 380, catch 120 (`QUOTA` dans `pipeline/build.py`).
 
-## Application Android (APK)
+## Application Android : version perso et version Play Store
 
-Le jeu est empaqueté avec [Capacitor](https://capacitorjs.com) (dossier `android/`). Pour reconstruire l'APK :
+Le jeu est empaqueté avec [Capacitor](https://capacitorjs.com) (dossier `android/`). Chaque version donne deux fichiers :
 
 ```bash
 npm install
-npm run build
-npx cap sync android
-cd android && ./gradlew assembleDebug     # → android/app/build/outputs/apk/debug/app-debug.apk
+npm run android     # → builds/MultiSportTCG-perso-<version>.apk et builds/MultiSportTCG-playstore-<version>.aab
 ```
+
+- **APK perso** : appli « Multi-Sport perso », à installer directement sur ton téléphone. Elle a son propre identifiant,
+  elle ne bloque donc ni la version Play Store ni d'anciens APK de test.
+- **AAB Play Store** : à envoyer dans la Google Play Console.
+
+Les clés de signature ne sont pas dans le dépôt (public) : voir [docs/android-builds.md](docs/android-builds.md), qui
+explique aussi l'installation sur le téléphone et la mise en ligne sur Google Play.
 
 Prérequis : JDK 21 et le SDK Android (plateforme 36, variable `ANDROID_HOME` ou `android/local.properties`).
 Le bouton retour d'Android ramène à l'accueil (et quitte depuis l'accueil). La sauvegarde reste dans l'application.

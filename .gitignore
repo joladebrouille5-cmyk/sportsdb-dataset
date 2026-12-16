@@ -7,3 +7,5 @@ __pycache__/
 *.tsbuildinfo
 .sim/
 .sim-prog/
+*.aab
+builds/
