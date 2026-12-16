@@ -1,29 +1,40 @@
-import { CRAFT_COST, DUST_VALUE, PACK_PRICE, REWARD_OTHER, REWARD_WIN, STARTER_CARDS, STARTER_PACKS } from "./constants";
+import { CRAFT_COST, DECK_SIZE, DUST_VALUE, PACK_PRICE, REWARD_OTHER, REWARD_WIN, STARTER_CARDS, STARTER_PACKS } from "./constants";
 import type { Catalog, Level, PackKind, Save, Sport } from "./types";
 import type { Rng } from "./rng";
-import { autoTeam } from "./team";
+import { autoDeck, ownedCards, validateDeck } from "./deck";
 
 export function newSave(cat: Catalog, rng: Rng): Save {
-  for (;;) {
-    const owned: Record<number, number> = {};
-    const pool = [...cat.bucket.all[0], ...cat.bucket.all[1]];
-    const sports = new Set<string>();
-    while (Object.keys(owned).length < STARTER_CARDS) {
-      const c = pool[Math.floor(rng() * pool.length)];
-      // 2 Peu communs max, and try to cover every sport
-      const pcs = Object.keys(owned).filter((id) => cat.byId.get(+id)!.rarity === 1).length;
-      if (c.rarity === 1 && pcs >= 2) continue;
-      if (Object.keys(owned).length < 4 && sports.has(c.sport)) continue;
-      sports.add(c.sport);
-      owned[c.id] = 1;
-    }
-    const save: Save = {
-      v: 1, coins: 0, dust: 0, owned, unopened: Array.from({ length: STARTER_PACKS }, () => ({ kind: "standard" as const })),
-      pityEpic: 0, pityMythic: 0, lastDaily: "", team: [], wins: 0, losses: 0,
-    };
-    const team = autoTeam(save, cat);
-    if (team) return { ...save, team };
+  const owned: Record<number, number> = {};
+  const pool = [...cat.bucket.all[0], ...cat.bucket.all[1]];
+  const sports = new Set<string>();
+  while (Object.keys(owned).length < STARTER_CARDS) {
+    const c = pool[Math.floor(rng() * pool.length)];
+    if (owned[c.id]) continue;
+    // 3 Peu communs max, and cover every sport first
+    const pcs = Object.keys(owned).filter((id) => cat.byId.get(+id)!.rarity === 1).length;
+    if (c.rarity === 1 && pcs >= 3) continue;
+    if (Object.keys(owned).length < 4 && sports.has(c.sport)) continue;
+    sports.add(c.sport);
+    owned[c.id] = 1;
   }
+  const save: Save = {
+    v: 1, coins: 0, dust: 0, owned, unopened: Array.from({ length: STARTER_PACKS }, () => ({ kind: "standard" as const })),
+    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0,
+  };
+  return { ...save, deck: autoDeck(ownedCards(save, cat)) };
+}
+
+/** Older saves: at least 12 cards (topped up with Communes) and a valid deck (built automatically). */
+export function migrate(s: Save, cat: Catalog, rng: Rng): Save {
+  let save = s;
+  if (Object.keys(save.owned).length < DECK_SIZE) {
+    const owned = { ...save.owned };
+    const communes = cat.bucket.all[0];
+    while (Object.keys(owned).length < DECK_SIZE) owned[communes[Math.floor(rng() * communes.length)].id] = 1;
+    save = { ...save, owned };
+  }
+  if (!Array.isArray(save.deck) || !validateDeck(save.deck, save, cat).ok) save = { ...save, deck: autoDeck(ownedCards(save, cat)) };
+  return save;
 }
 
 export function loadSave(raw: string | null, cat: Catalog, rng: Rng): Save {
@@ -31,9 +42,9 @@ export function loadSave(raw: string | null, cat: Catalog, rng: Rng): Save {
     const s = JSON.parse(raw ?? "");
     const ok =
       s && s.v === 1 && typeof s.coins === "number" && typeof s.dust === "number" && s.owned && typeof s.owned === "object" &&
-      Array.isArray(s.unopened) && Array.isArray(s.team) && typeof s.pityEpic === "number" && typeof s.pityMythic === "number" &&
+      Array.isArray(s.unopened) && typeof s.pityEpic === "number" && typeof s.pityMythic === "number" &&
       Object.keys(s.owned).length > 0 && Object.keys(s.owned).every((id) => cat.byId.has(Number(id)));
-    if (ok) return { wins: 0, losses: 0, lastDaily: "", ...s } as Save;
+    if (ok) return migrate({ wins: 0, losses: 0, lastDaily: "", ...s } as Save, cat, rng);
   } catch {
     /* fall through */
   }

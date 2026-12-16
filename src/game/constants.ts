@@ -18,14 +18,11 @@ export const PITY_MYTHIC = 100;
 export const DUST_VALUE = [5, 20, 50, 200, 800];
 export const CRAFT_COST = [40, 100, 400, 1600, 6400];
 
-export const TEAM_SIZE = 5;
-export const TEAM_BUDGET = 15;
-export const WINS_NEEDED = 3;
-export const ROUNDS = 5;
+export const DECK_SIZE = 12;
 export const REWARD_WIN = [30, 50, 80];
 export const REWARD_OTHER = 10;
 export const LEVEL_NAMES = ["Facile", "Normal", "Difficile"] as const;
 
-export const STARTER_CARDS = 10;
+export const STARTER_CARDS = 14;
 export const STARTER_PACKS = 3;
 export const SAVE_KEY = "mstcg-save-v1";

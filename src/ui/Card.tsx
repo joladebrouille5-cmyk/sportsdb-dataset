@@ -4,6 +4,7 @@ import { RARITY_NAMES, RARITY_STARS, STAT_NAMES } from "../game/constants";
 import { Crest, SportIcon } from "./icons";
 import { useTilt } from "./tilt";
 import { Sparks } from "./Sparks";
+import { abilityText } from "../game/abilities";
 import "./card.css";
 
 const SPORTS = ["foot", "basket", "mma", "catch"] as const;
@@ -90,6 +91,11 @@ export function Card({ card, size = "m", faceDown, owned = true, highlightStat, 
               <span>{card.pos}</span>
             </div>
           </div>
+          {big && card.ab && (
+            <div className="ability">
+              <b>{card.ab.name}</b> {abilityText(card)}
+            </div>
+          )}
           <div className="rtag">
             {RARITY_STARS[r] > 0 && <span className="stars">{"★".repeat(RARITY_STARS[r])}</span>}
             <span className="dot" />

@@ -1,27 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { fixtureCatalog } from "./fixture";
 import { addCards, buyPack, claimDaily, craft, loadSave, newSave } from "./economy";
-import { validateTeam } from "./team";
+import { validateDeck } from "./deck";
 import { makeRng } from "./rng";
+import type { Save } from "./types";
 
 const cat = fixtureCatalog();
 const rng = makeRng(9);
 
 describe("economy", () => {
-  it("new save: 10 starter cards (C/PC), 3 packs, a valid team", () => {
+  it("new save: 14 starter cards (C/PC), 3 packs, a valid 12-card deck", () => {
     const s = newSave(cat, rng);
     const ids = Object.keys(s.owned).map(Number);
-    expect(ids).toHaveLength(10);
+    expect(ids).toHaveLength(14);
     ids.forEach((id) => expect(cat.byId.get(id)!.rarity).toBeLessThanOrEqual(1));
     expect(s.unopened).toHaveLength(3);
-    expect(validateTeam(s.team, s, cat).ok).toBe(true);
+    expect(validateDeck(s.deck, s, cat).ok).toBe(true);
   });
 
-  it("starter team uses the budget: no valid swap gives a stronger team than a cheapest-5 pick", () => {
-    const s = newSave(cat, rng);
-    const cost = s.team.reduce((a, id) => a + cat.byId.get(id)!.cost, 0);
-    const cheapest = Object.keys(s.owned).map((id) => cat.byId.get(+id)!).sort((a, b) => a.cost - b.cost).slice(0, 5);
-    expect(cost).toBeGreaterThanOrEqual(cheapest.reduce((a, c) => a + c.cost, 0));
+  it("an old v1 save (10 cards, a team, no deck) is migrated: 12+ cards and a valid deck", () => {
+    const old = newSave(cat, rng) as Partial<Save> & Save;
+    const ten = Object.fromEntries(Object.keys(old.owned).slice(0, 10).map((id) => [id, 1]));
+    const raw = JSON.stringify({ ...old, owned: ten, deck: undefined, team: Object.keys(ten).slice(0, 5).map(Number), coins: 77 });
+    const s = loadSave(raw, cat, rng);
+    expect(s.coins).toBe(77);
+    expect(Object.keys(s.owned).length).toBeGreaterThanOrEqual(12);
+    Object.keys(ten).forEach((id) => expect(s.owned[+id]).toBe(1));
+    expect(validateDeck(s.deck, s, cat).ok).toBe(true);
   });
 
   it("duplicates become dust", () => {
@@ -65,7 +70,7 @@ describe("economy", () => {
   it("corrupted save -> fresh save", () => {
     for (const raw of ["garbage", "{}", '{"v":7}', null]) {
       const s = loadSave(raw, cat, rng);
-      expect(Object.keys(s.owned)).toHaveLength(10);
+      expect(Object.keys(s.owned)).toHaveLength(14);
       expect(s.unopened).toHaveLength(3);
     }
   });
@@ -76,17 +81,13 @@ describe("economy", () => {
   });
 });
 
-describe("validateTeam", () => {
-  const s = newSave(cat, rng);
-  const all = Object.fromEntries(cat.cards.map((c) => [c.id, 1]));
-  const full = { ...s, owned: all };
-  it("rejects 4 cards, over budget, unowned, duplicates", () => {
-    const cheap = cat.cards.filter((c) => c.cost === 1).slice(0, 5).map((c) => c.id);
-    expect(validateTeam(cheap, full, cat).ok).toBe(true);
-    expect(validateTeam(cheap.slice(0, 4), full, cat).ok).toBe(false);
-    const fives = cat.bucket.all[4].slice(0, 3).map((c) => c.id);
-    expect(validateTeam([...fives, cheap[0], cheap[1]], full, cat).ok).toBe(false); // 17
-    expect(validateTeam([cheap[0], cheap[0], cheap[1], cheap[2], cheap[3]], full, cat).ok).toBe(false);
-    expect(validateTeam(cheap, { ...s, owned: {} }, cat).ok).toBe(false);
+describe("validateDeck", () => {
+  it("12 distinct owned cards", () => {
+    const s = newSave(cat, rng);
+    const ids = Object.keys(s.owned).map(Number);
+    expect(validateDeck(ids.slice(0, 12), s, cat).ok).toBe(true);
+    expect(validateDeck(ids.slice(0, 11), s, cat).ok).toBe(false);
+    expect(validateDeck([...ids.slice(0, 11), ids[0]], s, cat).ok).toBe(false);
+    expect(validateDeck(ids.slice(0, 12), { ...s, owned: {} }, cat).ok).toBe(false);
   });
 });

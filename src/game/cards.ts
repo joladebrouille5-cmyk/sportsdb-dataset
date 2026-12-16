@@ -1,4 +1,5 @@
 import type { Card, Catalog, Sport, Stats } from "./types";
+import { assignAbility } from "./abilities";
 
 /** Stats with the passive rarity bonus (must match pipeline/scoring.py `effective`). */
 export function effectiveStats(c: Card): Stats {
@@ -24,6 +25,7 @@ export function makeCatalog(cards: Card[]): Catalog {
   const empty = () => [[], [], [], [], []] as Card[][];
   const bucket = { all: empty(), foot: empty(), basket: empty(), mma: empty(), catch: empty() } as Record<Sport | "all", Card[][]>;
   for (const c of cards) {
+    c.ab = assignAbility(c);
     bucket.all[c.rarity].push(c);
     bucket[c.sport][c.rarity].push(c);
   }

@@ -1,3 +1,5 @@
+import type { Ability } from "./abilities";
+
 export type Sport = "foot" | "basket" | "mma" | "catch";
 export type Rarity = 0 | 1 | 2 | 3 | 4;
 export type Stats = [number, number, number, number]; // VIT, END, TEC, PUI
@@ -21,6 +23,8 @@ export interface Card {
   bio?: string;
   iso?: string;
   badge?: string;
+  /** Computed at load (Rare and above). */
+  ab?: Ability;
 }
 
 export interface Catalog {
@@ -44,7 +48,10 @@ export interface Save {
   pityEpic: number;
   pityMythic: number;
   lastDaily: string;
-  team: number[];
+  /** Legacy v1 duel team, unused. */
+  team?: number[];
+  deck: number[];
+  tuto?: boolean;
   wins: number;
   losses: number;
 }

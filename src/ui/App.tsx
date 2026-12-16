@@ -11,8 +11,8 @@ import { Home } from "./screens/Home";
 import { Shop } from "./screens/Shop";
 import { PackOpening } from "./screens/PackOpening";
 import { Collection } from "./screens/Collection";
-import { TeamBuilder } from "./screens/TeamBuilder";
-import { Duel } from "./screens/Duel";
+import { Deck } from "./screens/Deck";
+import { Match } from "./screens/Match";
 import { Preview } from "./screens/Preview";
 import { Stadium } from "./Stadium";
 
@@ -83,8 +83,8 @@ export function App() {
         {screen === "shop" && <Shop />}
         {screen === "open" && <PackOpening />}
         {screen === "collection" && <Collection />}
-        {screen === "team" && <TeamBuilder />}
-        {screen === "duel" && <Duel />}
+        {screen === "deck" && <Deck />}
+        {screen === "duel" && <Match />}
         </div>
       </div>
     </AppCtx.Provider>

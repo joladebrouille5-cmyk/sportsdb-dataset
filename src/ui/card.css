@@ -123,7 +123,7 @@
 
 /* ---------- name band, rarity tag, stats, footer ---------- */
 .tcg .nameband {
-  position: absolute; left: 0; bottom: 4.95em; width: 66%; height: 3.75em; z-index: 2;
+  position: absolute; left: 0; bottom: 4.95em; width: 60%; height: 3.75em; z-index: 2;
   padding: 0.32em 0 0 1.1em; box-sizing: border-box;
   background: var(--band);
   clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
@@ -134,7 +134,7 @@
   text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 94%;
   text-shadow: 0 0.08em 0.15em rgba(0,0,0,.5);
 }
-.tcg .sub { display: flex; align-items: center; gap: 0.35em; margin-top: 0.22em; color: rgba(225,232,245,.92); font-size: 0.74em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; max-width: 76%; }
+.tcg .sub { display: flex; align-items: center; gap: 0.35em; margin-top: 0.22em; color: rgba(225,232,245,.92); font-size: 0.74em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; max-width: 84%; }
 .tcg .sub span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tcg .sub .flag { height: 1.05em; width: auto; border-radius: 0.12em; box-shadow: 0 0 0 0.06em rgba(255,255,255,.5); flex: none; }
 .tcg .sub .club { height: 1.35em; width: 1.35em; object-fit: contain; flex: none; filter: drop-shadow(0 0 0.1em rgba(0,0,0,.6)); }
@@ -321,3 +321,17 @@
 .tcg.facedown .crest { height: 9em; margin: 0; position: relative; }
 .tcg.facedown .back-title { color: #f1f4fb; font: 700 1.7em/1 "Oswald", sans-serif; letter-spacing: 0.14em; position: relative; }
 .tcg.facedown .back-sub { color: #e0b43c; font: 600 0.75em/1 "Inter", sans-serif; letter-spacing: 0.3em; position: relative; }
+
+/* ---------- ability plate (Rare and above, big sizes) ---------- */
+.tcg .ability {
+  /* font-size .74em: offsets below are divided by .74 to stay in card units */
+  position: absolute; left: 1.15em; width: 68%; bottom: 12.2em; z-index: 3; box-sizing: border-box;
+  padding: 0.5em 0.8em; border-radius: 0.6em; background: rgba(8, 12, 28, .8);
+  color: #e9eefb; font: 500 0.74em/1.28 "Inter", sans-serif;
+  box-shadow: 0 0 0 0.1em var(--accent), 0 0.2em 0.5em rgba(0,0,0,.4);
+}
+.tcg .ability b { color: #ffd76a; font: 700 1.05em "Oswald", sans-serif; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 0.25em; }
+
+/* rarity tag never covers the name band (5 stars + MYTHIQUE) */
+.tcg .rtag { max-width: 40%; font-size: .78em; padding: 0 .5em; gap: .25em; white-space: nowrap; }
+.tcg .rtag .stars { font-size: .92em; letter-spacing: -.12em; }

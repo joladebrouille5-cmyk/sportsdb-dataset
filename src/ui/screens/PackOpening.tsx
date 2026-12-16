@@ -6,6 +6,8 @@ import { Icon } from "../icons";
 import { Sparks } from "../Sparks";
 import { PackArt } from "./PackArt";
 import { Walkout } from "./Walkout";
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 import { openPack } from "../../game/packs";
 import { addCards, type AddResult } from "../../game/economy";
 import { RARITY_NAMES } from "../../game/constants";
@@ -54,7 +56,7 @@ export function PackOpening() {
             <>
               <PackArt kind={next.kind} sport={next.sport} torn={tearing} onClick={tear} />
               {!tearing && <div className="tap">Touche pour déchirer</div>}
-              <p className="hint">{save.unopened.length} pack(s) en attente</p>
+              <p className="hint">{plural(save.unopened.length, "pack en attente", "packs en attente")}</p>
             </>
           ) : (
             <>
@@ -110,7 +112,7 @@ export function PackOpening() {
         ) : (
           <div className="summary panel">
             <p>
-              <b>{newCount}</b> nouvelle(s) carte(s)
+              <b>{newCount}</b> {newCount > 1 ? "nouvelles cartes" : "nouvelle carte"}
               {dust > 0 && (
                 <>
                   {" "}

@@ -4,7 +4,7 @@ import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon } from "../icons";
 import { todayLocal } from "../../game/economy";
-import { validateTeam } from "../../game/team";
+import { validateDeck } from "../../game/deck";
 
 function untilMidnight() {
   const n = new Date();
@@ -20,7 +20,7 @@ export function Home() {
     const t = setInterval(() => tick((x) => x + 1), 30_000);
     return () => clearInterval(t);
   }, []);
-  const teamOk = validateTeam(save.team, save, cat).ok;
+  const deckOk = validateDeck(save.deck, save, cat).ok;
   const best = Object.keys(save.owned)
     .map((id) => cat.byId.get(+id)!)
     .sort((a, b) => b.rarity - a.rarity || b.cost - a.cost || b.stats[0] + b.stats[2] - a.stats[0] - a.stats[2])[0];
@@ -43,13 +43,13 @@ export function Home() {
             <Icon name="pack" /> Ouvrir mes packs {n > 0 && <span className="badge">{n}</span>}
           </button>
           <button className="big primary" onClick={() => go("duel")}>
-            <Icon name="play" /> Jouer un duel
+            <Icon name="play" /> Jouer un match
           </button>
-          {!teamOk && <p className="hint">Compose d'abord une équipe valide de 5 cartes (≤ 15 énergie).</p>}
+          {!deckOk && <p className="hint">Compose d'abord un deck de 12 cartes.</p>}
           <div className="row">
-            <button onClick={() => go("team")}>
+            <button onClick={() => go("deck")}>
               <Icon name="deck" />
-              Équipe
+              Deck
             </button>
             <button onClick={() => go("shop")}>
               <Icon name="shop" />

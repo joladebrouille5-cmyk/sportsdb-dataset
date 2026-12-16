@@ -45,6 +45,7 @@ export function Shop() {
               <button className="primary" disabled={save.coins < PACK_PRICE[k]} onClick={() => buy(k)}>
                 <Icon name="coin" /> {PACK_PRICE[k]}
               </button>
+              {save.coins < PACK_PRICE[k] && <span className="short">Il te manque {PACK_PRICE[k] - save.coins} pièces</span>}
             </div>
           </div>
         ))}
