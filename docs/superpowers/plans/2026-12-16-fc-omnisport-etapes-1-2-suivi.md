@@ -105,3 +105,5 @@ Task 1: minor (deferred): foot.py club short fallback `strTeam[:3]` can collide
 Task 1: minor (deferred): positions.py module-level `unknown` set is filled as a side effect of foot_pos (pollutes reports within one process)
 Task 1: complete (commits ac483df..e061ec9, review clean after ruling)
 Task 2: dispatched (base e061ec9, implementer)
+Task 2: controller commit da378ea (ledger copy docs/.../-suivi.md) landed on e061ec9 while the implementer works; review package range = <last controller ledger-copy commit>..HEAD (see next line)
+Session: hourly auto-resume scheduled task ("Reprise FC Omnisport", minute 39) created at the user's request; delete it after Task 26 + final review
