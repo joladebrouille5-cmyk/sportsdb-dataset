@@ -1,7 +1,8 @@
 import { CRAFT_COST, DECK_SIZE, DUST_VALUE, PACK_PRICE, REWARD_OTHER, REWARD_WIN, STARTER_CARDS, STARTER_PACKS } from "./constants";
-import type { Catalog, Level, PackKind, Save, Sport } from "./types";
+import type { Catalog, Level, PackKind, Save, Sport, UnopenedPack } from "./types";
 import type { Rng } from "./rng";
 import { autoDeck, ownedCards, validateDeck } from "./deck";
+import { validMissions } from "./missions";
 
 export function newSave(cat: Catalog, rng: Rng): Save {
   const owned: Record<number, number> = {};
@@ -37,17 +38,60 @@ export function migrate(s: Save, cat: Catalog, rng: Rng): Save {
   return save;
 }
 
+const PACK_KINDS: readonly string[] = ["standard", "sport", "elite"];
+const SPORT_IDS: readonly string[] = ["foot", "basket", "mma", "catch"];
+/** A count: a finite number, never negative, whole. */
+const count = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+const flag = (x: unknown) => (typeof x === "boolean" ? x : undefined);
+
+/**
+ * What a stored save can be trusted with. Every field is checked, so a save that was half written, edited by hand or
+ * written by another version can't crash the app: what is unusable is dropped, the rest is kept.
+ * Returns null when nothing playable is left (no known card).
+ */
+function sanitize(s: Record<string, unknown>, cat: Catalog): Save | null {
+  // Cards missing from the catalogue are dropped instead of discarding the whole save.
+  const owned: Record<number, number> = {};
+  for (const [id, n] of Object.entries(s.owned as Record<string, unknown>))
+    if (cat.byId.has(Number(id)) && typeof n === "number" && n > 0) owned[Number(id)] = n;
+  if (!Object.keys(owned).length) return null;
+  const unopened = (s.unopened as unknown[]).flatMap((p): UnopenedPack[] => {
+    const q = p as Partial<UnopenedPack> | null;
+    if (!q || !PACK_KINDS.includes(q.kind as string)) return [];
+    if (q.kind !== "sport") return [{ kind: q.kind as PackKind }];
+    return [SPORT_IDS.includes(q.sport as string) ? { kind: "sport", sport: q.sport } : { kind: "standard" }];
+  });
+  const save: Save = {
+    v: 1,
+    coins: count(s.coins),
+    dust: count(s.dust),
+    owned,
+    unopened,
+    pityEpic: count(s.pityEpic),
+    pityMythic: count(s.pityMythic),
+    lastDaily: typeof s.lastDaily === "string" ? s.lastDaily : "",
+    deck: Array.isArray(s.deck) ? s.deck.filter((x): x is number => Number.isInteger(x)) : [],
+    wins: count(s.wins),
+    losses: count(s.losses),
+    tuto: flag(s.tuto),
+    rebalV2: flag(s.rebalV2),
+    rebalV3: flag(s.rebalV3),
+    tutoV3: flag(s.tutoV3),
+    newsV4: flag(s.newsV4),
+  };
+  if (Array.isArray(s.career)) save.career = s.career.filter((x): x is string => typeof x === "string");
+  if (validMissions(s.missions)) save.missions = s.missions;
+  return save;
+}
+
 export function loadSave(raw: string | null, cat: Catalog, rng: Rng): Save {
   try {
     const s = JSON.parse(raw ?? "");
     const ok =
       s && s.v === 1 && typeof s.coins === "number" && typeof s.dust === "number" && s.owned && typeof s.owned === "object" &&
       Array.isArray(s.unopened) && typeof s.pityEpic === "number" && typeof s.pityMythic === "number";
-    if (ok) {
-      // Cards missing from the catalogue are dropped instead of discarding the whole save.
-      const owned = Object.fromEntries(Object.entries(s.owned as Record<string, number>).filter(([id]) => cat.byId.has(Number(id))));
-      if (Object.keys(owned).length > 0) return migrate({ wins: 0, losses: 0, lastDaily: "", ...s, owned } as Save, cat, rng);
-    }
+    const save = ok ? sanitize(s, cat) : null;
+    if (save) return migrate(save, cat, rng);
   } catch {
     /* fall through */
   }

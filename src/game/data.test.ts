@@ -20,6 +20,14 @@ describe("public/data/cards.json (v2)", () => {
     }
   });
 
+  it("one spelling per club (the club bonus compares team names)", () => {
+    const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^(fc|deportivo|rayo) /, "");
+    const teams = new Set(cards.filter((c) => c.sport === "foot" || c.sport === "basket").map((c) => c.team));
+    const byName = new Map<string, string[]>();
+    for (const t of teams) byName.set(fold(t), [...(byName.get(fold(t)) ?? []), t]);
+    expect([...byName.values()].filter((v) => v.length > 1)).toEqual([]);
+  });
+
   it("every ability maps to an engine rule", () => {
     const cat = makeCatalog(structuredClone(cards));
     const missing = cat.cards.filter((c) => c.ability && !c.ab).map((c) => `${c.id} ${c.ability!.name}`);

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
+import { useDismiss } from "../a11y";
 import { Icon } from "../icons";
 import { autoDeck, cardValue, completeDeck, CURVE, deckAdvice, ownedCards, validateDeck } from "../../game/deck";
 import { DUO, isDuo, linksOf } from "../../game/links";
@@ -16,6 +17,7 @@ export function Deck() {
   const { save, setSave, cat, go } = useApp();
   const [sport, setSport] = useState<Sport | "all">("all");
   const [zoom, setZoom] = useState<CardT | null>(null);
+  useDismiss(zoom ? () => setZoom(null) : null);
   const deck = save.deck.filter((id) => save.owned[id]);
   const inDeck = new Set(deck);
   const v = validateDeck(deck, save, cat);
@@ -165,7 +167,7 @@ export function Deck() {
         </section>
         <div className="chips">
           {(["all", "foot", "basket", "mma", "catch"] as const).map((s) => (
-            <button key={s} className={`chip ${s === "all" ? "" : `sc-${s}`} ${sport === s ? "on" : ""}`} onClick={() => setSport(s)}>
+            <button key={s} className={`chip ${s === "all" ? "" : `sc-${s}`} ${sport === s ? "on" : ""}`} aria-pressed={sport === s} onClick={() => setSport(s)}>
               {s === "all" ? "Tous" : SPORT_NAMES[s]}
             </button>
           ))}
@@ -186,7 +188,7 @@ export function Deck() {
           ))}
         </div>
         {zoom && (
-          <div className="modal" onClick={() => setZoom(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`${zoom.name}, détail`} onClick={() => setZoom(null)}>
             <div className="detail" onClick={(e) => e.stopPropagation()}>
               <Card card={zoom} size="l" tilt />
               <div className="detail-info">

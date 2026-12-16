@@ -75,6 +75,33 @@ describe("economy", () => {
     }
   });
 
+  it("a damaged save keeps what is usable and drops the rest instead of crashing the app", () => {
+    const base = newSave(cat, rng);
+    const other = cat.cards.find((c) => !base.owned[c.id])!.id;
+    const raw = JSON.stringify({
+      ...base,
+      coins: -50,
+      dust: 12.7,
+      owned: { ...base.owned, [other]: "yes", 999999: 1 },
+      unopened: [{ kind: "standard" }, { kind: "legendary" }, null, 5, { kind: "sport", sport: "golf" }, { kind: "sport", sport: "mma" }, { kind: "elite" }],
+      missions: { day: "2026-12-16", list: [{ id: "removed-mission", prog: 0, done: false }], bonus: false },
+      career: ["quartier-1", 7, null],
+      deck: [1, "x", null, 2.5],
+      wins: "many",
+    });
+    const s = loadSave(raw, cat, rng);
+    expect(s.coins).toBe(0);
+    expect(s.dust).toBe(12);
+    expect(s.wins).toBe(0);
+    expect(s.owned[other]).toBeUndefined();
+    expect(s.owned[999999]).toBeUndefined();
+    expect(Object.keys(s.owned)).toHaveLength(14);
+    expect(s.unopened).toEqual([{ kind: "standard" }, { kind: "standard" }, { kind: "sport", sport: "mma" }, { kind: "elite" }]);
+    expect(s.career).toEqual(["quartier-1"]);
+    expect(s.missions).toBeUndefined();
+    expect(validateDeck(s.deck, s, cat).ok).toBe(true);
+  });
+
   it("valid save survives a round trip", () => {
     const s = { ...newSave(cat, rng), coins: 321 };
     expect(loadSave(JSON.stringify(s), cat, rng)).toEqual(s);

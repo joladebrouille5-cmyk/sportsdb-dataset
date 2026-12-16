@@ -25,6 +25,23 @@ describe("career", () => {
       }
   });
 
+  it("a small team is completed along the cost curve, counting the cards it already has", () => {
+    let id = 1;
+    const mk = (team: string, cost: number): Card => ({
+      id: id++, name: `c${id}`, sport: "foot", pos: "X", team, rarity: 0, note: 60, cost, stats: { VIT: 60, TEC: 60, PUI: 60 }, ability: null, img: "",
+    });
+    const mine = Array.from({ length: 5 }, () => mk("Petit club", 1));
+    const others = [1, 2, 3, 4, 5, 6].flatMap((cost) => Array.from({ length: 4 }, () => mk("Autres", cost)));
+    const small = makeCatalog([...mine, ...others]);
+    const round = { id: "x", name: "Petit club", blurb: "", level: 0 as const, coins: 0, theme: { team: ["Petit club"], maxRarity: 4 as const } };
+    const deck = opponentDeck(small, round, makeRng(5));
+    expect(deck).toHaveLength(12);
+    expect(mine.every((c) => deck.includes(c.id))).toBe(true);
+    // 5 cheap cards already there: the 7 others fill the curve from cost 2 upwards (3 of cost 2, 3 of cost 3, 1 of cost 4)
+    const added = deck.filter((d) => !mine.some((c) => c.id === d)).map((d) => small.byId.get(d)!.cost).sort();
+    expect(added).toEqual([2, 2, 2, 3, 3, 3, 4]);
+  });
+
   it("rounds open in order, tournaments one after the other", () => {
     let s = blank();
     expect(isOpen(s, 0) && !isOpen(s, 1)).toBe(true);
@@ -64,6 +81,21 @@ describe("missions", () => {
     const s = ensureMissions(blank(), "2026-12-16");
     expect(ensureMissions(s, "2026-12-16")).toBe(s);
     expect(ensureMissions(s, "2026-12-17").missions!.day).toBe("2026-12-17");
+  });
+
+  it("missions that can't be read (unknown mission, wrong shape) are replaced by today's", () => {
+    const today = missionsFor("2026-12-16");
+    const odd = [
+      { ...today, list: [{ id: "removed-mission", prog: 0, done: false }] },
+      { ...today, list: [] },
+      { ...today, list: [{ ...today.list[0], prog: "2" }] },
+      { day: "2026-12-16", list: "no", bonus: false },
+      { ...today, list: today.list.map((m) => (m.sport ? { ...m, sport: "golf" } : m)) },
+    ];
+    for (const m of odd) {
+      const s = ensureMissions({ ...blank(), missions: m as never }, "2026-12-16");
+      expect(s.missions).toEqual(today);
+    }
   });
 
   it("pays each mission once, and a pack when all three are done", () => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
+import { useDismiss } from "../a11y";
 import { Icon, SportIcon } from "../icons";
 import { Venue } from "../Venue";
 import { Facts } from "../Facts";
@@ -61,6 +62,7 @@ function usePress(onTap: () => void, onLong?: () => void) {
   const t = useRef<number | undefined>(undefined);
   const long = useRef(false);
   const clear = () => window.clearTimeout(t.current);
+  useEffect(() => clear, []); // a tile removed while pressed (the turn ends) must not fire its long press later
   return {
     onPointerDown: () => {
       long.current = false;
@@ -130,13 +132,17 @@ function fullBoard(m0: MatchT): MatchT {
 function MatchIntro({ m, opp, sub, onDone }: { m: MatchT; opp: string; sub?: string; onDone: () => void }) {
   const cap = m.lanes.reduce((a, l) => a + slotsOf(l), 0);
   const [total, setTotal] = useState(0);
+  // the screen passes a new function on every render: keep the latest without restarting the timers
+  const done = useRef(onDone);
+  done.current = onDone;
+  useDismiss(() => done.current());
   useEffect(() => {
     const a = window.setTimeout(() => setTotal(cap), reducedMotion() ? 0 : 1250);
-    const b = window.setTimeout(onDone, reducedMotion() ? 2200 : 3300);
+    const b = window.setTimeout(() => done.current(), reducedMotion() ? 2200 : 3300);
     return () => (window.clearTimeout(a), window.clearTimeout(b));
-  }, [cap, onDone]);
+  }, [cap]);
   return (
-    <div className="intro" onClick={onDone} role="dialog" aria-label={`Avant-match : ${cap} places sur les 3 terrains`}>
+    <div className="intro" onClick={onDone} role="dialog" aria-modal="true" aria-label={`Avant-match : ${cap} places sur les 3 terrains`}>
       <div className="intro-bands" aria-hidden="true">
         {SPORT_BANDS.map((c, i) => (
           <i key={c} style={{ background: c, animationDelay: `${i * 60}ms` }} />
@@ -270,6 +276,7 @@ export function Match() {
   const [intro, setIntro] = useState(false);
   const [banner, setBanner] = useState(0);
   const [act, setAct] = useState<Highlight | null>(null);
+  const [leave, setLeave] = useState(false);
   const timers = useRef<number[]>([]);
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -277,6 +284,11 @@ export function Match() {
   };
   useEffect(() => clearTimers, []);
   const deckOk = validateDeck(save.deck, save, cat);
+  // Escape, the Android back button and the top bar's arrow close what is open, last opened first. With nothing open
+  // and a match in progress they ask before dropping it (declared in this order: the later one is on top).
+  useDismiss(m && !m.over && !reward && !intro ? () => setLeave(true) : null);
+  useDismiss(sheet ? () => setSheet(null) : null);
+  useDismiss(leave ? () => setLeave(false) : null);
 
   /** A quick match against the AI of a level, or a career round (its themed deck and level). */
   const start = (lv: Level, rid: string | null = null) => {
@@ -299,6 +311,7 @@ export function Match() {
     setPrevUid(mm.uid);
     setStaged([]);
     setSheet(null);
+    setLeave(false);
     setReward(null);
   };
 
@@ -615,7 +628,7 @@ export function Match() {
         {sheet?.kind === "hand" && (() => {
           const c = cat.byId.get(sheet.id)!;
           return (
-            <div className="modal sheet" onClick={() => setSheet(null)}>
+            <div className="modal sheet" role="dialog" aria-modal="true" aria-label="Choisir un terrain" onClick={() => setSheet(null)}>
               <div className="detail" onClick={(e) => e.stopPropagation()}>
                 <Card card={c} size="l" tilt />
                 <div className="detail-info">
@@ -660,7 +673,7 @@ export function Match() {
           const bd = unitBreakdown(v, cat, sheet.li, sheetUnit);
           const isStaged = sheetUnit.side === 0 && sheetUnit.uid >= m.uid;
           return (
-            <div className="modal sheet" onClick={() => setSheet(null)}>
+            <div className="modal sheet" role="dialog" aria-modal="true" aria-label="Détail de la carte" onClick={() => setSheet(null)}>
               <div className="detail" onClick={(e) => e.stopPropagation()}>
                 <Card card={c} size="l" tilt />
                 <div className="detail-info">
@@ -683,7 +696,7 @@ export function Match() {
         })()}
 
         {sheet?.kind === "twists" && (
-          <div className="modal sheet" onClick={() => setSheet(null)}>
+          <div className="modal sheet" role="dialog" aria-modal="true" aria-label="Événements du match" onClick={() => setSheet(null)}>
             <div className="bubble panel twist-sheet" onClick={(e) => e.stopPropagation()}>
               <h2>Événements du match</h2>
               <ol className="tw-list">
@@ -714,7 +727,7 @@ export function Match() {
           const t = terrainOf(l);
           const [me, ai] = st.lanes[sheet.li];
           return (
-            <div className="modal sheet" onClick={() => setSheet(null)}>
+            <div className="modal sheet" role="dialog" aria-modal="true" aria-label="Détail du terrain" onClick={() => setSheet(null)}>
               <div className="bubble panel terrain-sheet" onClick={(e) => e.stopPropagation()}>
                 {l.revealed ? (
                   <>
@@ -755,7 +768,7 @@ export function Match() {
         {!intro && banner > 0 && banner === m.turn && !m.over && <TurnBanner m={m} won={st.won} laneName={laneName} />}
 
         {tuto >= 0 && !intro && (
-          <div className="modal tuto">
+          <div className="modal tuto" role="dialog" aria-modal="true" aria-label="Comment jouer">
             <div className="bubble panel">
               <div className="step">
                 {tuto + 1}/{TUTO.length}
@@ -778,8 +791,23 @@ export function Match() {
           </div>
         )}
 
+        {leave && (
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="leave-title" onClick={() => setLeave(false)}>
+            <div className="bubble panel" onClick={(e) => e.stopPropagation()}>
+              <h2 id="leave-title">Quitter le match ?</h2>
+              <p>La partie en cours sera perdue : ni pièces, ni missions.</p>
+              <div className="row">
+                <button className="primary" onClick={() => setLeave(false)}>
+                  Reprendre
+                </button>
+                <button onClick={() => go("home")}>Quitter</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {reward && (
-          <div className="modal end">
+          <div className="modal end" role="dialog" aria-modal="true" aria-label="Résultat du match">
             <div className="endbox">
               <div className={`end-banner ${reward.res}`}>
                 <span className="eb-bands" aria-hidden="true">

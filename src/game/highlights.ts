@@ -37,13 +37,32 @@ const MISS: Record<Sport, string> = { foot: "ARRÊT !", basket: "CONTRÉ !", mma
 export const TIE_WORD = "ÉGALITÉ";
 
 const SUFFIX = /^(j[úu]nior|jr\.?|sr\.?|ii|iii|iv|filho|neto)$/i;
+/** Little words that belong to the surname: "De Bruyne", "van Dijk", "Mac Allister", "dos Santos". */
+const PARTICLES = new Set(["de", "da", "do", "dos", "das", "di", "del", "della", "dal", "du", "des", "van", "von", "der", "den", "ten", "ter", "le", "la", "lo", "el", "al", "ben", "bin", "ibn", "mac"]);
+/** Two-word surnames without any particle, as written in the data. */
+const COMPOUND: Record<string, string> = {
+  "Randal Kolo Muani": "Kolo Muani",
+  "Jørgen Strand Larsen": "Strand Larsen",
+  "Andre-Frank Zambo Anguissa": "Zambo Anguissa",
+};
 
-/** "Kylian Mbappé" → "Mbappé", "Vinícius Júnior" → "Vinícius", "Rodri" → "Rodri". */
+/**
+ * The name the commentary and the jersey use: the surname, with its particles.
+ * "Kylian Mbappé" → "Mbappé", "Vinícius Júnior" → "Vinícius", "Kevin De Bruyne" → "De Bruyne",
+ * "Micky van de Ven" → "van de Ven", "Rodri" → "Rodri", "Triple H" → "Triple H" (a ring name, not a surname).
+ */
 export function shortName(name: string): string {
-  const t = name.trim().split(/\s+/);
+  const full = name.trim().replace(/\s+/g, " ");
+  if (COMPOUND[full]) return COMPOUND[full];
+  const t = full.split(" ");
   if (t.length === 1) return t[0];
-  const last = t[t.length - 1];
-  return SUFFIX.test(last) ? t[t.length - 2] : last;
+  let end = t.length - 1;
+  if (SUFFIX.test(t[end])) end--;
+  else if (t[end].length === 1) return full; // "Triple H", "Big E"
+  let start = end;
+  // the first word is a given name, even when it looks like a particle ("Al Horford", "El Chadaille Bitshiabu")
+  while (start > 1 && PARTICLES.has(t[start - 1].toLowerCase())) start--;
+  return t.slice(start, end + 1).join(" ");
 }
 
 /** Best card of a side at the end of the match (highest power on the board), for "MVP du match". */

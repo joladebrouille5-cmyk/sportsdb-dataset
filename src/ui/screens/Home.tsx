@@ -9,6 +9,7 @@ import { TERRAINS } from "../../game/terrains";
 import { LEVEL_NAMES, SPORT_NAMES } from "../../game/constants";
 import { CAREER, nextRound, ROUND_BY_ID, ROUND_NAMES, themeStar } from "../../game/career";
 import { missionDef, missionText } from "../../game/missions";
+import { shortName } from "../../game/highlights";
 import { Ticker } from "../motion";
 import { openPacksLabel } from "../labels";
 
@@ -17,13 +18,6 @@ function untilMidnight() {
   const m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
   const s = Math.floor((m.getTime() - n.getTime()) / 1000);
   return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}min`;
-}
-
-/** The name on the back of the jersey: last word, skipping suffixes ("Vinícius Júnior" → "Vinícius"). */
-function jerseyName(name: string) {
-  const w = name.split(/\s+/).filter(Boolean);
-  while (w.length > 1 && /^(jr\.?|júnior|junior|ii|iii|sr\.?)$/i.test(w[w.length - 1])) w.pop();
-  return w[w.length - 1] ?? name;
 }
 
 /**
@@ -49,8 +43,9 @@ export function Home() {
   const face = nx ? themeStar(cat, nx.r) : undefined;
   const missions = save.missions?.day === todayLocal() ? save.missions : undefined;
   const doneCount = missions?.list.filter((x) => x.done).length ?? 0;
-  // terrain of the day: a tip that changes daily
-  const day = Math.floor(Date.now() / 86_400_000);
+  // terrain of the day: a tip that changes with the player's calendar day (like the daily pack and the missions)
+  const now = new Date();
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
   const tip = TERRAINS[day % TERRAINS.length];
   const news = [
     best ? `Ta star : ${best.name}, ${best.note}` : "",
@@ -59,7 +54,7 @@ export function Home() {
     `Bilan : ${save.wins} victoire${save.wins > 1 ? "s" : ""}, ${save.losses} défaite${save.losses > 1 ? "s" : ""}`,
     `Terrain du jour : ${tip.name}${tip.sport ? ` (${SPORT_NAMES[tip.sport]})` : ""}, ${tip.short.charAt(0).toLowerCase()}${tip.short.slice(1)}`,
   ].filter(Boolean);
-  const name = best ? jerseyName(best.name) : "";
+  const name = best ? shortName(best.name) : "";
   return (
     <>
       <TopBar back={false} />
@@ -144,7 +139,7 @@ export function Home() {
               <h2 id="ms-title" className="plate-h">
                 Missions du jour
               </h2>
-              <span className="ms-count" aria-label={`${doneCount} réussies sur ${missions.list.length}`}>
+              <span className="ms-count" role="img" aria-label={`${doneCount} réussies sur ${missions.list.length}`}>
                 {missions.list.map((x, i) => (
                   <i key={i} className={x.done ? "on" : ""} />
                 ))}
@@ -161,7 +156,7 @@ export function Home() {
                     <span className="ms-text">
                       {missionText(x)}
                       {d.target > 1 && !x.done && (
-                        <span className="ms-bar" aria-label={`${x.prog} sur ${d.target}`}>
+                        <span className="ms-bar" role="progressbar" aria-valuemin={0} aria-valuemax={d.target} aria-valuenow={x.prog} aria-label={`${x.prog} sur ${d.target}`}>
                           <i style={{ width: `${(100 * x.prog) / d.target}%` }} />
                         </span>
                       )}

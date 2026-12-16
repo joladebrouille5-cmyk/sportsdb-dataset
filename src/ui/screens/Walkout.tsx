@@ -6,6 +6,7 @@ import { countryName } from "../labels";
 import { Sparks } from "../Sparks";
 import { SportIcon } from "../icons";
 import { SPORT_NAMES } from "../../game/constants";
+import { useDismiss } from "../a11y";
 
 
 const COLOR = ["#cdd6e8", "#2fb3bf", "#f3cd5c", "#b06bff", "#ff9be6"];
@@ -20,8 +21,9 @@ export function Walkout({ card, onDone }: { card: CardT; onDone: () => void }) {
     return () => clearTimeout(t);
   }, [step]);
   const tap = () => (step < 4 ? setStep(4) : onDone());
+  useDismiss(tap); // Escape / the Android back button skip the show, then close it
   return (
-    <div className={`walkout s${step} ${step === 4 ? "shake" : ""}`} style={{ ["--wc" as string]: COLOR[card.rarity] }} onClick={tap}>
+    <div className={`walkout s${step} ${step === 4 ? "shake" : ""}`} role="dialog" aria-modal="true" aria-label={`${card.name}, carte exceptionnelle`} style={{ ["--wc" as string]: COLOR[card.rarity] }} onClick={tap}>
       <div className="rays" />
       <div className="floor" />
       <div className="beam" />

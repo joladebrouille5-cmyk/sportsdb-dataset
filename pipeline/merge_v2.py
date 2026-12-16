@@ -21,7 +21,16 @@ OUT = os.path.join(ROOT, "public", "data", "cards.json")
 COSMETIC = ("pid", "bio", "iso", "badge")
 GAMEPLAY = ("id", "name", "sport", "pos", "team", "nat", "rarity", "note", "cost", "stats", "ability", "facts", "img", "bg")
 # One name per club: the club bonus of a match compares names, so "Paris SG" and "Paris Saint-Germain" must agree.
-TEAM_ALIASES = {"Paris SG": "Paris Saint-Germain", "Atletico Madrid": "Atlético Madrid"}
+# (src/game/data.test.ts fails when two spellings of one club are left in the data.)
+TEAM_ALIASES = {
+    "Paris SG": "Paris Saint-Germain",
+    "Atletico Madrid": "Atlético Madrid",
+    "Fenerbahce": "Fenerbahçe",
+    "Alaves": "Deportivo Alavés",
+    "Köln": "FC Köln",
+    "Porto": "FC Porto",
+    "Vallecano": "Rayo Vallecano",
+}
 
 
 def main():

@@ -9,8 +9,8 @@ export function Facts({ c, compact }: { c: Card; compact?: boolean }) {
         Pourquoi {c.note} ? <small>palmarès réel</small>
       </p>
       <ul>
-        {c.facts.map((f) => (
-          <li key={f}>{f}</li>
+        {c.facts.map((f, i) => (
+          <li key={`${i}-${f}`}>{f}</li>
         ))}
       </ul>
     </div>

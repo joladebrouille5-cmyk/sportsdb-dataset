@@ -514,6 +514,8 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold); outl
     transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }
 @media (max-width: 359px) { .lane .side { grid-template-columns: minmax(0, 1fr); } }
+.save-warn { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 90; padding: 10px 14px; border-radius: 12px;
+  background: #3d1220; border: 1px solid var(--red); color: #ffd6dc; font-size: .85rem; line-height: 1.4; text-align: center; }
 
 /* match setup & end */
 .duel-setup { display: grid; gap: 12px; max-width: 560px; margin: 0 auto; }

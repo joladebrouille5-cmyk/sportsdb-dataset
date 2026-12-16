@@ -39,6 +39,15 @@ export function countryName(card: Card): string {
   }
 }
 
+const LETTERS: Record<string, string> = { ø: "o", đ: "d", ð: "d", ł: "l", ı: "i", ß: "ss", æ: "ae", œ: "oe" };
+/** Lower case without accents, for searching: "mbappe" finds "Mbappé", "jorgen" finds "Jørgen", "yilmaz" finds "Yılmaz". */
+export const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[øđðłıßæœ]/g, (ch) => LETTERS[ch]);
+
 /** The user asked the system for less motion. */
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 

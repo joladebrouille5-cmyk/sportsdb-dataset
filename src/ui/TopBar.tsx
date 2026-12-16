@@ -1,6 +1,7 @@
 import { useApp } from "./store";
 import { Crest, Icon } from "./icons";
 import { Count } from "./motion";
+import { dismissTop } from "./a11y";
 
 export function TopBar({ title, back = true }: { title?: string; back?: boolean }) {
   const { save, go, cat } = useApp();
@@ -8,7 +9,7 @@ export function TopBar({ title, back = true }: { title?: string; back?: boolean 
   return (
     <header className="topbar-app">
       {back ? (
-        <button className="iconbtn" onClick={() => go("home")} aria-label="Accueil">
+        <button className="iconbtn" onClick={() => dismissTop() || go("home")} aria-label="Accueil">
           <Icon name="back" />
         </button>
       ) : (

@@ -108,7 +108,8 @@ export function opponentDeck(cat: Catalog, round: Round, rng: Rng): number[] {
   const deck = autoDeck(pool, th.curve);
   if (deck.length >= DECK_SIZE) return deck;
   const extra = shuffle(rng, cat.cards.filter((c) => c.rarity <= th.maxRarity && (!th.sport || c.sport === th.sport) && !pool.includes(c)));
-  return completeDeck(deck, extra.slice(0, 24), th.curve);
+  // the cards already chosen are part of the list, so the completion counts them against the cost curve
+  return completeDeck(deck, [...deck.map((id) => cat.byId.get(id)!), ...extra.slice(0, 24)], th.curve);
 }
 
 /** The opponent's star for the career screen: the best note of the theme. */

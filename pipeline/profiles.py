@@ -1,5 +1,5 @@
 """Fetch full football profiles from TheSportsDB v2 (cached, resumable)."""
-import json, os, time, urllib.request
+import json, os, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 API = "https://www.thesportsdb.com/api/v2/json/lookup/player/{}"

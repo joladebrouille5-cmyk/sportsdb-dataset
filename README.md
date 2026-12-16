@@ -69,6 +69,7 @@ La partie est sauvegardée dans le navigateur (par appareil).
 
 ```bash
 npm test                 # tests de la logique de jeu (vitest)
+FUZZ=2500 npx vitest run src/game/fuzz.test.ts   # le moteur sur 2 500 matchs aléatoires (120 par défaut)
 python3 -m pytest pipeline/tests -q
 ```
 
@@ -125,4 +126,6 @@ Les clés de signature ne sont pas dans le dépôt (public) : voir [docs/android
 explique aussi l'installation sur le téléphone et la mise en ligne sur Google Play.
 
 Prérequis : JDK 21 et le SDK Android (plateforme 36, variable `ANDROID_HOME` ou `android/local.properties`).
-Le bouton retour d'Android ramène à l'accueil (et quitte depuis l'accueil). La sauvegarde reste dans l'application.
+Le bouton retour d'Android (comme la touche Échap) ferme d'abord la fiche ouverte ; pendant un match, il demande
+confirmation avant d'abandonner la partie ; sinon il ramène à l'accueil, et il quitte depuis l'accueil.
+La sauvegarde reste dans l'application ; si le téléphone ne peut plus l'écrire (stockage plein), un bandeau le dit.

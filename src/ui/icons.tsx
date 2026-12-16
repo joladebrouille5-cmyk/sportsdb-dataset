@@ -1,4 +1,8 @@
+import { useId } from "react";
 import type { Sport } from "../game/types";
+
+/** An id for the gradients of one SVG: unique per instance, so a hidden copy can never break the others. */
+const useUid = () => useId().replace(/:/g, "");
 
 export function SportIcon({ sport, className }: { sport: Sport; className?: string }) {
   const p = { className, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -36,15 +40,16 @@ export function SportIcon({ sport, className }: { sport: Sport; className?: stri
 }
 
 export function Crest() {
+  const gid = `crestG${useUid()}`;
   return (
     <svg viewBox="0 0 64 72" className="crest">
       <defs>
-        <linearGradient id="crestG" x1="0" x2="0" y1="0" y2="1">
+        <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="#21345e" />
           <stop offset="1" stopColor="#0e1a36" />
         </linearGradient>
       </defs>
-      <path d="M32 2l28 9v22c0 18-12 30-28 37C16 63 4 51 4 33V11z" fill="url(#crestG)" stroke="var(--crest-edge,#c9d2e3)" strokeWidth="3" />
+      <path d="M32 2l28 9v22c0 18-12 30-28 37C16 63 4 51 4 33V11z" fill={`url(#${gid})`} stroke="var(--crest-edge,#c9d2e3)" strokeWidth="3" />
       <path d="M12 46h40l-4 8H16z" fill="#c8102e" />
       <circle cx="32" cy="22" r="9" fill="#fff" />
       <path d="M32 16.5l4 2.9-1.5 4.6h-5l-1.5-4.6z" fill="#0e1a36" />
@@ -56,19 +61,20 @@ export function Crest() {
 
 type IconName = "coin" | "dust" | "pack" | "deck" | "cards" | "play" | "shop" | "back" | "trophy" | "bolt" | "spark" | "lock" | "check" | "target" | "whistle" | "bracket";
 export function Icon({ name, className = "icon" }: { name: IconName; className?: string }) {
+  const gid = `coinG${useUid()}`;
   const p = { className, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (name) {
     case "coin":
       return (
         <svg {...p} viewBox="0 0 24 24">
           <defs>
-            <radialGradient id="coinG" cx="35%" cy="30%" r="75%">
+            <radialGradient id={gid} cx="35%" cy="30%" r="75%">
               <stop offset="0" stopColor="#fff4c2" />
               <stop offset=".5" stopColor="#f1c24a" />
               <stop offset="1" stopColor="#a8740f" />
             </radialGradient>
           </defs>
-          <circle cx="12" cy="12" r="9.5" fill="url(#coinG)" stroke="#7a5208" strokeWidth="1.2" />
+          <circle cx="12" cy="12" r="9.5" fill={`url(#${gid})`} stroke="#7a5208" strokeWidth="1.2" />
           <circle cx="12" cy="12" r="6.5" stroke="#8a5f0c" strokeWidth="1.1" />
           <path d="M12 8.3l1.1 2.3 2.5.3-1.8 1.7.5 2.5L12 13.9l-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#8a5f0c" stroke="none" />
         </svg>

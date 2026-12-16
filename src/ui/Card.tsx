@@ -1,5 +1,6 @@
 import type { Card as CardT, StatKey } from "../game/types";
 import { STAT_NAMES } from "../game/constants";
+import { asButton } from "./a11y";
 import { Crest } from "./icons";
 import { useTilt } from "./tilt";
 import { Sparks } from "./Sparks";
@@ -31,13 +32,19 @@ export interface CardProps {
   className?: string;
 }
 
+/** A tappable card is a button for the keyboard and screen readers too; otherwise it is a labelled picture. */
+function pressable(onClick?: () => void, label?: string) {
+  if (onClick) return asButton(onClick, label);
+  return label ? { role: "img" as const, "aria-label": label } : {};
+}
+
 export function Card({ card, size = "m", compact, faceDown, owned = true, highlightStat, tilt, showcase, onClick, className = "" }: CardProps) {
   const ref = useTilt<HTMLDivElement>({ enabled: !!(tilt || showcase) && !faceDown, gyro: showcase, idle: showcase, max: showcase ? 14 : 18 });
   const r = card.rarity;
 
   if (faceDown)
     return (
-      <div className={`tcg size-${size} facedown ${className}`} onClick={onClick}>
+      <div className={`tcg size-${size} facedown ${className}`} {...pressable(onClick, onClick ? "Carte face cachée" : undefined)}>
         <div className="card3d">
           <div className="back">
             <div className="back-ring" />
@@ -58,8 +65,7 @@ export function Card({ card, size = "m", compact, faceDown, owned = true, highli
     <div
       ref={ref}
       className={`tcg size-${size} r${r} ${compact ? "compact" : ""} ${owned ? "" : "unowned"} ${tilt || showcase ? "live" : ""} ${className}`}
-      onClick={onClick}
-      aria-label={`${card.name}, note ${card.note}, coût ${card.cost}`}
+      {...pressable(onClick, `${card.name}, note ${card.note}, coût ${card.cost}${owned ? "" : ", non possédée"}`)}
     >
       <div className="card3d">
         <div className="frame">

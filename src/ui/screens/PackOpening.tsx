@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
@@ -7,6 +7,7 @@ import { packDesc, plural } from "../labels";
 import { Sparks } from "../Sparks";
 import { PackArt } from "./PackArt";
 import { Walkout } from "./Walkout";
+import { asButton, useDismiss } from "../a11y";
 
 import { openPack } from "../../game/packs";
 import { addCards, type AddResult } from "../../game/economy";
@@ -21,12 +22,16 @@ export function PackOpening() {
   const [walkout, setWalkout] = useState<CardT | null>(null);
   const [zoom, setZoom] = useState<CardT | null>(null);
   const next = save.unopened[0];
+  // leaving during the tear cancels it: the pack stays in the pile instead of opening behind the player's back
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useDismiss(zoom ? () => setZoom(null) : null);
 
   const tear = () => {
     if (!next || tearing) return;
     setTearing(true);
     navigator.vibrate?.(30);
-    setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       const r = openPack(next.kind, save, cat, rng, next.sport);
       const a = addCards({ ...r.save, unopened: save.unopened.slice(1) }, r.cards.map((c) => c.id), cat);
       setSave(a.save); // persisted immediately: reloading cannot re-roll a pack
@@ -82,7 +87,7 @@ export function PackOpening() {
             <div
               key={i}
               className={`flip ${flipped[i] ? "flipped" : ""} glow-r${c.rarity}`}
-              onClick={() => (flipped[i] ? setZoom(c) : flip(i))}
+              {...asButton(() => (flipped[i] ? setZoom(c) : flip(i)), flipped[i] ? `${c.name}, voir en grand` : `Retourner la carte ${i + 1} sur ${opened.cards.length}`)}
               style={{ animationDelay: `${i * 0.12}s` }}
             >
               <div className="inner">
@@ -140,7 +145,7 @@ export function PackOpening() {
           </div>
         )}
         {zoom && (
-          <div className="modal" onClick={() => setZoom(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`${zoom.name}, en grand`} onClick={() => setZoom(null)}>
             <Card card={zoom} size="l" tilt showcase />
           </div>
         )}

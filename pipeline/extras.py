@@ -66,7 +66,8 @@ def augment(cards, data_dir):
                     team_of.setdefault(p["idPlayer"], p.get("idTeam"))
     league_badge = {}
     for key, d in LEAGUE_DIR.items():
-        lg = json.load(open(os.path.join(data_dir, d, "league.json")))["league"]
+        with open(os.path.join(data_dir, d, "league.json"), encoding="utf-8") as f:
+            lg = json.load(f)["league"]
         if lg.get("strBadge"):
             league_badge[key] = lg["strBadge"]
         for p in _load(os.path.join(data_dir, d, "athletes.json")):
@@ -109,6 +110,7 @@ if __name__ == "__main__":
     ap.add_argument("--data", required=True)
     a = ap.parse_args()
     path = os.path.join(PUBLIC, "data", "cards.json")
-    cards = augment(json.load(open(path)), a.data)
-    with open(path, "w") as f:
+    with open(path, encoding="utf-8") as f:
+        cards = augment(json.load(f), a.data)
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(cards, f, ensure_ascii=False, separators=(",", ":"))

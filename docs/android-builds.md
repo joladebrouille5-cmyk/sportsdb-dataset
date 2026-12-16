@@ -11,6 +11,10 @@ npm run android      # GRADLE=/chemin/vers/gradle npm run android pour un autre 
 | `MultiSportTCG-perso-<version>.apk` | à installer directement sur ton téléphone | « Multi-Sport perso » (`com.multisport.tcg.perso`) |
 | `MultiSportTCG-playstore-<version>.aab` | à envoyer dans la Google Play Console | « Multi-Sport TCG » (`com.multisport.tcg`) |
 
+Outils : Node 22 ou plus, JDK 21, SDK Android 36. La CLI Capacitor reste en 8.x : la 9.x exige Node 24 et refuse
+de démarrer sur Node 22 (`The Capacitor CLI requires NodeJS >=24.0.0`) ; on la passera en 9.x quand les machines de
+build auront Node 24 (le projet utilise déjà `@capacitor/core` et `@capacitor/android` en 9.2).
+
 La version est la date et l'heure du build en UTC (par exemple 2026.12.16.1544). Le numéro interne (versionCode)
 avance d'une unité par minute : chaque build est plus récent que le précédent, quelle que soit la machine qui le fait.
 Google Play refuse un numéro qu'il a déjà reçu.

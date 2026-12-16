@@ -27,6 +27,22 @@ describe("highlights", () => {
     expect(shortName("Rodri")).toBe("Rodri");
   });
 
+  it("short names keep the particles of the surname, and the given name is never taken for one", () => {
+    expect(shortName("Kevin De Bruyne")).toBe("De Bruyne");
+    expect(shortName("Virgil van Dijk")).toBe("van Dijk");
+    expect(shortName("Micky van de Ven")).toBe("van de Ven");
+    expect(shortName("Montana De La Rosa")).toBe("De La Rosa");
+    expect(shortName("Elizeu Zaleski dos Santos")).toBe("dos Santos");
+    expect(shortName("Alexis Mac Allister")).toBe("Mac Allister");
+    expect(shortName("Al Horford")).toBe("Horford");
+    expect(shortName("El Chadaille Bitshiabu")).toBe("Bitshiabu");
+    expect(shortName("Randal Kolo Muani")).toBe("Kolo Muani");
+    expect(shortName("Jaren Jackson Jr.")).toBe("Jackson");
+    expect(shortName("Lonnie Walker IV")).toBe("Walker");
+    expect(shortName("Triple H")).toBe("Triple H");
+    expect(shortName("  Kylian   Mbappé ")).toBe("Mbappé");
+  });
+
   it("one play per terrain with new cards: the strongest new card, in the venue's sport and its best stat", () => {
     const striker = mk({ name: "Erling Haaland", note: 90, stats: { VIT: 80, TEC: 75, PUI: 95 } });
     const defender = mk({ note: 60 });

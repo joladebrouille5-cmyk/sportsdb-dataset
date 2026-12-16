@@ -39,18 +39,31 @@ export const POWER_GOAL = 220;
 /** "2026-12-16" → a seed, so a day always gives the same missions. */
 const daySeed = (day: string) => [...day].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
+const SPORT_IDS: Sport[] = ["foot", "basket", "mma", "catch"];
+
 export function missionsFor(day: string): Missions {
   const rng = makeRng(daySeed(day));
-  const sports: Sport[] = ["foot", "basket", "mma", "catch"];
   // at most one "win" mission a day
   const pool = shuffle(rng, MISSIONS).filter((m, i, all) => !(m.id === "win2" && all.slice(0, i).some((x) => x.id === "win")) && !(m.id === "win" && all.slice(0, i).some((x) => x.id === "win2")));
-  const list: MissionState[] = pool.slice(0, MISSIONS_PER_DAY).map((m) => ({ id: m.id, sport: m.sport ? sports[Math.floor(rng() * 4)] : undefined, prog: 0, done: false }));
+  const list: MissionState[] = pool.slice(0, MISSIONS_PER_DAY).map((m) => ({ id: m.id, sport: m.sport ? SPORT_IDS[Math.floor(rng() * SPORT_IDS.length)] : undefined, prog: 0, done: false }));
   return { day, list, bonus: false };
 }
 
-/** Today's missions, starting fresh on a new day. */
+/** Whether a stored `missions` has the right shape and only missions the game knows (an older or edited save may not). */
+export function validMissions(m: unknown): m is Missions {
+  const x = m as Missions | null | undefined;
+  return (
+    !!x && typeof x.day === "string" && typeof x.bonus === "boolean" && Array.isArray(x.list) && x.list.length > 0 &&
+    x.list.every((s) => {
+      const def = s && MISSION_BY_ID.get(s.id as MissionId);
+      return !!def && Number.isFinite(s.prog) && typeof s.done === "boolean" && (!def.sport || SPORT_IDS.includes(s.sport as Sport));
+    })
+  );
+}
+
+/** Today's missions, starting fresh on a new day (or when the stored ones can't be read). */
 export function ensureMissions(save: Save, today: string): Save {
-  return save.missions?.day === today ? save : { ...save, missions: missionsFor(today) };
+  return validMissions(save.missions) && save.missions.day === today ? save : { ...save, missions: missionsFor(today) };
 }
 
 export const missionText = (m: MissionState) => MISSION_BY_ID.get(m.id as MissionId)!.text(m.sport);

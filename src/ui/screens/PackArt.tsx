@@ -1,11 +1,12 @@
 import type { PackKind, Sport } from "../../game/types";
 import { PACK_NAMES, SPORT_NAMES } from "../../game/constants";
 import { Crest, SportIcon } from "../icons";
+import { asButton } from "../a11y";
 
 /** A 3D CSS booster pack: front, back, two sides, crimped edges, holo sweep. */
 export function PackArt({ kind, sport, torn, still, onClick }: { kind: PackKind; sport?: Sport; torn?: boolean; still?: boolean; onClick?: () => void }) {
   return (
-    <div className={`pack3d k-${kind} ${torn ? "torn" : ""} ${still ? "static" : ""}`} onClick={onClick}>
+    <div className={`pack3d k-${kind} ${torn ? "torn" : ""} ${still ? "static" : ""}`} {...(onClick ? asButton(onClick, `Déchirer le ${PACK_NAMES[kind]}`) : {})}>
       <div className="box">
         <div className="face backf" />
         <div className="face side l" />

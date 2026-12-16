@@ -89,7 +89,7 @@ export function Ticker({ items }: { items: string[] }) {
     </span>
   ));
   return (
-    <div className="ticker" aria-label={items.join(". ")}>
+    <div className="ticker" role="group" aria-label={items.join(". ")}>
       <b className="ticker-tag">
         <i className="live-dot" />
         Direct

@@ -5,6 +5,8 @@ import { useApp } from "../store";
 import { Icon } from "../icons";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
+import { useDismiss } from "../a11y";
+import { countryName, fold } from "../labels";
 import { craft } from "../../game/economy";
 import { CRAFT_COST, RARITY_NAMES, SPORT_NAMES } from "../../game/constants";
 import type { Card as CardT, Sport } from "../../game/types";
@@ -20,19 +22,21 @@ export function Collection() {
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [sel, setSel] = useState<CardT | null>(null);
+  useDismiss(sel ? () => setSel(null) : null);
 
-  const list = useMemo(
-    () =>
-      cat.cards.filter(
-        (c) =>
-          (sport === "all" || c.sport === sport) &&
-          (rarity < 0 || c.rarity === rarity) &&
-          (cost < 0 || c.cost === cost) &&
-          (!ownedOnly || save.owned[c.id]) &&
-          (!q || c.name.toLowerCase().includes(q.toLowerCase()) || c.team.toLowerCase().includes(q.toLowerCase())),
-      ),
-    [cat, sport, rarity, cost, ownedOnly, q, save.owned],
-  );
+  // names and clubs without accents, so "mbappe" finds "Mbappé" and "koln" finds "FC Köln"
+  const haystack = useMemo(() => new Map(cat.cards.map((c) => [c.id, fold(`${c.name} ${c.team}`)])), [cat]);
+  const list = useMemo(() => {
+    const needle = fold(q.trim());
+    return cat.cards.filter(
+      (c) =>
+        (sport === "all" || c.sport === sport) &&
+        (rarity < 0 || c.rarity === rarity) &&
+        (cost < 0 || c.cost === cost) &&
+        (!ownedOnly || save.owned[c.id]) &&
+        (!needle || haystack.get(c.id)!.includes(needle)),
+    );
+  }, [cat, haystack, sport, rarity, cost, ownedOnly, q, save.owned]);
   const owned = list.filter((c) => save.owned[c.id]).length;
 
   return (
@@ -40,35 +44,35 @@ export function Collection() {
       <TopBar title="Collection" />
       <main className="collection">
         <div className="filters">
-          <input placeholder="Rechercher un nom, un club…" value={q} onChange={(e) => (setQ(e.target.value), setLimit(PAGE))} />
+          <input type="search" aria-label="Rechercher une carte" placeholder="Rechercher un nom, un club…" value={q} onChange={(e) => (setQ(e.target.value), setLimit(PAGE))} />
           <div className="chips">
             {(["all", "foot", "basket", "mma", "catch"] as const).map((s) => (
-              <button key={s} className={`chip ${s === "all" ? "" : `sc-${s}`} ${sport === s ? "on" : ""}`} onClick={() => (setSport(s), setLimit(PAGE))}>
+              <button key={s} className={`chip ${s === "all" ? "" : `sc-${s}`} ${sport === s ? "on" : ""}`} aria-pressed={sport === s} onClick={() => (setSport(s), setLimit(PAGE))}>
                 {s === "all" ? "Tous" : SPORT_NAMES[s]}
               </button>
             ))}
           </div>
           <div className="chips">
-            <button className={`chip ${rarity < 0 ? "on" : ""}`} onClick={() => setRarity(-1)}>
+            <button className={`chip ${rarity < 0 ? "on" : ""}`} aria-pressed={rarity < 0} onClick={() => (setRarity(-1), setLimit(PAGE))}>
               Toutes raretés
             </button>
             {RARITY_NAMES.map((n, r) => (
-              <button key={n} className={`chip rc${r} ${rarity === r ? "on" : ""}`} onClick={() => (setRarity(r), setLimit(PAGE))}>
+              <button key={n} className={`chip rc${r} ${rarity === r ? "on" : ""}`} aria-pressed={rarity === r} onClick={() => (setRarity(r), setLimit(PAGE))}>
                 {n}
               </button>
             ))}
           </div>
           <div className="chips">
-            <button className={`chip ${cost < 0 ? "on" : ""}`} onClick={() => setCost(-1)}>
+            <button className={`chip ${cost < 0 ? "on" : ""}`} aria-pressed={cost < 0} onClick={() => (setCost(-1), setLimit(PAGE))}>
               Tout coût
             </button>
             {[1, 2, 3, 4, 5, 6].map((k) => (
-              <button key={k} className={`chip ${cost === k ? "on" : ""}`} onClick={() => (setCost(k), setLimit(PAGE))}>
+              <button key={k} className={`chip ${cost === k ? "on" : ""}`} aria-pressed={cost === k} onClick={() => (setCost(k), setLimit(PAGE))}>
                 <Icon name="bolt" className="icon" />{k}
               </button>
             ))}
             <label className="chip">
-              <input type="checkbox" checked={ownedOnly} onChange={(e) => setOwnedOnly(e.target.checked)} /> Possédées
+              <input type="checkbox" checked={ownedOnly} onChange={(e) => (setOwnedOnly(e.target.checked), setLimit(PAGE))} /> Possédées
             </label>
           </div>
           <p className="progress">
@@ -89,7 +93,7 @@ export function Collection() {
           </button>
         )}
         {sel && (
-          <div className="modal" onClick={() => setSel(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`${sel.name}, détail`} onClick={() => setSel(null)}>
             <div className="detail" onClick={(e) => e.stopPropagation()}>
               <Card card={sel} size="l" tilt showcase={!!save.owned[sel.id]} owned={!!save.owned[sel.id]} />
               <div className="detail-info">
@@ -98,7 +102,7 @@ export function Collection() {
                   <span className={`sport-tag s-${sel.sport}`}>{SPORT_NAMES[sel.sport]}</span>
                   <span>
                     {sel.team}
-                    {sel.nat && <>, {sel.nat}</>}
+                    {countryName(sel) && <>, {countryName(sel)}</>}
                   </span>
                 </p>
                 <Links c={sel} />

@@ -18,6 +18,7 @@ import { Preview } from "./screens/Preview";
 import { Stadium } from "./Stadium";
 import { Stinger, STINGER_COVER_MS } from "./motion";
 import { reducedMotion } from "./labels";
+import { dismissTop } from "./a11y";
 
 const SCREEN_LABEL: Record<Screen, string> = { home: "Accueil", shop: "Boutique", open: "Packs", collection: "Collection", deck: "Mon deck", duel: "Match", career: "Carrière" };
 
@@ -30,6 +31,8 @@ export function App() {
   const [save, setSaveState] = useState<Save | null>(null);
   const [screen, setScreen] = useState<Screen>("home");
   const [error, setError] = useState("");
+  /** The save could not be written (storage full or blocked): the game goes on, the player is told. */
+  const [saveFailed, setSaveFailed] = useState(false);
   const [round, setRound] = useState<string | null>(null);
   const [wipe, setWipe] = useState<{ run: number; to: Screen }>({ run: 0, to: "home" });
   const pending = useRef<number | undefined>(undefined);
@@ -56,13 +59,32 @@ export function App() {
       .then((cards: CardT[]) => {
         const c = makeCatalog(cards);
         setCat(c);
-        let s = loadSave(localStorage.getItem(SAVE_KEY), c, rng);
-        s = daily(s);
-        localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+        let stored: string | null = null;
+        try {
+          stored = localStorage.getItem(SAVE_KEY);
+        } catch {
+          /* storage blocked: start from a fresh save */
+        }
+        const s = daily(loadSave(stored, c, rng));
+        persist(s);
         setSaveState(s);
       })
       .catch((e) => setError(String(e)));
   }, [rng]);
+
+  /** Writes the save; a full or blocked storage must not break the game. */
+  const persist = (s: Save) => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
+  };
+  const setSave = (s: Save) => {
+    persist(s);
+    setSaveState(s);
+  };
 
   // A new day while the app stays open: give the daily pack on the next interaction.
   useEffect(() => {
@@ -72,29 +94,31 @@ export function App() {
       if (d !== save) setSave(d);
     }, 60_000);
     return () => clearInterval(t);
-  });
+  }, [save]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Android back button: return to the home screen, exit only from home.
+  // Android back button and Escape: close what is open first (sheet, zoom, "leave the match?"), then return to the
+  // home screen; exit only from home.
   const screenRef = useRef(screen);
   screenRef.current = screen;
   useEffect(() => {
     const h = CapApp.addListener("backButton", () => {
+      if (dismissTop()) return;
       if (screenRef.current === "home") CapApp.exitApp();
       else goRef.current("home");
     });
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && dismissTop()) e.preventDefault();
+    };
+    window.addEventListener("keydown", esc);
     return () => {
       h.then((x) => x.remove());
+      window.removeEventListener("keydown", esc);
     };
   }, []);
 
-  const setSave = (s: Save) => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-    setSaveState(s);
-  };
-
   if (error) return <div className="loading">Impossible de charger les cartes : {error}</div>;
   if (!cat || !save) return <div className="loading">Chargement des cartes…</div>;
-  if (location.search.includes("preview")) return <Preview cat={cat} />;
+  if (import.meta.env.DEV && location.search.includes("preview")) return <Preview cat={cat} />; // design sheet, dev only
 
   const go = (s: Screen) => goRef.current(s);
   const playRound = (id: string | null) => {
@@ -105,6 +129,11 @@ export function App() {
     <AppCtx.Provider value={{ cat, save, setSave, rng, go, round, playRound }}>
       <Stadium />
       <Stinger run={wipe.run} label={SCREEN_LABEL[wipe.to]} />
+      {saveFailed && (
+        <div className="save-warn" role="alert">
+          Sauvegarde impossible : l'espace de stockage est plein ou bloqué. Ta progression risque d'être perdue.
+        </div>
+      )}
       <div className={`app screen-${screen}`}>
         <div className="screen" key={screen}>
         {screen === "home" && <Home />}

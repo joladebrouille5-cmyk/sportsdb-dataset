@@ -39,7 +39,8 @@ export function useTilt<T extends HTMLElement>(opts: TiltOpts) {
     if (opts2.gyro) listenGyro();
     const max = opts.max ?? 16;
     let cur: Vec = { x: 0, y: 0 }, vel: Vec = { x: 0, y: 0 }, raf = 0, t0 = performance.now(), visible = true;
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    // a batch can hold several entries: the last one is the current state
+    const io = new IntersectionObserver((entries) => (visible = entries[entries.length - 1].isIntersecting));
     io.observe(el);
     const move = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
