@@ -26,7 +26,7 @@ duel. Celui qui possède les plus grosses cartes ne doit pas gagner à coup sûr
 - Jouable sur téléphone (mise en page mobile d'abord) comme sur ordinateur.
 
 **Non-objectifs (v1)**
-- Multijoueur en ligne, échanges entre joueurs, classement.
+- Multijoueur en ligne, échanges entre joueurs, classement. Mise en ligne publique.
 - Comptes, serveur, synchronisation entre appareils.
 - Export ou impression des cartes en PNG (possible plus tard).
 
@@ -42,8 +42,11 @@ duel. Celui qui possède les plus grosses cartes ne doit pas gagner à coup sûr
   branche `assets`, soit **~20 Go** au total. Il ne faut donc **jamais** tout cloner : on n'extrait que les images
   des cartes retenues.
 - **Aucune note de jeu dans les données**. Les stats sont **calculées** à partir de ce qui existe (section 4.3).
-- Le jeu vit dans le dépôt `joladebrouille5-cmyk/sportsdb-dataset`, aujourd'hui vide. Il est hébergeable en site
-  statique (GitHub Pages).
+- Le jeu vit dans le dépôt `joladebrouille5-cmyk/sportsdb-dataset`, aujourd'hui vide. C'est un site statique sans
+  serveur.
+- **Pas de mise en ligne publique pour l'instant** (décision de l'utilisateur, à cause des droits à l'image) : le jeu
+  se lance en local (`npm run dev`, ou `npm run build` puis `npm run preview -- --host` pour y jouer depuis un
+  téléphone sur le même Wi-Fi). Le dossier `dist/` reste publiable plus tard sans modification.
 - La sauvegarde est locale (`localStorage`). La triche est possible en modifiant le stockage, ce qui est acceptable
   pour un jeu solo.
 - Les photos d'athlètes réels conviennent à un usage perso. Une publication commerciale poserait une question de
@@ -240,7 +243,8 @@ cadre).
 - **Les tests** : les tirages de packs (taux sur de nombreuses simulations, garanties, pitié), la validation
   d'équipe (budget), la résolution des manches (bonus, Relance, Joker, égalités) et l'économie (poussière,
   fabrication, pack quotidien).
-- **Le déploiement** : un workflow GitHub Pages.
+- **Le déploiement** : aucun pour l'instant, le jeu tourne en local (voir 3). Un `README` explique comment le
+  lancer sur ordinateur et y accéder depuis un téléphone.
 
 **Laissé au constructeur**
 - Les pondérations exactes des formules de stats et de notoriété, à condition de respecter : la normalisation par
