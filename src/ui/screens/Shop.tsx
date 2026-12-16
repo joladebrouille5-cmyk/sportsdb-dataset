@@ -6,13 +6,7 @@ import { PACK_NAMES, PACK_PRICE, SPORT_NAMES } from "../../game/constants";
 import type { PackKind, Sport } from "../../game/types";
 import { PackArt } from "./PackArt";
 import { Icon } from "../icons";
-import { plural } from "../labels";
-
-const DESC: Record<PackKind, string> = {
-  standard: "5 cartes, dont au moins 1 Peu commun.",
-  sport: "5 cartes du sport choisi, dont au moins 1 Peu commun.",
-  elite: "5 cartes, dont au moins 1 Rare. Épiques et Mythiques 3 fois plus fréquentes.",
-};
+import { openPacksLabel, packDesc, plural } from "../labels";
 
 export function Shop() {
   const { save, setSave, go } = useApp();
@@ -33,7 +27,7 @@ export function Shop() {
             <PackArt kind={k} sport={k === "sport" ? sport : undefined} />
             <div className="shop-info">
               <h2>{PACK_NAMES[k]}</h2>
-              <p>{DESC[k]}</p>
+              <p>{packDesc(k)}</p>
               {k === "sport" && (
                 <div className="chips">
                   {(Object.keys(SPORT_NAMES) as Sport[]).map((s) => (
@@ -58,7 +52,7 @@ export function Shop() {
         {msg && <p className="toast">{msg}</p>}
         {save.unopened.length > 0 && (
           <button className="big glow" onClick={() => go("open")}>
-            <Icon name="pack" /> Ouvrir mes packs ({plural(save.unopened.length, "pack", "packs")})
+            <Icon name="pack" /> {openPacksLabel(save.unopened.length)}
           </button>
         )}
         <p className="hint">Taux par carte : Commun 70 %, Peu commun 20 %, Rare 7,5 %, Épique 2 %, Mythique 0,5 %. Une Épique est garantie au 20ᵉ pack sans, une Mythique au 100ᵉ.</p>

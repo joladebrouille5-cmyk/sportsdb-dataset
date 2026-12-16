@@ -24,6 +24,7 @@ export function Walkout({ card, onDone }: { card: CardT; onDone: () => void }) {
     <div className={`walkout s${step} ${step === 4 ? "shake" : ""}`} style={{ ["--wc" as string]: COLOR[card.rarity] }} onClick={tap}>
       <div className="rays" />
       <div className="floor" />
+      <div className="beam" />
       {step === 1 && (
         <div className="clue" key="nat">
           {card.iso ? <img className="flagbig" src={`img/f/${card.iso}.svg`} alt="" /> : null}
@@ -55,6 +56,13 @@ export function Walkout({ card, onDone }: { card: CardT; onDone: () => void }) {
             Continuer
           </button>
         </>
+      )}
+      {step < 4 && (
+        <div className="wo-steps" aria-hidden="true">
+          {[1, 2, 3].map((i) => (
+            <i key={i} className={step >= i ? "on" : ""} />
+          ))}
+        </div>
       )}
       {step < 4 && <div className="skip">Touche pour passer</div>}
     </div>

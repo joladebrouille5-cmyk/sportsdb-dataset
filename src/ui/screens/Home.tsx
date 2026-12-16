@@ -10,6 +10,7 @@ import { LEVEL_NAMES, SPORT_NAMES } from "../../game/constants";
 import { CAREER, nextRound, ROUND_BY_ID, ROUND_NAMES, themeStar } from "../../game/career";
 import { missionDef, missionText } from "../../game/missions";
 import { Ticker } from "../motion";
+import { openPacksLabel } from "../labels";
 
 function untilMidnight() {
   const n = new Date();
@@ -128,7 +129,7 @@ export function Home() {
           <button className={`big quick-packs ${n ? "glow" : ""}`} disabled={!n} onClick={() => go("open")}>
             <Icon name="pack" />
             <span>
-              {n ? `Ouvrir ${n > 1 ? `mes ${n} packs` : "mon pack"}` : "Aucun pack"}
+              {openPacksLabel(n)}
               <small>{n ? "5 cartes par pack" : `Prochain dans ${untilMidnight()}`}</small>
             </span>
           </button>

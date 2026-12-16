@@ -32,8 +32,12 @@
 - Typo : Big Shoulders Display (titres, chiffres, en casse de phrase), Archivo (texte).
 - Grammaire télé : bandeaux « lower third » à bord biseauté (titres de section, annonces de tour), bouton principal en
   « slash » or incliné, liseré des 4 chaînes sous la barre du haut, score en « bug » télé, ticker « Direct ».
+- Majuscules : seulement pour ce qui est imprimé ou « à l'antenne » (nom de maillot, nom sur la carte, pack, affiche
+  « Toi vs … », numéro du tour, tampons Gagné / Perdu, ticker Direct). Tout le reste de l'interface en casse de phrase.
 - Un élément fort par écran : le nom de ta star en géant derrière sa carte (accueil), le tableau de chaque tournoi
-  (Carrière), la courbe d'énergie case par case (deck), l'annonce de l'arbitre rayée noir et blanc (événements en match).
+  (Carrière), la courbe d'énergie case par case (deck), l'annonce de l'arbitre rayée noir et blanc (événements en match),
+  la présentation du joueur comme à la télé (walkout : faisceau de lumière, indices en grand, barres d'indices).
+- Boutique : chaque pack posé sur une bande inclinée de sa couleur ; le pack Élite a un liseré or.
 - Plancher qualité : jusqu'à 340 px de large, focus visible, animations coupées en « réduire les animations ».
 
 ## Nouveau modèle (cards-v2.json, 1 800 cartes, ids inchangés)

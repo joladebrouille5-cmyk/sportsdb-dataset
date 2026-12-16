@@ -3,7 +3,7 @@ import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon } from "../icons";
-import { plural } from "../labels";
+import { packDesc, plural } from "../labels";
 import { Sparks } from "../Sparks";
 import { PackArt } from "./PackArt";
 import { Walkout } from "./Walkout";
@@ -56,6 +56,7 @@ export function PackOpening() {
             <>
               <PackArt kind={next.kind} sport={next.sport} torn={tearing} onClick={tear} />
               {!tearing && <div className="tap">Touche pour déchirer</div>}
+              <p className="pack-plate">{packDesc(next.kind, next.sport)}</p>
               <p className="hint">{plural(save.unopened.length, "pack en attente", "packs en attente")}</p>
             </>
           ) : (
@@ -93,7 +94,7 @@ export function PackOpening() {
                   {flipped[i] && (
                     <span className={`tag ${opened.results[i].isNew ? "new" : "dup"}`}>
                       {opened.results[i].isNew ? (
-                        "NOUVEAU"
+                        "Nouvelle"
                       ) : (
                         <>
                           +{opened.results[i].dust} <Icon name="dust" />
@@ -127,7 +128,7 @@ export function PackOpening() {
                 <dd className={`rc${opened.cards[opened.cards.length - 1].rarity}`}>{RARITY_NAMES[opened.cards[opened.cards.length - 1].rarity]}</dd>
               </div>
             </dl>
-            <div className="row">
+            <div className="sum-actions">
               {save.unopened.length > 0 && (
                 <button className="primary glow" onClick={() => setOpened(null)}>
                   Pack suivant ({save.unopened.length})

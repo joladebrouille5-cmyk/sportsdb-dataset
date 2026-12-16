@@ -1,4 +1,5 @@
-import type { Card } from "../game/types";
+import type { Card, PackKind, Sport } from "../game/types";
+import { SPORT_NAMES } from "../game/constants";
 
 /** Short position labels shown on the card (top-left, under the note). */
 const POS: Record<Card["sport"], Record<string, string>> = {
@@ -42,3 +43,13 @@ export function countryName(card: Card): string {
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const plural = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;
+
+/** What a pack holds, in one sentence (shop and opening screen). */
+export function packDesc(kind: PackKind, sport?: Sport): string {
+  if (kind === "elite") return "5 cartes, dont au moins 1 Rare. Épiques et Mythiques 3 fois plus fréquentes.";
+  if (kind === "sport") return `5 cartes ${sport ? `de ${SPORT_NAMES[sport]}` : "du sport choisi"}, dont au moins 1 Peu commun.`;
+  return "5 cartes, dont au moins 1 Peu commun.";
+}
+
+/** Label of the button that opens the waiting packs. */
+export const openPacksLabel = (n: number) => (n ? `Ouvrir ${n > 1 ? `mes ${n}\u00a0packs` : "mon pack"}` : "Aucun pack");
