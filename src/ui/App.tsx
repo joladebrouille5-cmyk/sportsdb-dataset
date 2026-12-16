@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { App as CapApp } from "@capacitor/app";
 import { makeCatalog } from "../game/cards";
 import { claimDaily, loadSave, todayLocal } from "../game/economy";
 import { makeRng } from "../game/rng";
@@ -45,6 +46,19 @@ export function App() {
     }, 60_000);
     return () => clearInterval(t);
   });
+
+  // Android back button: return to the home screen, exit only from home.
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  useEffect(() => {
+    const h = CapApp.addListener("backButton", () => {
+      if (screenRef.current === "home") CapApp.exitApp();
+      else setScreen("home");
+    });
+    return () => {
+      h.then((x) => x.remove());
+    };
+  }, []);
 
   const setSave = (s: Save) => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));

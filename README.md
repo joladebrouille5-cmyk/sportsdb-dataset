@@ -58,3 +58,17 @@ Le script récupère le profil complet des ~4 300 footballeurs candidats via l'A
 réponses mises en cache dans `pipeline/.cache/`), calcule les stats (notoriété, salaire, palmarès MMA, physique, poste),
 les raretés par sport et le coût en énergie, puis télécharge uniquement les ~1 800 photos utiles en WebP.
 Quotas : foot 900, NBA 400, MMA 380, catch 120 (`QUOTA` dans `pipeline/build.py`).
+
+## Application Android (APK)
+
+Le jeu est empaqueté avec [Capacitor](https://capacitorjs.com) (dossier `android/`). Pour reconstruire l'APK :
+
+```bash
+npm install
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug     # → android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Prérequis : JDK 21 et le SDK Android (plateforme 36, variable `ANDROID_HOME` ou `android/local.properties`).
+Le bouton retour d'Android ramène à l'accueil (et quitte depuis l'accueil). La sauvegarde reste dans l'application.

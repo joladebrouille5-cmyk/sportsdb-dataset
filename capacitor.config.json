@@ -1,0 +1,6 @@
+{
+  "appId": "com.multisport.tcg",
+  "appName": "Multi-Sport TCG",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0b1222" }
+}
