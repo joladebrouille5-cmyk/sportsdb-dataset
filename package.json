@@ -10,7 +10,8 @@
     "test": "vitest run",
     "simulate": "vite build --ssr scripts/simulate.ts --outDir .sim --emptyOutDir --logLevel warn && node .sim/simulate.js",
     "progression": "vite build --ssr scripts/progression.ts --outDir .sim-prog --emptyOutDir --logLevel warn && node .sim-prog/progression.js",
-    "android": "bash scripts/android-builds.sh"
+    "android": "bash scripts/android-builds.sh",
+    "android:keys": "bash scripts/android-keys.sh restore"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

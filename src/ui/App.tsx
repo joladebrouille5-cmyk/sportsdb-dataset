@@ -175,6 +175,21 @@ export function App() {
           </div>
         </div>
       )}
+      {save.rebalV2 && save.rebalV3 && save.newsV4 && !save.newsV5 && (
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="news5-title">
+          <div className="bubble panel news">
+            <h2 id="news5-title">Les 3 stats comptent</h2>
+            <ul className="news-list">
+              <li className="n-stats"><b>Chaque terrain se joue sur une stat</b> Sur un terrain VIT, une carte joue avec sa Vitesse au lieu de sa note ; sur TEC, sa Technique ; sur PUI, sa Puissance. Les terrains « note », et ceux encore cachés, gardent la note.</li>
+              <li className="n-board"><b>Visibles sur le plateau</b> Chaque carte posée et chaque carte en main affichent leurs 3 stats ; celle qui compte est en jaune.</li>
+              <li className="n-place"><b>Place bien tes cartes</b> Un sprinteur brille sur un terrain VIT, un cogneur sur un terrain PUI. Touche une carte de ta main : sa puissance sur chaque terrain est calculée.</li>
+            </ul>
+            <button className="primary" onClick={() => setSave({ ...save, newsV5: true })}>
+              Compris
+            </button>
+          </div>
+        </div>
+      )}
     </AppCtx.Provider>
   );
 }

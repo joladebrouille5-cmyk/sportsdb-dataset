@@ -9,9 +9,12 @@ import { useDismiss } from "../a11y";
 import { countryName, fold } from "../labels";
 import { craft } from "../../game/economy";
 import { CRAFT_COST, RARITY_NAMES, SPORT_NAMES } from "../../game/constants";
-import type { Card as CardT, Sport } from "../../game/types";
+import type { Card as CardT, Sport, StatKey } from "../../game/types";
 
 const PAGE = 60;
+/** Collection order (default: catalogue number), or best first on the note or a stat (to find the specialists of a terrain). */
+type SortKey = "id" | "note" | StatKey;
+const SORTS: [SortKey, string][] = [["id", "Numéro"], ["note", "Note"], ["VIT", "VIT"], ["TEC", "TEC"], ["PUI", "PUI"]];
 
 export function Collection() {
   const { save, setSave, cat } = useApp();
@@ -20,6 +23,7 @@ export function Collection() {
   const [cost, setCost] = useState<number | -1>(-1);
   const [ownedOnly, setOwnedOnly] = useState(false);
   const [q, setQ] = useState("");
+  const [sort, setSort] = useState<SortKey>("id");
   const [limit, setLimit] = useState(PAGE);
   const [sel, setSel] = useState<CardT | null>(null);
   useDismiss(sel ? () => setSel(null) : null);
@@ -28,7 +32,7 @@ export function Collection() {
   const haystack = useMemo(() => new Map(cat.cards.map((c) => [c.id, fold(`${c.name} ${c.team}`)])), [cat]);
   const list = useMemo(() => {
     const needle = fold(q.trim());
-    return cat.cards.filter(
+    const found = cat.cards.filter(
       (c) =>
         (sport === "all" || c.sport === sport) &&
         (rarity < 0 || c.rarity === rarity) &&
@@ -36,7 +40,10 @@ export function Collection() {
         (!ownedOnly || save.owned[c.id]) &&
         (!needle || haystack.get(c.id)!.includes(needle)),
     );
-  }, [cat, haystack, sport, rarity, cost, ownedOnly, q, save.owned]);
+    if (sort === "id") return found;
+    const val = (c: CardT) => (sort === "note" ? c.note : c.stats[sort]);
+    return [...found].sort((a, b) => val(b) - val(a) || a.id - b.id);
+  }, [cat, haystack, sport, rarity, cost, ownedOnly, q, save.owned, sort]);
   const owned = list.filter((c) => save.owned[c.id]).length;
 
   return (
@@ -75,6 +82,14 @@ export function Collection() {
               <input type="checkbox" checked={ownedOnly} onChange={(e) => (setOwnedOnly(e.target.checked), setLimit(PAGE))} /> Possédées
             </label>
           </div>
+          <div className="chips" role="group" aria-label="Trier">
+            <span className="chips-label">Trier</span>
+            {SORTS.map(([k, label]) => (
+              <button key={k} className={`chip ${sort === k ? "on" : ""}`} aria-pressed={sort === k} onClick={() => (setSort(k), setLimit(PAGE))}>
+                {label}
+              </button>
+            ))}
+          </div>
           <p className="progress">
             {owned} / {list.length} possédées
             <span className="bar">
@@ -84,7 +99,7 @@ export function Collection() {
         </div>
         <div className="grid">
           {list.slice(0, limit).map((c) => (
-            <Card key={c.id} card={c} size="s" owned={!!save.owned[c.id]} onClick={() => setSel(c)} />
+            <Card key={c.id} card={c} size="s" owned={!!save.owned[c.id]} highlightStat={sort === "id" || sort === "note" ? undefined : sort} onClick={() => setSel(c)} />
           ))}
         </div>
         {limit < list.length && (

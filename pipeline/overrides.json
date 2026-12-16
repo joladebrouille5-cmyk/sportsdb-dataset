@@ -1,5 +1,5 @@
 {
-  "_doc": "Corrections à la main quand TheSportsDB est incomplet. Clé = id de carte. 'honours' s'ajoutent au palmarès, 'record' relève les compteurs de combat (max avec les données), 'profile' complète le profil, 'facts' remplace les 3 lignes affichées. 'note' fixe la note visée : la carte prend dans le classement de son sport la place qui donne cette note, la rareté et le coût en découlent (les parts de rareté ne bougent pas). Sans 'note', ratings.py la calcule à partir des faits.",
+  "_doc": "Corrections à la main quand TheSportsDB est incomplet. Clé = id de carte. 'honours' s'ajoutent au palmarès, 'record' relève les compteurs de combat (max avec les données), 'profile' complète le profil, 'facts' remplace les 3 lignes affichées. 'note' fixe la note visée : la carte prend dans le classement de son sport la place qui donne cette note, la rareté et le coût en découlent (les parts de rareté ne bougent pas). Sans 'note', ratings.py la calcule à partir des faits. 'style' fixe le profil VIT/TEC/PUI (valeurs entre 0 et 1, seul l'ordre et les écarts comptent) quand le modèle (poste, gabarit, façon de gagner) contredit le style connu de l'athlète.",
   "1303": {
     "name": "Khabib Nurmagomedov",
     "why": "Les résultats UFC 2017-2020 du dataset n'ont pas le détail des combats : ses 4 combats pour le titre et ses soumissions manquaient. Retraité, le modèle ne lui laisse que son palmarès : note fixée au niveau des grands champions (Volkanovski, Holloway).",
@@ -151,13 +151,18 @@
   },
   "1708": {
     "name": "Bianca Belair",
-    "why": "Le plus long règne de championne de Raw de l'ère moderne ne pèse pas dans les données.",
+    "why": "Le plus long règne de championne de Raw de l'ère moderne ne pèse pas dans les données. Style : sans poids connu, le modèle la classait technique, alors que son surnom « EST » (la plus forte, la plus rapide) dit qu'elle joue sur la force puis la vitesse.",
     "note": 81,
     "facts": [
       "2× Championne WWE",
       "Record : 420 jours championne de Raw",
       "Royal Rumble 2021"
-    ]
+    ],
+    "style": {
+      "VIT": 0.85,
+      "TEC": 0.55,
+      "PUI": 1.0
+    }
   },
   "1730": {
     "name": "Nia Jax",
@@ -376,8 +381,13 @@
   },
   "1693": {
     "name": "Kofi Kingston",
-    "why": "Note fixée pour qu'il garde son rang d'ancien champion du monde quand les cartes corrigées remontent.",
-    "note": 73
+    "why": "Note fixée pour qu'il garde son rang d'ancien champion du monde quand les cartes corrigées remontent. Style : voltigeur, célèbre pour ses sauts au Royal Rumble, la Vitesse passe avant la Technique que lui donnait le modèle.",
+    "note": 73,
+    "style": {
+      "VIT": 1.0,
+      "TEC": 0.75,
+      "PUI": 0.45
+    }
   },
   "1712": {
     "name": "Sheamus",
@@ -413,5 +423,77 @@
     "name": "Kelani Jordan",
     "why": "Titre de NXT seulement : elle remontait au-dessus de championnes du monde WWE quand les autres cartes étaient corrigées.",
     "note": 66
+  },
+  "1": {
+    "name": "Kylian Mbappé",
+    "why": "Classé avant-centre, le modèle lui donnait la Vitesse comme stat la plus faible : c'est l'un des attaquants les plus rapides du monde.",
+    "style": {
+      "VIT": 1.0,
+      "TEC": 0.85,
+      "PUI": 0.65
+    }
+  },
+  "15": {
+    "name": "Erling Haaland",
+    "why": "Le modèle le classait plus technique que rapide : buteur de puissance, il est aussi l'un des plus rapides en profondeur.",
+    "style": {
+      "VIT": 0.85,
+      "TEC": 0.55,
+      "PUI": 1.0
+    }
+  },
+  "1316": {
+    "name": "Charles Oliveira",
+    "why": "Son poids léger en faisait un profil Vitesse : il détient le record de soumissions de l'UFC, la Technique est sa stat.",
+    "style": {
+      "VIT": 0.6,
+      "TEC": 1.0,
+      "PUI": 0.6
+    }
+  },
+  "1313": {
+    "name": "Ilia Topuria",
+    "why": "Son poids plume en faisait un profil Vitesse : ses titres se sont joués sur des KO (Volkanovski, Holloway), Puissance d'abord.",
+    "style": {
+      "VIT": 0.7,
+      "TEC": 0.8,
+      "PUI": 1.0
+    }
+  },
+  "1305": {
+    "name": "Israel Adesanya",
+    "why": "Le modèle, sur son poids de moyen, en faisait un cogneur : son style est la frappe technique, précision et distance.",
+    "style": {
+      "VIT": 0.85,
+      "TEC": 1.0,
+      "PUI": 0.55
+    }
+  },
+  "911": {
+    "name": "Nikola Jokić",
+    "why": "Pivot, le modèle en faisait un pur costaud : son jeu, c'est la passe et la vision, le pivot le plus technique de l'histoire.",
+    "style": {
+      "VIT": 0.3,
+      "TEC": 1.0,
+      "PUI": 0.85
+    }
+  },
+  "1341": {
+    "name": "Mackenzie Dern",
+    "why": "Championne du monde de jiu-jitsu brésilien, la plupart de ses victoires par soumission : le dataset n'a pas ce détail et son poids paille la classait rapide.",
+    "style": {
+      "VIT": 0.6,
+      "TEC": 1.0,
+      "PUI": 0.35
+    }
+  },
+  "1318": {
+    "name": "Valentina Shevchenko",
+    "why": "Championne du monde de kickboxing et de muay-thaï, connue pour sa précision : la Technique passe avant la Puissance que lui donnait son poids.",
+    "style": {
+      "VIT": 0.8,
+      "TEC": 1.0,
+      "PUI": 0.6
+    }
   }
 }

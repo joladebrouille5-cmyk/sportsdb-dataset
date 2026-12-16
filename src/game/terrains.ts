@@ -18,7 +18,7 @@ export interface Terrain {
   id: string;
   name: string;
   sport?: Sport;
-  /** Axis of the terrain: on VIT/TEC/PUI a card gains max(0, stat − note); "★" = no axis bonus. */
+  /** Axis of the terrain: on VIT/TEC/PUI every card plays with that stat instead of its note; "★" = with its note. */
   stat: StatKey | "★";
   /** Full rule. */
   text: string;

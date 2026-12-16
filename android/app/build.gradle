@@ -7,7 +7,8 @@ def autoVersionCode = Math.floorDiv(buildTime.toEpochSecond(), 60L) as int
 def autoVersionName = buildTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd.HHmm"))
 
 // Signing keys stay out of git (the repository is public): android/keys/signing.properties + the keystore it names.
-// See docs/android-builds.md. Without them, the perso APK gets the machine's debug key and the AAB is left unsigned.
+// See docs/android-builds.md. Without them, the perso APK gets the machine's debug key and the AAB is left unsigned;
+// npm run android (scripts/android-builds.sh) refuses to build without the real keys.
 def keysFile = rootProject.file("keys/signing.properties")
 def keys = new Properties()
 if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }

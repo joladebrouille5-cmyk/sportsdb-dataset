@@ -3,7 +3,8 @@ import raw from "../../public/data/cards.json";
 import { makeCatalog } from "./cards";
 import { makeRng } from "./rng";
 import { CAREER, canPlayRound, isOpen, nextRound, opponentDeck, winRound } from "./career";
-import { ensureMissions, missionsFor, progressMissions, type MatchReport } from "./missions";
+import { ensureMissions, matchReport, missionsFor, progressMissions, type MatchReport } from "./missions";
+import { newMatch } from "./match";
 import type { Card, Save } from "./types";
 
 const cat = makeCatalog(structuredClone(raw as unknown as Card[]));
@@ -70,7 +71,7 @@ describe("career", () => {
 
 describe("missions", () => {
   const report = (o: Partial<MatchReport>): MatchReport => ({
-    result: "win", level: 1, careerWin: false, lanesWon: 2, placed: { foot: 0, basket: 0, mma: 0, catch: 0 }, bigCard: false, homeLaneWon: false, bestLane: 0, ...o,
+    result: "win", level: 1, careerWin: false, lanesWon: 2, placed: { foot: 0, basket: 0, mma: 0, catch: 0 }, bigCard: false, homeLaneWon: false, statLaneWon: false, bestLane: 0, ...o,
   });
 
   it("three different missions a day, the same all day, new ones the next day", () => {
@@ -102,7 +103,7 @@ describe("missions", () => {
     let s = ensureMissions(blank(), "2026-12-16");
     // a match that does everything
     const all = report({
-      lanesWon: 3, careerWin: true, bigCard: true, homeLaneWon: true, bestLane: 300, level: 2,
+      lanesWon: 3, careerWin: true, bigCard: true, homeLaneWon: true, statLaneWon: true, bestLane: 300, level: 2,
       placed: { foot: 3, basket: 3, mma: 3, catch: 3 },
     });
     let coins = 0;
@@ -117,6 +118,23 @@ describe("missions", () => {
     const again = progressMissions(s, all, "2026-12-16");
     expect(again.done).toEqual([]);
     expect(again.pack).toBe(false);
+  });
+
+  it("'stat' counts a VIT/TEC/PUI terrain won with a card whose best stat is the terrain's, not a ★ one", () => {
+    const base = { sport: "foot" as const, pos: "X", rarity: 0 as const, cost: 1, ability: null, img: "" };
+    const sprinter: Card = { ...base, id: 1, name: "a", team: "A", note: 60, stats: { VIT: 80, TEC: 60, PUI: 50 } };
+    const other: Card = { ...base, id: 2, name: "b", team: "B", note: 60, stats: { VIT: 50, TEC: 60, PUI: 80 } };
+    const c2 = makeCatalog([sprinter, other]);
+    const at = (tid: string, id: number) => {
+      const m = newMatch([], [], makeRng(1), [tid, "vestiaire", "vestiaire"]);
+      m.twists = [];
+      m.lanes.forEach((l) => (l.revealed = true));
+      m.lanes[0].units.push({ uid: 1, id, side: 0, turn: 1, mod: 0 });
+      return matchReport(m, c2, "win", 1, false).statLaneWon;
+    };
+    expect(at("vague", sprinter.id)).toBe(true); // VIT terrain, VIT specialist
+    expect(at("vague", other.id)).toBe(false); // VIT terrain, PUI specialist
+    expect(at("derby", sprinter.id)).toBe(false); // ★ terrain
   });
 
   it("a loss only moves 'play' missions", () => {

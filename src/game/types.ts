@@ -79,6 +79,8 @@ export interface Save {
   missions?: Missions;
   /** The "v4" news (fewer places, events, duos, career, missions) has been shown or isn't needed. */
   newsV4?: boolean;
+  /** The "the 3 stats count: a VIT terrain plays on VIT" news has been shown or isn't needed. */
+  newsV5?: boolean;
 }
 
 export interface MissionState {

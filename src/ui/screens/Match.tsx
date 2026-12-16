@@ -6,6 +6,7 @@ import { useDismiss } from "../a11y";
 import { Icon, SportIcon } from "../icons";
 import { Venue } from "../Venue";
 import { Facts } from "../Facts";
+import { StatStrip } from "../StatStrip";
 import { Count, SPORT_BANDS } from "../motion";
 import { reducedMotion } from "../labels";
 import { validateDeck } from "../../game/deck";
@@ -13,19 +14,19 @@ import { rewardFor, todayLocal } from "../../game/economy";
 import { canPlayRound, opponentDeck, ROUND_BY_ID, ROUND_NAMES, winRound } from "../../game/career";
 import { matchReport, progressMissions } from "../../game/missions";
 import { TWIST_BY_ID, twistText, type Twist } from "../../game/twists";
-import { DECK_SIZE, LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
+import { DECK_SIZE, LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES, STAT_LABELS, STAT_NAMES } from "../../game/constants";
 import {
-  AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, energyOf, energyUsed, newMatch, playBlock, previewBreakdown,
+  AFFINITY, applyPlays, axisOf, baseOf, breakdownText, canPlay, capacityOf, endTurn, energyOf, energyUsed, newMatch, playBlock, previewBreakdown,
   twistNow, twistsSoFar,
   HAND_START, slotsOf, standing, terrainOf, TURNS, unitBreakdown, unitPower, winner,
   type Block, type Breakdown, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
 import { aiDeck, aiPlays } from "../../game/matchAi";
 import { highlights, mvp, type Highlight } from "../../game/highlights";
-import type { Card as CardT, Level } from "../../game/types";
+import type { Card as CardT, Level, StatKey } from "../../game/types";
 
 const TUTO = [
-  { t: "3 terrains", b: `La puissance d'une carte part de sa note. Chaque terrain annonce ses bonus : +${AFFINITY} pour les athlètes de son sport (pelouse, parquet, ring, cage), +${AXIS_BONUS} pour les spécialistes de sa stat (VIT, TEC ou PUI), plus sa règle. Touche une carte posée pour voir le calcul. Les terrains se dévoilent aux tours 1, 2 et 3.` },
+  { t: "3 terrains, 3 stats", b: `Chaque terrain se joue sur une stat. Sur un terrain VIT, une carte joue avec sa Vitesse au lieu de sa note ; sur TEC, sa Technique ; sur PUI, sa Puissance ; sur un terrain « note », sa note. Ses 3 stats sont affichées sur chaque carte, celle qui compte en jaune. Le terrain ajoute +${AFFINITY} aux athlètes de son sport et sa règle. Touche une carte posée pour voir le calcul. Les terrains se dévoilent aux tours 1, 2 et 3 ; d'ici là, ils se jouent avec la note.` },
   { t: "Les places sont comptées", b: "2 places par camp sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone : 5 à 9 en tout, affichées en haut. Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : le meilleur terrain pour elle est en jaune." },
   { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Tant que le tour n'est pas fini, appui long sur une carte posée pour la reprendre. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte." },
   { t: "Événements, duos, rivalités", b: "À partir du tour 2, un événement par tour change la donne pour les deux camps : carton rouge, ola du public, temps additionnel… Les vrais duos (Khabib et Makhachev) gagnent +3 ensemble, et une carte qui rejoint son rival déjà en face (Khabib contre McGregor) gagne +5." },
@@ -33,19 +34,21 @@ const TUTO = [
 
 const BLOCK_TEXT: Record<Block, string> = { over: "Match terminé", notInHand: "Déjà posée", energy: "⚡ insuffisante", closed: "Terrain fermé", full: "Complet" };
 const AXIS_TEXT: Record<string, string> = {
-  VIT: `Axe VIT : les spécialistes VIT (VIT = leur meilleure stat) gagnent +${AXIS_BONUS}.`,
-  TEC: `Axe TEC : les spécialistes TEC (TEC = leur meilleure stat) gagnent +${AXIS_BONUS}.`,
-  PUI: `Axe PUI : les spécialistes PUI (PUI = leur meilleure stat) gagnent +${AXIS_BONUS}.`,
-  "★": "Axe ★ : pas de bonus de stat.",
+  VIT: "Terrain VIT : chaque carte joue avec sa Vitesse au lieu de sa note.",
+  TEC: "Terrain TEC : chaque carte joue avec sa Technique au lieu de sa note.",
+  PUI: "Terrain PUI : chaque carte joue avec sa Puissance au lieu de sa note.",
+  "★": "Terrain « note » : chaque carte joue avec sa note.",
 };
 const placesText = (n: number) => `${n} place${n > 1 ? "s" : ""} par camp`;
 
-/** The bonuses of a breakdown as chips ("+3 sport", "+5 VIT", "−2 Mur adverse"). */
+/** A breakdown as chips: the base ("VIT 94", in gold when it is a stat), then the bonuses ("+3 sport", "−2 Mur adverse"). */
 function PartChips({ b }: { b: Breakdown }) {
-  const rest = b.parts.slice(1);
-  if (!rest.length && !b.double) return null;
+  const [base, ...rest] = b.parts;
   return (
     <span className="pchips">
+      <span className={`pchip base ${base.label === "Note" ? "" : "stat"}`}>
+        {base.label} {base.v}
+      </span>
       {rest.map((p) => (
         <span key={p.label} className={`pchip ${p.v < 0 ? "neg" : ""}`}>
           {p.v > 0 ? "+" : "−"}
@@ -79,33 +82,35 @@ function usePress(onTap: () => void, onLong?: () => void) {
   };
 }
 
-/** Placed card: photo, current power, cost. Nothing else (details on tap). */
-function UnitTile({ c, power, home, axis, staged, fresh, delay, play, onTap, onLong }: { c: CardT; power: number; home?: boolean; axis?: string; staged?: boolean; fresh?: boolean; delay?: number; play?: "actor" | "target-hit" | "target"; onTap: () => void; onLong?: () => void }) {
+/**
+ * Placed card: photo, current power and its three stats (the one in play in gold); details on tap. `base` is what its
+ * power starts from here (the terrain's stat or the note): the floating "+3" is the bonuses on top of it.
+ */
+function UnitTile({ c, power, base, home, axis, staged, fresh, delay, play, onTap, onLong }: { c: CardT; power: number; base: number; home?: boolean; axis?: StatKey; staged?: boolean; fresh?: boolean; delay?: number; play?: "actor" | "target-hit" | "target"; onTap: () => void; onLong?: () => void }) {
   const press = usePress(onTap, onLong);
+  const stats = STAT_NAMES.map((k) => `${STAT_LABELS[k]} ${c.stats[k]}`).join(", ");
   return (
     <button
       type="button"
       className={`unit r${c.rarity} ${home ? `home s-${c.sport}` : ""} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""} ${play ?? ""}`}
       style={{ animationDelay: `${delay ?? 0}s` }}
-      aria-label={`${c.name}, puissance ${power}, coût ${c.cost}${home ? `, sport +${AFFINITY}` : ""}${axis ? `, spécialiste ${axis} +${AXIS_BONUS}` : ""}`}
+      aria-label={`${c.name}, puissance ${power}${axis ? ` (joue avec sa ${STAT_LABELS[axis]})` : ""}, ${stats}${home ? `, sport +${AFFINITY}` : ""}`}
       {...press}
     >
       <img src={c.img} alt="" draggable={false} />
-      <span className="ucost">{c.cost}</span>
-      <span className="ubadges">
-        {home && (
-          <span className="uhome">
-            <SportIcon sport={c.sport} />
-          </span>
-        )}
-        {axis && <span className="uaxis">{axis[0]}</span>}
-      </span>
-      {power !== c.note && (
-        <span className={`ufloat ${power < c.note ? "neg" : ""}`} style={{ animationDelay: `${(delay ?? 0) + 0.25}s` }}>
-          {power > c.note ? "+" : "−"}
-          {Math.abs(power - c.note)}
+      {home && (
+        <span className="uhome">
+          <SportIcon sport={c.sport} />
         </span>
       )}
+      <StatStrip c={c} on={axis} />
+      {power !== base && (
+        <span className={`ufloat ${power < base ? "neg" : ""}`} style={{ animationDelay: `${(delay ?? 0) + 0.25}s` }}>
+          {power > base ? "+" : "−"}
+          {Math.abs(power - base)}
+        </span>
+      )}
+      {/* green / red against the note: is the card well placed here (its stat, bonuses) or playing below its level */}
       <Count value={power} className={`upw ${power < c.note ? "neg" : power > c.note ? "pos" : ""}`} />
     </button>
   );
@@ -216,6 +221,7 @@ function TurnBanner({ m, won, laneName }: { m: MatchT; won: [number, number]; la
         <div className={`tb-sub ${revealed.sport ? `s-${revealed.sport}` : ""}`}>
           {revealed.sport && <SportIcon sport={revealed.sport} />}
           Terrain {m.turn} : {revealed.name}
+          <span className="tb-axis">{revealed.stat === "★" ? "base note" : `base ${revealed.stat}`}</span>
         </div>
       )}
       {lead && <div className={`tb-lead ${won[0] > won[1] ? "me" : won[1] > won[0] ? "ai" : ""}`}>{lead}</div>}
@@ -460,7 +466,8 @@ export function Match() {
         key={u.uid}
         c={c}
         home={lane.revealed && terrainOf(lane).sport === c.sport}
-        axis={lane.revealed && axisBonus(c, terrainOf(lane).stat) ? terrainOf(lane).stat : undefined}
+        axis={axisOf(lane)}
+        base={baseOf(c, lane).v}
         power={unitPower(v, cat, li, u)}
         staged={isStaged}
         fresh={fresh}
@@ -538,7 +545,7 @@ export function Match() {
                   </span>
                 )}
                 {act?.li === li && <PlayFx key={`${m.turn}-${act.uid}`} h={act} />}
-                <div className="side ai">
+                <div className={`side ai n${slots}`}>
                   {theirs.map((u) => tile(li, u))}
                   {Array.from({ length: Math.max(0, slots - theirs.length) }, (_, i) => (
                     <i key={i} className="slot" />
@@ -563,14 +570,16 @@ export function Match() {
                             <SportIcon sport={t.sport} />+{AFFINITY}
                           </span>
                         )}
-                        {t.stat}
-                        {t.stat !== "★" && <span className="tax-b">+{AXIS_BONUS}</span>}
+                        <small>base</small> {t.stat === "★" ? "note" : t.stat}
                       </span>
                       <span className="trule">{t.short}</span>
                     </>
                   ) : (
                     <>
                       <span className="tname">?</span>
+                      <span className="taxis star">
+                        <small>base</small> note
+                      </span>
                       <span className="trule">Dévoilé au tour {li + 1}</span>
                     </>
                   )}
@@ -578,7 +587,7 @@ export function Match() {
                     <Count value={me} />
                   </span>
                 </button>
-                <div className="side me">
+                <div className={`side me n${slots}`}>
                   {mine.map((u) => tile(li, u))}
                   {Array.from({ length: Math.max(0, slots - mine.length) }, (_, i) => (
                     <i key={i} className="slot" />
@@ -675,7 +684,7 @@ export function Match() {
           return (
             <div className="modal sheet" role="dialog" aria-modal="true" aria-label="Détail de la carte" onClick={() => setSheet(null)}>
               <div className="detail" onClick={(e) => e.stopPropagation()}>
-                <Card card={c} size="l" tilt />
+                <Card card={c} size="l" tilt highlightStat={axisOf(lane)} />
                 <div className="detail-info">
                   <p className="power-line">
                     Puissance sur {lane.revealed ? laneName(sheet.li) : `le terrain ${sheet.li + 1}`} : <b>{bd.total}</b>
@@ -744,7 +753,10 @@ export function Match() {
                 ) : (
                   <>
                     <h2>Terrain {sheet.li + 1}</h2>
-                    <p>Il sera dévoilé au tour {sheet.li + 1}. D'ici là, aucun bonus ne s'y applique.</p>
+                    <p>
+                      Il sera dévoilé au tour {sheet.li + 1}. D'ici là, chaque carte y joue avec sa note, sans la règle ni
+                      l'avantage du terrain. Au dévoilement, sur un terrain VIT, TEC ou PUI, elle passe sur cette stat.
+                    </p>
                     <p className="muted">{placesText(slotsOf(l))}.</p>
                   </>
                 )}

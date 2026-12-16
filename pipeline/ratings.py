@@ -9,8 +9,10 @@ Every number on a card comes from what the athlete actually did or is:
              catch  : championships (world titles > midcard titles > tag titles), Royal Rumble, Money in the Bank...
   - rarity = position in that ranking (top 2 % Mythique, 6 % Épique, 12 % Rare, 25 % Peu commun, rest Commun);
   - cost   = from the note (45-54 → 1 ... 92-97 → 6);
-  - stats  = the note, shifted by a profile measured on the athlete: position, height, weight, age, and for fighters
-             how they win (KO → PUI, submission → TEC, early finishes / light division → VIT);
+  - stats  = the note, shifted by a profile measured on the athlete: position, height, weight (read within their own
+             roster: men or women), age, and for fighters how they win (KO → PUI, submission → TEC, early finishes /
+             light division → VIT); the best stat of a top card is 99 and the others keep their gap; where the data
+             misses a well-known style, overrides.json sets the profile ('style');
   - ability= by rarity and best stat (the athlete's style), Ballon d'or only for real winners;
   - facts  = up to 3 short lines shown on the card ("2 Ballons d'Or", "Bilan 27-1, 9 KO"...).
 
@@ -357,6 +359,20 @@ def clamp01(x):
     return max(0.0, min(1.2, x))
 
 
+def stats_from(note, spread, prof):
+    """VIT, TEC, PUI: the note (+2), shifted by the style profile, at most `spread` either way.
+
+    The best stat of a top card would pass 99: the three stats then move down together so the best one is 99, rather
+    than two or three of them being cut to 99 and the card losing its style (a sprinter keeps VIT as his best stat).
+    """
+    mean = sum(prof) / 3
+    d = [x - mean for x in prof]
+    span = max(0.08, max(abs(x) for x in d))
+    raw = [note + 2 + spread * dk / span for dk in d]
+    over = max(0.0, max(raw) - 99)
+    return {k: max(30, min(99, round(x - over))) for k, x in zip(("VIT", "TEC", "PUI"), raw)}
+
+
 def foot_profile(c, p, hon_names, mil_names):
     g = foot_group(p.get("strPosition"), c["pos"])
     v, t, u = FOOT_BASE[g]
@@ -378,14 +394,30 @@ def basket_profile(c, p, hon_names, mil_names):
     return g, [clamp01(v), clamp01(t), clamp01(u)]
 
 
-def fighter_kg(p, fallback=77):
-    return parse_weight(p.get("strWeight")) or fallback
+# Build is read against the athlete's own roster. On the men's scale every woman was light, so fast: 44 of the 48 MMA
+# women and 24 of the 36 wrestlers had VIT as best stat, Amanda Nunes and Mackenzie Dern included.
+BUILD = {  # (sport, woman) -> (kg read as light = 1, kg read as heavy = 0, default kg, default cm)
+    ("mma", False): (55, 120, 77, 180), ("mma", True): (52, 70, 57, 168),
+    ("catch", False): (60, 140, 100, 185), ("catch", True): (50, 80, 62, 168),
+}
+
+
+def is_woman(p):
+    return (p.get("strGender") or "").lower() == "female"
+
+
+def build_of(sport, p):
+    """(lightness in [0, 1] within the athlete's roster, height in cm above the roster's default)."""
+    lo, hi, kg0, cm0 = BUILD[sport, is_woman(p)]
+    kg = parse_weight(p.get("strWeight")) or kg0
+    cm = parse_height(p.get("strHeight")) or cm0
+    return max(0.0, min(1.0, (hi - kg) / (hi - lo))), cm - cm0
 
 
 def mma_profile(c, p, r):
-    kg, age = fighter_kg(p), age_of(p)
+    age = age_of(p)
     wins = max(1, r["w"])
-    light = max(0.0, min(1.0, (120 - kg) / 65))  # 55 kg -> 1, 120 kg -> 0
+    light, _ = build_of("mma", p)  # men: 55 kg -> 1, 120 kg -> 0; women: 52 kg -> 1, 70 kg -> 0
     v = 0.35 + 0.45 * light + 0.25 * r["r1"] / wins + age_speed(age)
     t = 0.40 + 0.55 * r["sub"] / wins + 0.20 * r["dec"] / wins
     u = 0.30 + 0.45 * (1 - light) + 0.55 * r["ko"] / wins
@@ -393,12 +425,11 @@ def mma_profile(c, p, r):
 
 
 def catch_profile(c, p, hon_names):
-    kg, age = parse_weight(p.get("strWeight")) or 100, age_of(p)
-    h = parse_height(p.get("strHeight")) or 185
-    light = max(0.0, min(1.0, (140 - kg) / 80))
+    age = age_of(p)
+    light, dh = build_of("catch", p)  # men: 60 kg -> 1, 140 kg -> 0; women: 50 kg -> 1, 80 kg -> 0
     v = 0.35 + 0.5 * light + 0.07 * sum(bool(re.search(r"Cruiserweight|Junior|X-Division|Super Juniors", n)) for n in hon_names) + age_speed(age)
     t = 0.45 + 0.05 * sum(bool(re.search(r"Intercontinental|Pure|Heritage|Television|NEVER|Junior|G1|IWGP", n)) for n in hon_names) + min(0.15, 0.01 * max(0, age - 25))
-    u = 0.30 + 0.55 * (1 - light) + (h - 185) * 0.005
+    u = 0.30 + 0.55 * (1 - light) + dh * 0.005
     return [clamp01(v), clamp01(t), clamp01(u)]
 
 
@@ -577,10 +608,10 @@ def main(data_dir):
                 prof = mma_profile(c, p, r["rec"])
             else:
                 prof = catch_profile(c, p, hon_names)
-            mean = sum(prof) / 3
-            d = [x - mean for x in prof]
-            span = max(0.08, max(abs(x) for x in d))
-            stats = {k: max(30, min(99, round(note + 2 + SPREAD[ra] * dk / span))) for k, dk in zip(("VIT", "TEC", "PUI"), d)}
+            style = overrides.get(c["id"], {}).get("style")
+            if style:  # the athlete's known style, where the model reads it wrong (pipeline/overrides.json)
+                prof = [style["VIT"], style["TEC"], style["PUI"]]
+            stats = stats_from(note, SPREAD[ra], prof)
             spec = "VIT" if stats["VIT"] >= stats["TEC"] and stats["VIT"] >= stats["PUI"] else "TEC" if stats["TEC"] >= stats["PUI"] else "PUI"
             if ra == 0:
                 ability = None

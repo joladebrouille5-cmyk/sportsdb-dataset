@@ -138,9 +138,14 @@
 .tcg.size-s .st .k { font-size: 1.08em; } .tcg.size-s .st b { font-size: 1.45em; }
 .tcg.size-s .info { gap: 0.5em; left: 1.1em; right: 1.1em; }
 .tcg.size-s .stats { column-gap: 0.7em; }
-/* deck grids (xs) and hand cards (compact): photo, note, position, cost, name */
+/* deck grids (xs): photo, note, position, cost, name · hand cards (compact): the same plus the 3 stats (numbers only) */
 .tcg.size-xs .sub, .tcg.size-xs .ab, .tcg.size-xs .stats,
-.tcg.compact .sub, .tcg.compact .ab, .tcg.compact .stats { display: none; }
+.tcg.compact .sub, .tcg.compact .ab { display: none; }
+.tcg.compact .stats { gap: 0; margin-top: 0.2em; border-radius: 0.6em; overflow: hidden; background: rgba(4,8,20,.78); box-shadow: 0 0 0 0.12em rgba(255,255,255,.14); }
+.tcg.compact .st { display: flex; justify-content: center; align-items: baseline; gap: 0.25em; padding: 0.35em 0 0.3em; }
+.tcg.compact .st .k { font-size: 1.55em; letter-spacing: 0.02em; }
+.tcg.compact .st b { font-size: 2.35em; }
+.tcg.compact .st > i { display: none; }
 .tcg.size-xs .shade, .tcg.compact .shade {
   background: linear-gradient(180deg, rgba(4,8,20,.6) 0%, transparent 26%, transparent 58%, rgba(4,8,20,.95) 84%); }
 .tcg.size-xs .corner .note, .tcg.compact .corner .note { font-size: 5.6em; }

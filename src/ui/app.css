@@ -161,6 +161,7 @@ button.primary.big small { color: #5a3c07; }
 /* filter rows scroll sideways instead of stacking 4 lines of chips */
 .collection .chips, .deckscreen .chips { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; padding-bottom: 2px; }
 .collection .chips > *, .deckscreen .chips > * { flex: none; }
+.chips .chips-label { align-self: center; padding: 0 2px 0 4px; font: 700 .72rem/1 var(--title); letter-spacing: .06em; color: var(--muted); }
 .chip { min-height: 44px; padding: 8px 14px; box-sizing: border-box; border-radius: 6px; font-size: .84rem; display: inline-flex; gap: 6px; align-items: center; box-shadow: none;
   background: #0f1930; }
 button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); background: rgba(224, 66, 90, .12); cursor: not-allowed; }
@@ -298,7 +299,11 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 .pad { padding: 16px; display: grid; gap: 10px; }
 .gold { color: var(--gold); }
 .levels .big { justify-content: space-between; text-align: left; }
-.match { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 560px; margin: 0 auto; padding-bottom: 8px; }
+/* the hand and the end-of-turn button stay at the bottom of the screen (thumb zone) whatever the board's height
+   (a side holds only its places, so the board is shorter without a 3-place terrain) */
+.match { display: flex; flex-direction: column; gap: 8px; max-width: 560px; margin: 0 auto; padding-bottom: 8px;
+  min-height: calc(100vh - 112px); min-height: calc(100dvh - 112px - env(safe-area-inset-bottom)); box-sizing: border-box; }
+.match > .hand { margin-top: auto; }
 .match > * { min-width: 0; }
 .hud { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; font: 600 .95rem var(--title); letter-spacing: .04em; }
 .hud .turn b { font-size: 1.3rem; color: var(--gold); }
@@ -335,10 +340,15 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 @keyframes rain { to { background-position: -12px 60px; } }
 .lane.l-foot { --vc: #3fbf5f; } .lane.l-basket { --vc: #ff8a2b; } .lane.l-mma { --vc: #e0353f; } .lane.l-catch { --vc: #4d8cff; } .lane.l-neutral { --vc: #a99bff; }
 .lane:not(.l-hidden) { box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px color-mix(in srgb, var(--vc) 55%, transparent); }
-.lane .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; aspect-ratio: 3 / 3.6; }
+/* a side holds only its places (1, 2 or 3): no empty row under a 2-place terrain; the rows line up across the three
+   terrains, the opponent's cards hug the terrain from above, yours from below; a lone or third card is centred */
+.lane .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; align-content: start; }
+.lane .side.ai { align-content: end; }
+.lane .side > .unit, .lane .side > .slot { aspect-ratio: 13 / 18; }
+.lane .side.n1 > :first-child, .lane .side.n3 > :nth-child(3) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 2px); }
 .lane .slot { display: block; border-radius: 8px; border: 1.5px dashed rgba(230,236,255,.3); background: rgba(5,8,18,.22); }
 
-/* placed card: photo + power + cost, nothing else */
+/* placed card: photo, power, and its three stats along the bottom */
 .unit { all: unset; box-sizing: border-box; position: relative; border-radius: 8px; overflow: hidden; cursor: pointer; touch-action: manipulation;
   -webkit-touch-callout: none; user-select: none;
   background: linear-gradient(180deg, #2b3c6b, #121a33); box-shadow: 0 0 0 2px var(--ub, #9aa3ad), 0 3px 8px rgba(0,0,0,.5); }
@@ -349,8 +359,33 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
   display: grid; place-items: center; box-sizing: border-box;
   font: 700 .85rem/1 var(--title); color: #fff; background: rgba(6,10,24,.88); box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 1px 4px rgba(0,0,0,.6); }
 .unit .upw.pos { color: #7dffb0; } .unit .upw.neg { color: #ff8a9a; }
-.unit .ucost { position: absolute; right: 2px; top: 2px; min-width: 15px; height: 15px; padding: 0 2px; box-sizing: border-box; border-radius: 8px; display: grid; place-items: center;
-  font: 700 .66rem/1 var(--title); color: #fff; background: #1d78b8; box-shadow: 0 0 0 1px #d8f6ff; }
+.unit .upw { bottom: 15px; z-index: 1; }
+/* VIT · TEC · PUI (StatStrip): under the photo of a placed card, under a card of the deck builder. On the board the stat
+   the terrain plays on is a gold cell, like the terrain's "base" chip; in the deck builder the best stat is a gold figure */
+.ustats { height: 13px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: rgba(6,10,24,.88); }
+.ustats > span { display: flex; align-items: baseline; justify-content: center; gap: 1px; min-width: 0; overflow: hidden;
+  font: 700 .64rem/13px var(--display); color: #eef2fa; }
+.ustats i { font-style: normal; font-size: .5rem; color: rgba(190,202,226,.8); }
+.ustats > span.on { background: var(--gold); color: #1a1200; }
+.ustats > span.on i { color: rgba(60,40,0,.8); }
+.ustats > span.best { color: #ffd76a; }
+.unit .ustats { position: absolute; left: 0; right: 0; bottom: 0; box-shadow: 0 -1px 0 rgba(255,255,255,.14); }
+.pickable { display: grid; justify-items: stretch; gap: 3px; }
+.ustats.mini { height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.ustats.mini > span { font-size: .72rem; line-height: 16px; }
+.ustats.mini i { font-size: .56rem; }
+/* deck builder: what the deck is worth on each kind of terrain */
+.deck-profile { margin: 0; display: grid; gap: 6px; }
+.deck-profile figcaption { font: 700 .95rem/1.2 var(--title); letter-spacing: .02em; }
+.deck-profile figcaption small { display: block; font: 500 .7rem/1.3 var(--sans); color: var(--muted); letter-spacing: 0; }
+.dp-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dp-cell { display: grid; justify-items: center; gap: 1px; padding: 6px 2px 7px; border-radius: 10px; background: rgba(255,255,255,.05); text-align: center; }
+.dp-cell small { font: 700 .72rem/1 var(--title); letter-spacing: .06em; color: var(--muted); }
+.dp-cell.stat small { color: var(--gold); }
+.dp-cell b { font: 700 1.5rem/1.05 var(--display); color: #fff; }
+.dp-cell i { font: 500 .62rem/1.2 var(--sans); font-style: normal; color: #cfe0ff; }
+.dp-cell.weak { background: rgba(224,66,90,.14); box-shadow: inset 0 0 0 1px rgba(255,138,154,.45); }
+.dp-cell.weak b { color: #ff8a9a; }
 .unit.staged { opacity: .65; box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px rgba(240,198,78,.3); animation: stagedp 1.2s ease-in-out infinite; }
 @keyframes stagedp { 50% { opacity: .9; } }
 /* a card put down slams into its place; a revealed one flips in and sends a shockwave in its rarity colour */
@@ -376,7 +411,9 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 .terrain .taxis { display: inline-flex; align-items: center; gap: 3px; font: 700 .7rem/1 var(--title); letter-spacing: .08em; padding: 3px 7px; border-radius: 99px;
   background: rgba(0,0,0,.5); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(240,198,78,.5); }
 .terrain .taxis svg { width: 12px; height: 12px; }
-.terrain .taxis .tax-b { margin-left: 1px; color: #fff; letter-spacing: 0; }
+.terrain .taxis small { font: 600 .58rem/1 var(--sans); letter-spacing: .01em; color: rgba(255,240,200,.75); margin-right: -1px; }
+.terrain .taxis.star { color: #dfe5f2; box-shadow: inset 0 0 0 1px rgba(223,229,242,.4); }
+.terrain .taxis.star small { color: rgba(223,229,242,.7); }
 .terrain .taxis { padding: 3px 6px 3px 3px; } .terrain .taxis.star { padding: 3px 7px; }
 .terrain .trule { font-size: .66rem; line-height: 1.2; color: #eef2fa; text-shadow: 0 1px 2px rgba(0,0,0,.8); max-width: 100%; }
 .terrain .lp { min-width: 34px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; display: grid; place-items: center; flex: none;
@@ -396,10 +433,7 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 .terrain .taxis .thome { display: inline-flex; align-items: center; gap: 2px; margin-right: 3px; padding: 2px 5px 2px 3px; border-radius: 99px;
   background: var(--sc); color: #fff; letter-spacing: 0; }
 .terrain .taxis .thome svg { width: 11px; height: 11px; }
-.unit .ubadges { position: absolute; left: 2px; top: 2px; display: grid; gap: 2px; }
-.unit .uaxis { width: 15px; height: 15px; border-radius: 4px; display: grid; place-items: center; font: 700 .6rem/1 var(--title);
-  color: #1a1200; background: var(--gold); box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
-.unit .uhome { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+.unit .uhome { position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
   background: var(--sc); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
 .unit .uhome svg { width: 11px; height: 11px; }
 .unit.home:not(.staged) { box-shadow: 0 0 0 2px var(--ub, #9aa3ad), 0 0 10px 1px var(--sc), 0 3px 8px rgba(0,0,0,.5); }
@@ -443,6 +477,8 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 .pchip { font: 700 .7rem/1 var(--title); letter-spacing: .02em; padding: 3px 6px; border-radius: 99px; background: rgba(0,0,0,.28); color: inherit; }
 .primary .pchip { background: rgba(0,0,0,.16); }
 .pchip.neg { color: #ffb3bd; } .primary .pchip.neg { color: #8a1020; }
+.pchip.base { background: rgba(255,255,255,.12); } .pchip.base.stat { background: var(--gold); color: #1a1200; }
+.primary .pchip.base { background: rgba(0,0,0,.22); } .primary .pchip.base.stat { background: #1a1200; color: var(--gold); }
 .power-line { margin: 0; font-size: 1rem; } .power-line b { font: 700 1.6rem var(--title); color: var(--gold); margin-left: 4px; }
 .power-line small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
 .power-line .calc { font: 600 .9rem/1.3 var(--title); letter-spacing: .02em; color: #e8eefc; }
@@ -492,7 +528,7 @@ button.short { color: #ffd0d6; border-color: rgba(255, 138, 154, .45); backgroun
 .advice .ad-duo .icon, .advice .ad-hint .icon { color: #cfe0ff; }
 .advice .ad-hint { color: #cfe0ff; background: transparent; box-shadow: inset 0 0 0 1px rgba(207,224,255,.16); }
 /* a card of the pool that makes a duo with the deck */
-.pickable.duo-hint::after { content: "Duo"; position: absolute; left: 50%; bottom: -8px; translate: -50% 0; z-index: 4; padding: 2px 8px; border-radius: 4px;
+.pickable.duo-hint::after { content: "Duo"; position: absolute; left: 50%; bottom: 11px; translate: -50% 0; z-index: 4; padding: 2px 8px; border-radius: 4px;
   font: 800 .8rem/1.1 var(--display); color: #0b1222; background: var(--chalk); box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
 .deckgrid { --dfs: min(4.6px, calc((100vw - 80px) / 84)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; justify-items: center; }
 @media (min-width: 640px) { .deckgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -513,7 +549,11 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold); outl
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
     transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }
-@media (max-width: 359px) { .lane .side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 359px) {
+  .lane .side { grid-template-columns: minmax(0, 1fr); }
+  .lane .side > .unit, .lane .side > .slot { aspect-ratio: auto; height: 62px; }
+  .lane .side.n1 > :first-child, .lane .side.n3 > :nth-child(3) { width: auto; justify-self: stretch; }
+}
 .save-warn { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 90; padding: 10px 14px; border-radius: 12px;
   background: #3d1220; border: 1px solid var(--red); color: #ffd6dc; font-size: .85rem; line-height: 1.4; text-align: center; }
 
@@ -613,6 +653,7 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold); outl
   font: 800 1.02rem/1.15 var(--display); letter-spacing: .01em; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   animation: tbin 1.7s cubic-bezier(.2, 1, .3, 1) .08s both; }
 .turn-banner .tb-sub svg { width: 16px; height: 16px; }
+.turn-banner .tb-axis { margin-left: 4px; padding: 2px 7px; border-radius: 99px; font: 700 .72rem/1 var(--title); letter-spacing: .04em; color: #1a1200; background: var(--gold); }
 .turn-banner .tb-lead { padding: 4px 14px 4px calc(18px + env(safe-area-inset-left)); background: #0b1222; color: #e8eefc;
   font: 800 .98rem/1.15 var(--display); letter-spacing: .01em; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   box-shadow: inset 3px 0 0 #cfd6e4; animation: tbin 1.7s cubic-bezier(.2, 1, .3, 1) .14s both; }

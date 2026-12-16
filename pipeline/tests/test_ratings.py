@@ -1,6 +1,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from ratings import NOTE_CURVE, cost_of, curve, honour_rule, honour_facts, milestone_facts, parse_fight, place_fixed, rarity_by_rank
+from ratings import (NOTE_CURVE, build_of, cost_of, curve, honour_rule, honour_facts, milestone_facts, parse_fight, place_fixed,
+                     rarity_by_rank, stats_from)
 
 RANGES = [(45, 65), (60, 75), (72, 85), (83, 92), (90, 97)]  # DESIGN-V2: note range of each rarity
 
@@ -79,3 +80,29 @@ def test_overrides_file_is_well_formed():
             assert 45 <= o["note"] <= 97 and c["note"] == o["note"], (c["name"], c["note"], o["note"])
         if "facts" in o:
             assert c["facts"] == o["facts"] and 1 <= len(o["facts"]) <= 3
+
+
+def test_stats_keep_the_style_of_top_cards():
+    # an ordinary card: note + 2, shifted by its profile, at most the spread either way
+    assert stats_from(60, 13, [0.9, 0.5, 0.4]) == {"VIT": 75, "TEC": 58, "PUI": 53}
+    # a top card: the best stat is 99 and the order of the profile survives (no tie at 99)
+    s = stats_from(97, 5, [1.0, 0.85, 0.65])
+    assert s["VIT"] == 99 and s["VIT"] > s["TEC"] > s["PUI"]
+    assert stats_from(97, 5, [0.75, 1.0, 0.35])["TEC"] == 99
+    # a flat profile stays flat
+    assert len(set(stats_from(70, 9, [0.5, 0.5, 0.5]).values())) == 1
+
+
+def test_build_is_read_against_the_athletes_own_roster():
+    man = {"strGender": "Male", "strWeight": "135 lb (61 kg)"}
+    woman = {"strGender": "Female", "strWeight": "135 lb (61 kg)"}
+    # 61 kg is a light man (bantamweight) but a middle weight among women: the men's scale made every woman fast
+    assert build_of("mma", man)[0] > 0.9
+    assert abs(build_of("mma", woman)[0] - 0.5) < 0.01
+    assert build_of("mma", {"strGender": "Female", "strWeight": "155 lb (70 kg)"})[0] == 0.0
+    # no weight or height on file: the default of the athlete's roster, not the men's 100 kg
+    assert build_of("catch", {"strGender": "Female"}) == (0.6, 0)
+    assert build_of("catch", {"strGender": "Male"}) == (0.5, 0)
+    # the men's scales did not move
+    assert abs(build_of("catch", {"strGender": "Male", "strWeight": "120 kg", "strHeight": "195 cm"})[0] - 0.25) < 1e-9
+    assert build_of("catch", {"strGender": "Male", "strHeight": "195 cm"})[1] == 10

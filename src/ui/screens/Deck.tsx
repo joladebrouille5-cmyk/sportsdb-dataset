@@ -5,10 +5,11 @@ import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { useDismiss } from "../a11y";
 import { Icon } from "../icons";
-import { autoDeck, cardValue, completeDeck, CURVE, deckAdvice, ownedCards, validateDeck } from "../../game/deck";
+import { autoDeck, cardValue, completeDeck, CURVE, deckAdvice, deckProfile, ownedCards, validateDeck, WEAK_STAT } from "../../game/deck";
+import { StatStrip } from "../StatStrip";
 import { DUO, isDuo, linksOf } from "../../game/links";
 import { Links } from "../Links";
-import { DECK_SIZE, SPORT_NAMES } from "../../game/constants";
+import { DECK_SIZE, SPORT_NAMES, STAT_LABELS, STAT_NAMES } from "../../game/constants";
 import { capacityRange } from "../../game/terrains";
 import { HAND_START, TURNS } from "../../game/match";
 import type { Card as CardT, Sport } from "../../game/types";
@@ -27,6 +28,7 @@ export function Deck() {
   // one row per card: the scale grows only when a cost holds more than 4 cards
   const scale = Math.max(4, ...curve, ...Object.values(CURVE));
   const advice = deckAdvice(deckCards, ownedCards(save, cat));
+  const profile = deckProfile(deckCards);
   // duos: the ones already in the deck, and the partners the player owns but left out
   const duos = deckCards.flatMap((c) => linksOf(c.id).filter((x) => x.link.kind === "duo" && inDeck.has(x.other) && c.id < x.other).map((x) => x.link));
   const missing = deckCards.flatMap((c) =>
@@ -110,6 +112,29 @@ export function Deck() {
               </tbody>
             </table>
           </figure>
+          {profile && (
+            <figure className="deck-profile">
+              <figcaption>
+                Ton deck selon le terrain <small>moyenne de tes cartes ; un terrain VIT se joue sur la Vitesse, etc.</small>
+              </figcaption>
+              <div className="dp-cells">
+                <span className="dp-cell" title="Terrains « note » et terrains cachés : la note compte">
+                  <small>Note</small>
+                  <b>{profile.note}</b>
+                  <i>terrains note</i>
+                </span>
+                {STAT_NAMES.map((k) => (
+                  <span key={k} className={`dp-cell stat ${profile.avg[k] <= profile.note - WEAK_STAT ? "weak" : ""}`} title={`Terrains ${k} : la ${STAT_LABELS[k]} compte`}>
+                    <small>{k}</small>
+                    <b>{profile.avg[k]}</b>
+                    <i>
+                      {profile.best[k]} spécialiste{profile.best[k] > 1 ? "s" : ""}
+                    </i>
+                  </span>
+                ))}
+              </div>
+            </figure>
+          )}
           {(advice.length > 0 || duos.length > 0 || missing.length > 0) && (
             <ul className="advice">
               {advice.map((a) => (
@@ -181,6 +206,7 @@ export function Deck() {
               onContextMenu={(e) => (e.preventDefault(), setZoom(c))}
             >
               <Card card={c} size="xs" onClick={() => toggle(c)} />
+              <StatStrip c={c} best className="mini" />
               <button className="info-btn" onClick={() => setZoom(c)} aria-label={`Voir ${c.name}`}>
                 i
               </button>

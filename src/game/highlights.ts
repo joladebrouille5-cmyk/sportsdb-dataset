@@ -1,5 +1,5 @@
 import type { Catalog, Sport, StatKey } from "./types";
-import { lanePower, specialty, terrainOf, unitPower, type Match, type Side } from "./match";
+import { axisOf, lanePower, specialty, terrainOf, unitPower, type Match, type Side } from "./match";
 
 /**
  * One "temps fort" per terrain where cards were put down this turn: the strongest new card attacks in the style of its
@@ -92,7 +92,8 @@ export function highlights(prev: Match, next: Match, cat: Catalog): Highlight[] 
     const c = cat.byId.get(actor.id)!;
     const t = terrainOf(lane);
     const kind: Sport = lane.revealed && t.sport ? t.sport : c.sport;
-    const stat = specialty(c);
+    // the move comes from the stat the card plays with here: the terrain's, else its best one
+    const stat = axisOf(lane) ?? specialty(c);
     // a goalkeeper does not score: the clearance either keeps the lead (save) or not
     const keeper = kind === "foot" && /gardien/i.test(c.pos);
     const mine = lanePower(next, cat, li, side);

@@ -28,10 +28,13 @@ La partie est sauvegardée dans le navigateur (par appareil).
 - **Notes fondées sur le réel** : la note (45-97) de chaque athlète vient de son palmarès TheSportsDB — titres et
   distinctions pondérés (Ballon d'Or, MVP NBA, ceintures…), exploits (homme du match, matchs à 50 pts), bilans de combat
   UFC/PFL/KSW (victoires, KO, soumissions, combats pour le titre, têtes d'affiche), salaire et niveau actuel. Les stats
-  VIT/TEC/PUI suivent le profil réel (poste, taille, poids, âge, façon de gagner). Chaque fiche affiche « Pourquoi 94 ? »
+  VIT/TEC/PUI suivent le profil réel (poste, taille, poids lu dans la catégorie de l'athlète, âge, façon de gagner), et la
+  meilleure garde son avance même au sommet (99, pas trois stats bloquées à 99). Chaque fiche affiche « Pourquoi 94 ? »
   avec 3 faits (« 8× Ballon d'Or », « Bilan 19-2 »). La rareté est le rang dans son sport (top 2 % Mythique).
-- **Raretés** (chance par carte de pack) : Commun 70 %, Peu commun 20 % (+3 sur sa meilleure stat),
-  Rare 7,5 % (+5 partout + une capacité), Épique 2 % (capacité plus forte), Mythique 0,5 % (capacité signature).
+- **Raretés** (chance par carte de pack) : Commun 70 %, Peu commun 20 % (petite capacité), Rare 7,5 % (capacité),
+  Épique 2 % (capacité plus forte), Mythique 0,5 % (Légende, ou Ballon d'or pour les vrais lauréats). La capacité suit
+  la meilleure stat de l'athlète : Sprinteur ou Clutch en Vitesse, Meneur ou Capitaine en Technique, Mur ou Intimidation
+  en Puissance.
 - **Packs** : 1 pack gratuit par jour ; Standard 100, Sport 150, Élite 500 pièces. Épique garantie au plus tard au 20ᵉ pack
   sans Épique, Mythique au 100ᵉ. Doublons → poussière pour fabriquer la carte de son choix.
 - **Match « Terrains »** : deck de **12 cartes**, **6 tours**, énergie = numéro du tour (le chiffre en haut à droite d'une
@@ -42,9 +45,9 @@ La partie est sauvegardée dans le navigateur (par appareil).
   **2 terrains sur 3** (égalité : puissance totale).
   - Chaque terrain fait compter une stat (VIT, TEC, PUI ou ★) et a une règle (23 terrains).
   - **Temps forts** : après chaque révélation, chaque terrain où l'on a posé joue une action, dans le sport du terrain et
-    le style de la meilleure stat de la carte (« Haaland frappe — BUT ! », « Gobert dunke — DUNK ! », « Makhachev étrangle —
+    le style de la stat qui compte sur ce terrain, la meilleure de la carte sur un terrain « note » (« Haaland frappe — BUT ! », « Gobert dunke — DUNK ! », « Makhachev étrangle —
     SOUMIS ! ») ; « ARRÊT ! / CONTRÉ ! » si l'autre camp garde l'avantage. Fin de match : MVP avec son palmarès.
-  - **Puissance** d'une carte = sa **note** + des bonus tous annoncés : **+3 sport** pour les athlètes du sport du terrain (pelouse → foot, parquet → basket, cage → MMA, ring → catch), **+5** sur un terrain VIT/TEC/PUI pour les spécialistes de cette stat (leur meilleure stat), plus la règle du terrain, le collectif et les capacités. Touche une carte posée : « 54 de base +3 sport +2 terrain = 59 ».
+  - **Puissance** d'une carte = sa **base** + des bonus tous annoncés. Chaque terrain se joue sur une stat : sur un terrain **VIT**, la base est la Vitesse de la carte ; sur **TEC**, sa Technique ; sur **PUI**, sa Puissance ; sur un terrain « note » (et tant qu'un terrain est caché), sa **note**. Les 3 stats sont affichées sur chaque carte posée et en main, celle qui compte en jaune. Bonus : **+3 sport** pour les athlètes du sport du terrain (pelouse → foot, parquet → basket, cage → MMA, ring → catch), la règle du terrain, le collectif et les capacités. Touche une carte posée : « VIT 94 +3 sport +2 terrain = 99 » ; touche une carte de ta main : sa puissance sur chacun des 3 terrains.
     **Collectif** : +2 si un coéquipier du même club est sur le terrain, +1 pour la même nationalité.
     **Duos et rivalités réels** (`src/game/links.ts`) : Khabib et Makhachev, Curry et Durant, les Uso… +3 chacun s'ils
     jouent sur le même terrain ; une carte qui rejoint un terrain où son rival adverse était déjà (Messi / Ronaldo,
@@ -96,7 +99,7 @@ réelles (voir l'en-tête du script pour les pondérations) et `merge_v2.py` y a
 TheSportsDB. Les ids ne changent jamais : les collections sauvegardées restent valides.
 
 Quand TheSportsDB est incomplet, `pipeline/overrides.json` corrige une carte à la main (titres manquants, bilan de
-combat, gabarit, lignes « Pourquoi ? », note visée) avec la raison de chaque correction ; `ratings.py` l'applique à chaque
+combat, gabarit, style de jeu VIT/TEC/PUI, lignes « Pourquoi ? », note visée) avec la raison de chaque correction ; `ratings.py` l'applique à chaque
 recalcul. Une note visée fixe le rang de la carte dans son sport ; quand plusieurs cartes visent la même note, la suivante
 prend le rang juste en dessous. Aujourd'hui : Khabib Nurmagomedov, Gunther, Logan Paul, puis l'audit de décembre 2026
 (Tom Aspinall, Georges St-Pierre, Daniel Cormier, Zhang Weili, Julianna Peña, Alexa Grasso, Raquel Pennington,

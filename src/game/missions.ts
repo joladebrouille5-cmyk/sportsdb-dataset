@@ -1,12 +1,12 @@
 import type { Catalog, Level, Missions, MissionState, Save, Sport } from "./types";
-import { lanePower, standing, terrainOf, unitBreakdown, type Match } from "./match";
+import { axisOf, lanePower, specialty, standing, terrainOf, unitBreakdown, type Match } from "./match";
 import { makeRng, shuffle } from "./rng";
 
 /**
  * Daily missions: three a day, the same for the whole day (drawn from the date), progressed at the end of each match.
  * Each one pays coins when done; all three give a Standard pack.
  */
-export type MissionId = "win" | "win2" | "play3" | "sport3" | "sweep" | "career" | "big" | "home" | "power" | "hard";
+export type MissionId = "win" | "win2" | "play3" | "sport3" | "sweep" | "career" | "big" | "home" | "power" | "hard" | "stat";
 
 export interface MissionDef {
   id: MissionId;
@@ -31,6 +31,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "home", text: () => "Gagne un terrain avec le bonus de sport", target: 1, coins: 50 },
   { id: "power", text: () => "Atteins 220 de puissance sur un terrain", target: 1, coins: 60 },
   { id: "hard", text: () => "Gagne un match contre l'IA Normal ou Difficile", target: 1, coins: 60 },
+  { id: "stat", text: () => "Gagne un terrain VIT, TEC ou PUI avec une carte dont c'est la meilleure stat", target: 1, coins: 50 },
 ];
 export const MISSION_BY_ID = new Map(MISSIONS.map((m) => [m.id, m]));
 export const MISSIONS_PER_DAY = 3;
@@ -79,13 +80,15 @@ export interface MatchReport {
   placed: Record<Sport, number>;
   bigCard: boolean;
   homeLaneWon: boolean;
+  /** A VIT/TEC/PUI terrain won with one of the player's cards whose best stat is the terrain's. */
+  statLaneWon: boolean;
   bestLane: number;
 }
 
 export function matchReport(m: Match, cat: Catalog, result: MatchReport["result"], level: Level, careerWin: boolean): MatchReport {
   const st = standing(m, cat);
   const placed: Record<Sport, number> = { foot: 0, basket: 0, mma: 0, catch: 0 };
-  let bigCard = false, homeLaneWon = false, bestLane = 0;
+  let bigCard = false, homeLaneWon = false, statLaneWon = false, bestLane = 0;
   m.lanes.forEach((l, li) => {
     const mine = l.units.filter((u) => u.side === 0);
     for (const u of mine) {
@@ -96,8 +99,10 @@ export function matchReport(m: Match, cat: Catalog, result: MatchReport["result"
     const [a, b] = st.lanes[li];
     bestLane = Math.max(bestLane, lanePower(m, cat, li, 0));
     if (a > b && l.revealed && terrainOf(l).sport && mine.some((u) => unitBreakdown(m, cat, li, u).parts.some((p) => p.label === "sport"))) homeLaneWon = true;
+    const axis = axisOf(l);
+    if (a > b && axis && mine.some((u) => specialty(cat.byId.get(u.id)!) === axis)) statLaneWon = true;
   });
-  return { result, level, careerWin, lanesWon: st.won[0], placed, bigCard, homeLaneWon, bestLane };
+  return { result, level, careerWin, lanesWon: st.won[0], placed, bigCard, homeLaneWon, statLaneWon, bestLane };
 }
 
 /** How much a match moves a mission forward. */
@@ -123,6 +128,8 @@ function gain(id: MissionId, r: MatchReport, sport?: Sport): number {
       return r.bestLane >= POWER_GOAL ? 1 : 0;
     case "hard":
       return win && r.level >= 1 ? 1 : 0;
+    case "stat":
+      return r.statLaneWon ? 1 : 0;
   }
 }
 

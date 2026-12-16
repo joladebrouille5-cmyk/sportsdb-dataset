@@ -12,6 +12,9 @@ selon une courbe de coûts réaliste (coût moyen tiré entre 2,2 et 3,8), avec 
 >
 > **Mise à jour 3 (v4).** Les grands terrains passent de 11 à 4 (≈ 6,4 places par match) pour que la rareté compte de
 > nouveau. Voir « v4 » en fin de section propositions, avec la progression d'un joueur dans la Carrière.
+>
+> **Mise à jour 4 (v5).** Sur un terrain VIT, TEC ou PUI, chaque carte joue avec sa stat de cet axe au lieu de sa note,
+> et les stats sont corrigées à la source. Voir « v5 » en fin de section propositions.
 
 Précision : avec 1000 matchs (2000 decks), une tranche de 300 decks a une marge d'environ ±3 points ; une tranche de 50 decks, ±7.
 
@@ -274,6 +277,52 @@ La difficulté monte d'un tournoi à l'autre, et chaque tournoi devient jouable 
 (Boston Celtics) passe de l'IA Difficile à l'IA Normal : elle plafonnait à 25 % avec 13 packs, plus dure que la finale
 de la Ligue des champions qui vient après. Le Panthéon reste le défi de fin de jeu (34 % en finale à 33 packs).
 
+### v5 : la stat du terrain sert de base
+
+Les trois stats ne servaient presque à rien : seul un +5 pour les spécialistes les faisait entrer en jeu. Désormais, sur
+un terrain VIT, TEC ou PUI révélé, chaque carte joue avec sa stat de cet axe au lieu de sa note (le +5 disparaît). Sur
+les terrains « ★ », et tant qu'un terrain est caché, elle joue avec sa note. La même carte vaut donc plus ou moins selon
+le terrain : un sprinteur domine sous la pluie, un costaud dans l'Octogone.
+
+Les stats sont corrigées en même temps, dans `pipeline/ratings.py` :
+
+- les meilleures cartes ne sont plus bloquées à 99 dans deux ou trois stats, ce qui effaçait leur style : la meilleure
+  stat vaut 99 et les autres gardent leur écart (Messi, Curry et Makhachev passent en Technique) ;
+- le gabarit des combattantes et des catcheuses se lit dans leur propre catégorie de poids. Sur l'échelle des hommes,
+  toutes passaient pour légères, donc rapides : 91 % des combattantes MMA avaient la Vitesse pour meilleure stat et 2 %
+  la Puissance, contre 52 % et 37 % maintenant (hommes : 40 % et 46 %) ;
+- dix athlètes dont le dataset ne montre pas le style reçoivent un profil à la main (`style` dans
+  `pipeline/overrides.json`, avec la raison) : Mbappé, Haaland, Jokić, Adesanya, Topuria, Oliveira, Shevchenko,
+  Mackenzie Dern, Bianca Belair et Kofi Kingston.
+
+90 cartes sur 1800 changent de stats, 16 de capacité ; notes, raretés et coûts ne bougent pas.
+
+| | v4 | v5, règle seule | v5, règle et stats corrigées |
+|---|---:|---:|---:|
+| IA Normal : decks de rareté moyenne 0-0,5 / 0,5-1 / 1-1,5 / 1,5-2 / 2-2,5 | 10,6 / 37,0 / 53,5 / 59,5 / 51,2 % | 11,8 / 38,8 / 53,0 / 55,7 / 60,0 % | 8,6 / 38,8 / 52,7 / 56,1 / 60,7 % |
+| IA Normal : deck plus rare que l'adversaire de 0,15 à 0,5 / de 0,5 à 1 | 63,4 / 68,5 % | 61,8 / 64,0 % | 61,3 / 64,8 % |
+| IA Normal : victoires du deck selon la rareté de la carte, de Commun à Mythique | 43,9 / 49,9 / 53,6 / 55,8 / 53,3 % | 43,9 / 49,9 / 53,5 / 56,6 / 50,9 % | 43,6 / 49,8 / 53,6 / 56,8 / 52,1 % |
+| IA Normal : decks avec un coût 6 (sans) | 53,0 % (49,1 %) | 50,1 % (50,0 %) | 51,7 % (49,5 %) |
+| IA Difficile : decks de rareté moyenne 0,5-1 / 1-1,5 / 1,5-2 / 2-2,5 | 27,0 / 53,7 / 69,4 / 68,3 % | 33,3 / 50,2 / 63,4 / 71,9 % | 30,2 / 49,4 / 68,5 / 70,4 % |
+| IA Difficile : deck plus rare de 0,5 à 1 | 79,4 % | 73,4 % | 71,0 % |
+| IA Normal : puissance moyenne d'un camp sur un terrain en fin de match | 138 | 142 | 142 |
+
+(IA Normal : 1000 matchs, graine 7. IA Difficile : 300 matchs, graine 11.) L'équilibre tient : les écarts avec la v4
+restent dans la marge des tirages (environ ±5 points pour 300 decks, ±8 pour 140), et une collection plus rare gagne
+toujours plus souvent, du bas au haut de l'échelle.
+
+Progression d'un joueur (80 matchs par case, graine 13) :
+
+| packs ouverts | rareté moy. du deck | Facile | Normal | Difficile | Quartier | Nations | Combats | NBA | LDC | Panthéon |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 0,78 | 86 % | 39 % | 30 % | 63 % | 23 % | 28 % | 24 % | 30 % | 20 % |
+| 13 | 1,25 | 96 % | 75 % | 51 % | 83 % | 44 % | 57 % | 43 % | 38 % | 30 % |
+| 33 | 1,48 | 96 % | 76 % | 56 % | 81 % | 51 % | 61 % | 53 % | 51 % | 41 % |
+| 83 | 1,64 | 96 % | 80 % | 69 % | 86 % | 52 % | 63 % | 53 % | 50 % | 38 % |
+
+Même forme qu'en v4, à la marge près (±11 points par case) : chaque palier de packs rend plus fort, et le Panthéon reste
+le défi de fin de jeu.
+
 ### Ce qui reste inchangé
 
 Les ids (les sauvegardes restent valides). Depuis la v3, raretés et capacités suivent le palmarès réel.
@@ -281,7 +330,7 @@ Les ids (les sauvegardes restent valides). Depuis la v3, raretés et capacités 
 ## Reproduire
 
 ```bash
-npm run simulate -- 1000 1 7            # règle du jeu (note + bonus, places comptées)
+npm run simulate -- 1000 1 7            # règle du jeu (stat du terrain ou note, + bonus ; places comptées)
 npm run simulate -- 300 2 11            # IA Difficile
 npm run progression -- 80 13            # progression d'un joueur : niveaux d'IA et manches de la Carrière
 SLOTS="3,octogone=2" npm run simulate -- 1000 1 7   # hypothèse : 3 places partout, 2 dans l'Octogone

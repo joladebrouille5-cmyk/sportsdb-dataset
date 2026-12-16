@@ -30,20 +30,37 @@ Play Store et des anciens APK de test, se met à jour par-dessus elle-même et g
 
 ## Les clés de signature
 
-Elles ne sont jamais dans git : le dépôt est public.
+Elles ne sont jamais dans git, pas même dans un dépôt privé : ce qui entre dans l'historique git y reste, toute personne
+ou session qui a accès au dépôt les récupère, et un dépôt passé en public par erreur les publierait.
 
 - `android/keys/multisport-cles.jks` contient deux clés : `upload` (clé d'envoi Google Play) et `perso` (APK perso).
 - `android/keys/signing.properties` donne le nom du fichier et son mot de passe.
 - Le dossier `android/keys/` est ignoré par git (`android/.gitignore`).
 
-Le propriétaire du jeu en garde une copie (`cles-android-multisport.zip`). Dans une nouvelle session, décompresser ce
-zip dans `android/keys/`, puis lancer `npm run android`.
+Le propriétaire du jeu en garde une copie, `cles-android-multisport.zip` : dans un gestionnaire de mots de passe ou un
+espace cloud personnel, plus une seconde copie hors ligne (clé USB). Sur une nouvelle machine ou dans une nouvelle
+session :
 
-Sans les clés, le script prévient et construit quand même :
+```bash
+npm run android:keys -- chemin/vers/cles-android-multisport.zip    # vérifie les deux clés, puis les copie
+npm run android
+```
 
-- l'APK perso est signé avec la clé de test de la machine, il ne s'installe donc pas par-dessus l'appli perso déjà
-  installée ;
-- l'AAB n'est pas signé et la Play Console le refuse.
+`npm run android` s'arrête si les clés manquent ou ne sont pas les bonnes : un APK perso signé avec une autre clé ne
+s'installerait pas par-dessus l'appli déjà installée, et la Play Console refuserait le fichier Play Store. Après le
+build, le script vérifie encore la signature des deux fichiers. Pour un essai jetable sans les clés :
+`CLE_DE_TEST=1 npm run android` (un seul APK, nommé `…-CLE-DE-TEST.apk`, signé avec la clé de test de la machine).
+
+Empreintes SHA-256 des certificats. Elles sont publiques (tout APK signé les montre) et servent à reconnaître les
+bonnes clés :
+
+| clé | certificat | SHA-256 |
+|---|---|---|
+| perso | CN=Multi-Sport TCG perso | `91:EC:A5:F6:C4:2F:9E:D9:22:59:CC:D7:A4:B7:ED:E5:3F:65:65:67:90:63:16:BA:9B:4B:95:8B:C7:80:BF:90` |
+| upload | CN=Multi-Sport TCG upload | `AE:6F:0A:BF:15:83:A7:8C:5A:F1:7F:54:83:CB:0F:80:34:2D:17:C2:E8:D1:A6:F1:4F:9B:38:00:A7:B0:81:80` |
+
+Vérifier un fichier : `scripts/android-keys.sh verify builds/MultiSportTCG-perso-<version>.apk perso` (ou un `.aab`
+avec `upload`).
 
 Si une clé est perdue :
 

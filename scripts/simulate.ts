@@ -3,7 +3,8 @@
  *
  *   npm run simulate -- [matches=1000] [level=1] [seed=7] [offset=0] [cards.json]
  *
- * The app's rule is base power = note. offset K (what-if, nothing changes in the app) makes it note − K.
+ * The app's rule: a card's base power is its stat on the terrain's axis (VIT/TEC/PUI), its note on "★" terrains.
+ * offset K (what-if, nothing changes in the app) lowers notes and stats by K.
  * Modelled by lowering notes, stats and the terrains' stat thresholds by K in memory.
  *
  * Decks: 12 random distinct cards following a realistic cost curve (mean cost drawn in 2.2-3.8, then
@@ -132,7 +133,7 @@ function table(title: string, key: (r: Row) => number, edges: number[], label: (
     if (g.length) console.log(`| ${label(edges[i], edges[i + 1])} | ${g.length} | ${pct(g.reduce((a, r) => a + r.score, 0) / g.length)} |`);
   }
 }
-console.log(`# Simulation d'équilibrage — ${N} matchs IA (niveau ${LEVEL}) contre IA, graine ${SEED}${OFFSET ? ` — HYPOTHÈSE puissance de base = note − ${OFFSET}` : " — puissance de base = note"}`);
+console.log(`# Simulation d'équilibrage — ${N} matchs IA (niveau ${LEVEL}) contre IA, graine ${SEED}${OFFSET ? ` — HYPOTHÈSE puissance de base = note − ${OFFSET}` : " — base = stat du terrain (VIT/TEC/PUI), note sur ★"}`);
 console.log(`\nDurée ${((Date.now() - t0) / 1000).toFixed(0)} s · puissance moyenne d'un camp sur un terrain en fin de match : ${(laneSum / laneN).toFixed(0)} · cartes posées par camp : ${(placed / N).toFixed(1)} sur ${(cap / N).toFixed(1)} places`);
 const draws = rows.filter((r) => r.score === 0.5).length / 2;
 console.log(`Matchs nuls : ${draws} (${pct(draws / N)})`);

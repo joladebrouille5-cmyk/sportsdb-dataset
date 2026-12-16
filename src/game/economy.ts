@@ -20,7 +20,7 @@ export function newSave(cat: Catalog, rng: Rng): Save {
   }
   const save: Save = {
     v: 1, coins: 0, dust: 0, owned, unopened: Array.from({ length: STARTER_PACKS }, () => ({ kind: "standard" as const })),
-    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0, rebalV2: true, rebalV3: true, newsV4: true,
+    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0, rebalV2: true, rebalV3: true, newsV4: true, newsV5: true,
   };
   return { ...save, deck: autoDeck(ownedCards(save, cat)) };
 }
@@ -78,6 +78,7 @@ function sanitize(s: Record<string, unknown>, cat: Catalog): Save | null {
     rebalV3: flag(s.rebalV3),
     tutoV3: flag(s.tutoV3),
     newsV4: flag(s.newsV4),
+    newsV5: flag(s.newsV5),
   };
   if (Array.isArray(s.career)) save.career = s.career.filter((x): x is string => typeof x === "string");
   if (validMissions(s.missions)) save.missions = s.missions;

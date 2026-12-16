@@ -10,9 +10,9 @@
   "note": 97,
   "cost": 6,
   "stats": {
-   "VIT": 94,
-   "TEC": 99,
-   "PUI": 99
+   "VIT": 99,
+   "TEC": 95,
+   "PUI": 89
   },
   "ability": {
    "name": "Légende",
@@ -119,8 +119,8 @@
   "cost": 6,
   "stats": {
    "VIT": 99,
-   "TEC": 99,
-   "PUI": 92
+   "TEC": 98,
+   "PUI": 91
   },
   "ability": {
    "name": "Ballon d’or",
@@ -226,8 +226,8 @@
   "note": 96,
   "cost": 6,
   "stats": {
-   "VIT": 93,
-   "TEC": 99,
+   "VIT": 90,
+   "TEC": 97,
    "PUI": 99
   },
   "ability": {
@@ -388,8 +388,8 @@
   "note": 96,
   "cost": 6,
   "stats": {
-   "VIT": 93,
-   "TEC": 98,
+   "VIT": 96,
+   "TEC": 90,
    "PUI": 99
   },
   "ability": {
@@ -496,7 +496,7 @@
   "note": 95,
   "cost": 6,
   "stats": {
-   "VIT": 92,
+   "VIT": 91,
    "TEC": 99,
    "PUI": 99
   },
@@ -552,7 +552,7 @@
   "stats": {
    "VIT": 99,
    "TEC": 97,
-   "PUI": 91
+   "PUI": 90
   },
   "ability": {
    "name": "Légende",
@@ -766,9 +766,9 @@
   "note": 94,
   "cost": 6,
   "stats": {
-   "VIT": 95,
+   "VIT": 93,
    "TEC": 99,
-   "PUI": 92
+   "PUI": 90
   },
   "ability": {
    "name": "Légende",
@@ -1323,8 +1323,8 @@
   "note": 93,
   "cost": 6,
   "stats": {
-   "VIT": 90,
-   "TEC": 95,
+   "VIT": 89,
+   "TEC": 94,
    "PUI": 99
   },
   "ability": {
@@ -1352,7 +1352,7 @@
   "stats": {
    "VIT": 95,
    "TEC": 99,
-   "PUI": 90
+   "PUI": 89
   },
   "ability": {
    "name": "Légende",
@@ -2156,9 +2156,9 @@
   "note": 95,
   "cost": 6,
   "stats": {
-   "VIT": 99,
+   "VIT": 98,
    "TEC": 99,
-   "PUI": 92
+   "PUI": 91
   },
   "ability": {
    "name": "Ballon d’or",
@@ -6575,9 +6575,9 @@
   "note": 97,
   "cost": 6,
   "stats": {
-   "VIT": 99,
+   "VIT": 96,
    "TEC": 99,
-   "PUI": 94
+   "PUI": 90
   },
   "ability": {
    "name": "Ballon d’or",
@@ -22464,9 +22464,9 @@
   "note": 93,
   "cost": 6,
   "stats": {
-   "VIT": 90,
+   "VIT": 89,
    "TEC": 99,
-   "PUI": 95
+   "PUI": 94
   },
   "ability": {
    "name": "Légende",
@@ -22518,9 +22518,9 @@
   "note": 96,
   "cost": 6,
   "stats": {
-   "VIT": 99,
+   "VIT": 96,
    "TEC": 99,
-   "PUI": 93
+   "PUI": 90
   },
   "ability": {
    "name": "Légende",
@@ -22545,9 +22545,9 @@
   "note": 93,
   "cost": 6,
   "stats": {
-   "VIT": 93,
+   "VIT": 92,
    "TEC": 99,
-   "PUI": 92
+   "PUI": 91
   },
   "ability": {
    "name": "Légende",
@@ -22734,9 +22734,9 @@
   "note": 97,
   "cost": 6,
   "stats": {
-   "VIT": 94,
+   "VIT": 91,
    "TEC": 99,
-   "PUI": 99
+   "PUI": 97
   },
   "ability": {
    "name": "Légende",
@@ -22842,8 +22842,8 @@
   "note": 95,
   "cost": 6,
   "stats": {
-   "VIT": 93,
-   "TEC": 96,
+   "VIT": 90,
+   "TEC": 93,
    "PUI": 99
   },
   "ability": {
@@ -32248,7 +32248,7 @@
   "note": 94,
   "cost": 6,
   "stats": {
-   "VIT": 91,
+   "VIT": 90,
    "TEC": 97,
    "PUI": 99
   },
@@ -32302,9 +32302,9 @@
   "note": 95,
   "cost": 6,
   "stats": {
-   "VIT": 95,
+   "VIT": 92,
    "TEC": 99,
-   "PUI": 94
+   "PUI": 91
   },
   "ability": {
    "name": "Légende",
@@ -32356,13 +32356,13 @@
   "note": 89,
   "cost": 5,
   "stats": {
-   "VIT": 88,
-   "TEC": 90,
-   "PUI": 95
+   "VIT": 92,
+   "TEC": 97,
+   "PUI": 84
   },
   "ability": {
-   "name": "Intimidation",
-   "text": "Les adverses ici ont −3."
+   "name": "Capitaine",
+   "text": "Tes cartes du même sport ici +2."
   },
   "img": "img/p/34171673.webp",
   "bg": null,
@@ -32461,9 +32461,9 @@
   "note": 72,
   "cost": 3,
   "stats": {
-   "VIT": 83,
-   "TEC": 76,
-   "PUI": 63
+   "VIT": 78,
+   "TEC": 79,
+   "PUI": 65
   },
   "ability": {
    "name": "Régulier",
@@ -32515,9 +32515,9 @@
   "note": 97,
   "cost": 6,
   "stats": {
-   "VIT": 99,
+   "VIT": 96,
    "TEC": 99,
-   "PUI": 95
+   "PUI": 91
   },
   "ability": {
    "name": "Légende",
@@ -32542,13 +32542,13 @@
   "note": 89,
   "cost": 5,
   "stats": {
-   "VIT": 98,
+   "VIT": 84,
    "TEC": 91,
-   "PUI": 84
+   "PUI": 98
   },
   "ability": {
-   "name": "Clutch",
-   "text": "+4 si tu perds ce terrain."
+   "name": "Intimidation",
+   "text": "Les adverses ici ont −3."
   },
   "img": "img/p/34163195.webp",
   "bg": null,
@@ -32569,13 +32569,13 @@
   "note": 88,
   "cost": 5,
   "stats": {
-   "VIT": 97,
-   "TEC": 86,
-   "PUI": 87
+   "VIT": 84,
+   "TEC": 89,
+   "PUI": 97
   },
   "ability": {
-   "name": "Clutch",
-   "text": "+4 si tu perds ce terrain."
+   "name": "Intimidation",
+   "text": "Les adverses ici ont −3."
   },
   "img": "img/p/34228379.webp",
   "bg": null,
@@ -32597,8 +32597,8 @@
   "cost": 6,
   "stats": {
    "VIT": 99,
-   "TEC": 95,
-   "PUI": 98
+   "TEC": 94,
+   "PUI": 96
   },
   "ability": {
    "name": "Légende",
@@ -32650,13 +32650,13 @@
   "note": 89,
   "cost": 5,
   "stats": {
-   "VIT": 95,
-   "TEC": 92,
-   "PUI": 86
+   "VIT": 88,
+   "TEC": 98,
+   "PUI": 88
   },
   "ability": {
-   "name": "Clutch",
-   "text": "+4 si tu perds ce terrain."
+   "name": "Capitaine",
+   "text": "Tes cartes du même sport ici +2."
   },
   "img": "img/p/34171042.webp",
   "bg": null,
@@ -32704,13 +32704,13 @@
   "note": 84,
   "cost": 5,
   "stats": {
-   "VIT": 93,
-   "TEC": 84,
-   "PUI": 81
+   "VIT": 86,
+   "TEC": 93,
+   "PUI": 79
   },
   "ability": {
-   "name": "Clutch",
-   "text": "+4 si tu perds ce terrain."
+   "name": "Capitaine",
+   "text": "Tes cartes du même sport ici +2."
   },
   "img": "img/p/34171679.webp",
   "bg": null,
@@ -32921,8 +32921,8 @@
   "cost": 6,
   "stats": {
    "VIT": 99,
-   "TEC": 94,
-   "PUI": 91
+   "TEC": 93,
+   "PUI": 90
   },
   "ability": {
    "name": "Légende",
@@ -33321,13 +33321,13 @@
   "note": 83,
   "cost": 4,
   "stats": {
-   "VIT": 94,
-   "TEC": 84,
+   "VIT": 84,
+   "TEC": 94,
    "PUI": 77
   },
   "ability": {
-   "name": "Sprinteur",
-   "text": "+3 si c’est ta 1re carte ici."
+   "name": "Meneur",
+   "text": "Tes autres cartes ici +2."
   },
   "img": "img/p/34219434.webp",
   "bg": null,
@@ -34264,8 +34264,8 @@
   "cost": 2,
   "stats": {
    "VIT": 77,
-   "TEC": 63,
-   "PUI": 58
+   "TEC": 60,
+   "PUI": 60
   },
   "ability": {
    "name": "Régulier",
@@ -34289,13 +34289,13 @@
   "note": 75,
   "cost": 4,
   "stats": {
-   "VIT": 86,
+   "VIT": 69,
    "TEC": 76,
-   "PUI": 69
+   "PUI": 86
   },
   "ability": {
-   "name": "Sprinteur",
-   "text": "+3 si c’est ta 1re carte ici."
+   "name": "Mur",
+   "text": "Les adverses ici ont −2."
   },
   "img": "img/p/34171629.webp",
   "bg": null,
@@ -34316,13 +34316,13 @@
   "note": 72,
   "cost": 3,
   "stats": {
-   "VIT": 85,
-   "TEC": 68,
-   "PUI": 69
+   "VIT": 79,
+   "TEC": 63,
+   "PUI": 80
   },
   "ability": {
-   "name": "Régulier",
-   "text": "+1 si posée au tour 1 ou 2."
+   "name": "Endurant",
+   "text": "+1 au dernier tour."
   },
   "img": "img/p/34231733.webp",
   "bg": null,
@@ -34551,8 +34551,8 @@
   "cost": 3,
   "stats": {
    "VIT": 85,
-   "TEC": 76,
-   "PUI": 67
+   "TEC": 75,
+   "PUI": 68
   },
   "ability": {
    "name": "Sprinteur",
@@ -34810,8 +34810,8 @@
   "cost": 4,
   "stats": {
    "VIT": 91,
-   "TEC": 80,
-   "PUI": 75
+   "TEC": 78,
+   "PUI": 77
   },
   "ability": {
    "name": "Sprinteur",
@@ -35397,8 +35397,8 @@
   "cost": 4,
   "stats": {
    "VIT": 94,
-   "TEC": 84,
-   "PUI": 77
+   "TEC": 83,
+   "PUI": 78
   },
   "ability": {
    "name": "Sprinteur",
@@ -35902,13 +35902,13 @@
   "note": 69,
   "cost": 3,
   "stats": {
-   "VIT": 82,
-   "TEC": 68,
-   "PUI": 63
+   "VIT": 62,
+   "TEC": 69,
+   "PUI": 82
   },
   "ability": {
-   "name": "Régulier",
-   "text": "+1 si posée au tour 1 ou 2."
+   "name": "Endurant",
+   "text": "+1 au dernier tour."
   },
   "img": "img/p/34249751.webp",
   "bg": null,
@@ -35978,8 +35978,8 @@
   "cost": 3,
   "stats": {
    "VIT": 81,
-   "TEC": 68,
-   "PUI": 61
+   "TEC": 66,
+   "PUI": 63
   },
   "ability": {
    "name": "Régulier",
@@ -36210,8 +36210,8 @@
   "cost": 4,
   "stats": {
    "VIT": 88,
-   "TEC": 77,
-   "PUI": 72
+   "TEC": 75,
+   "PUI": 74
   },
   "ability": {
    "name": "Sprinteur",
@@ -36286,13 +36286,13 @@
   "note": 84,
   "cost": 5,
   "stats": {
-   "VIT": 89,
-   "TEC": 90,
-   "PUI": 79
+   "VIT": 79,
+   "TEC": 87,
+   "PUI": 92
   },
   "ability": {
-   "name": "Capitaine",
-   "text": "Tes cartes du même sport ici +2."
+   "name": "Intimidation",
+   "text": "Les adverses ici ont −3."
   },
   "img": "img/p/34228830.webp",
   "bg": null,
@@ -36362,9 +36362,9 @@
   "note": 71,
   "cost": 3,
   "stats": {
-   "VIT": 77,
-   "TEC": 80,
-   "PUI": 62
+   "VIT": 72,
+   "TEC": 84,
+   "PUI": 63
   },
   "ability": {
    "name": "Régulier",
@@ -36565,13 +36565,13 @@
   "note": 82,
   "cost": 4,
   "stats": {
-   "VIT": 89,
-   "TEC": 88,
-   "PUI": 75
+   "VIT": 75,
+   "TEC": 87,
+   "PUI": 90
   },
   "ability": {
-   "name": "Sprinteur",
-   "text": "+3 si c’est ta 1re carte ici."
+   "name": "Mur",
+   "text": "Les adverses ici ont −2."
   },
   "img": "img/p/34253817.webp",
   "bg": null,
@@ -36642,13 +36642,13 @@
   "note": 69,
   "cost": 3,
   "stats": {
-   "VIT": 82,
-   "TEC": 66,
-   "PUI": 65
+   "VIT": 72,
+   "TEC": 60,
+   "PUI": 81
   },
   "ability": {
-   "name": "Régulier",
-   "text": "+1 si posée au tour 1 ou 2."
+   "name": "Endurant",
+   "text": "+1 au dernier tour."
   },
   "img": "img/p/34255384.webp",
   "bg": null,
@@ -36669,9 +36669,9 @@
   "note": 60,
   "cost": 2,
   "stats": {
-   "VIT": 71,
+   "VIT": 49,
    "TEC": 62,
-   "PUI": 53
+   "PUI": 75
   },
   "ability": null,
   "img": "img/p/34254888.webp",
@@ -36844,9 +36844,9 @@
   "note": 59,
   "cost": 2,
   "stats": {
-   "VIT": 74,
+   "VIT": 49,
    "TEC": 61,
-   "PUI": 48
+   "PUI": 74
   },
   "ability": null,
   "img": "img/p/34255553.webp",
@@ -37020,9 +37020,9 @@
   "note": 53,
   "cost": 1,
   "stats": {
-   "VIT": 52,
-   "TEC": 49,
-   "PUI": 64
+   "VIT": 43,
+   "TEC": 54,
+   "PUI": 68
   },
   "ability": null,
   "img": "img/p/34254458.webp",
@@ -37951,9 +37951,9 @@
   "note": 49,
   "cost": 1,
   "stats": {
-   "VIT": 64,
+   "VIT": 47,
    "TEC": 51,
-   "PUI": 38
+   "PUI": 55
   },
   "ability": null,
   "img": "img/p/34217032.webp",
@@ -38260,9 +38260,9 @@
   "note": 55,
   "cost": 2,
   "stats": {
-   "VIT": 67,
+   "VIT": 63,
    "TEC": 44,
-   "PUI": 60
+   "PUI": 64
   },
   "ability": null,
   "img": "img/p/34259142.webp",
@@ -38480,9 +38480,9 @@
   "note": 51,
   "cost": 1,
   "stats": {
-   "VIT": 66,
-   "TEC": 50,
-   "PUI": 43
+   "VIT": 49,
+   "TEC": 48,
+   "PUI": 62
   },
   "ability": null,
   "img": "img/p/34218077.webp",
@@ -38577,9 +38577,9 @@
   "note": 59,
   "cost": 2,
   "stats": {
-   "VIT": 73,
+   "VIT": 58,
    "TEC": 62,
-   "PUI": 48
+   "PUI": 63
   },
   "ability": null,
   "img": "img/p/34217587.webp",
@@ -38863,9 +38863,9 @@
   "note": 62,
   "cost": 2,
   "stats": {
-   "VIT": 77,
-   "TEC": 54,
-   "PUI": 61
+   "VIT": 57,
+   "TEC": 58,
+   "PUI": 77
   },
   "ability": null,
   "img": "img/p/34217936.webp",
@@ -39457,8 +39457,8 @@
   "note": 47,
   "cost": 1,
   "stats": {
-   "VIT": 60,
-   "TEC": 51,
+   "VIT": 59,
+   "TEC": 52,
    "PUI": 36
   },
   "ability": null,
@@ -39772,9 +39772,9 @@
   "note": 62,
   "cost": 2,
   "stats": {
-   "VIT": 61,
-   "TEC": 76,
-   "PUI": 54
+   "VIT": 51,
+   "TEC": 69,
+   "PUI": 72
   },
   "ability": null,
   "img": "img/p/34160693.webp",
@@ -39797,8 +39797,8 @@
   "cost": 1,
   "stats": {
    "VIT": 60,
-   "TEC": 45,
-   "PUI": 36
+   "TEC": 44,
+   "PUI": 37
   },
   "ability": null,
   "img": "img/p/34199370.webp",
@@ -39987,9 +39987,9 @@
   "note": 46,
   "cost": 1,
   "stats": {
-   "VIT": 57,
+   "VIT": 40,
    "TEC": 52,
-   "PUI": 35
+   "PUI": 52
   },
   "ability": null,
   "img": "img/p/34217747.webp",
@@ -40179,8 +40179,8 @@
   "cost": 2,
   "stats": {
    "VIT": 72,
-   "TEC": 55,
-   "PUI": 50
+   "TEC": 51,
+   "PUI": 54
   },
   "ability": null,
   "img": "img/p/34171818.webp",
@@ -40579,8 +40579,8 @@
   "cost": 2,
   "stats": {
    "VIT": 75,
-   "TEC": 58,
-   "PUI": 53
+   "TEC": 55,
+   "PUI": 56
   },
   "ability": null,
   "img": "img/p/34254285.webp",
@@ -40746,8 +40746,8 @@
   "cost": 1,
   "stats": {
    "VIT": 61,
-   "TEC": 47,
-   "PUI": 36
+   "TEC": 46,
+   "PUI": 37
   },
   "ability": null,
   "img": "img/p/34256009.webp",
@@ -40793,9 +40793,9 @@
   "note": 48,
   "cost": 1,
   "stats": {
-   "VIT": 63,
+   "VIT": 40,
    "TEC": 47,
-   "PUI": 40
+   "PUI": 63
   },
   "ability": null,
   "img": "img/p/34257592.webp",
@@ -40816,9 +40816,9 @@
   "note": 48,
   "cost": 1,
   "stats": {
-   "VIT": 63,
-   "TEC": 47,
-   "PUI": 40
+   "VIT": 62,
+   "TEC": 42,
+   "PUI": 46
   },
   "ability": null,
   "img": "img/p/34171801.webp",
@@ -40959,9 +40959,9 @@
   "note": 50,
   "cost": 1,
   "stats": {
-   "VIT": 65,
-   "TEC": 50,
-   "PUI": 41
+   "VIT": 61,
+   "TEC": 49,
+   "PUI": 46
   },
   "ability": null,
   "img": "img/p/34166544.webp",
@@ -41694,9 +41694,9 @@
   "note": 59,
   "cost": 2,
   "stats": {
-   "VIT": 74,
-   "TEC": 61,
-   "PUI": 48
+   "VIT": 51,
+   "TEC": 60,
+   "PUI": 71
   },
   "ability": null,
   "img": "img/p/34219398.webp",
@@ -41928,13 +41928,13 @@
   "note": 91,
   "cost": 5,
   "stats": {
-   "VIT": 97,
-   "TEC": 96,
-   "PUI": 86
+   "VIT": 86,
+   "TEC": 99,
+   "PUI": 91
   },
   "ability": {
-   "name": "Clutch",
-   "text": "+4 si tu perds ce terrain."
+   "name": "Capitaine",
+   "text": "Tes cartes du même sport ici +2."
   },
   "img": "img/p/34160768.webp",
   "bg": null,
@@ -42061,9 +42061,9 @@
   "note": 73,
   "cost": 3,
   "stats": {
-   "VIT": 64,
-   "TEC": 85,
-   "PUI": 76
+   "VIT": 85,
+   "TEC": 76,
+   "PUI": 64
   },
   "ability": {
    "name": "Régulier",
@@ -42115,9 +42115,9 @@
   "note": 76,
   "cost": 4,
   "stats": {
-   "VIT": 80,
-   "TEC": 85,
-   "PUI": 69
+   "VIT": 69,
+   "TEC": 86,
+   "PUI": 79
   },
   "ability": {
    "name": "Meneur",
@@ -42295,8 +42295,8 @@
   "note": 66,
   "cost": 3,
   "stats": {
-   "VIT": 74,
-   "TEC": 73,
+   "VIT": 69,
+   "TEC": 78,
    "PUI": 57
   },
   "ability": {
@@ -42424,9 +42424,9 @@
   "note": 60,
   "cost": 2,
   "stats": {
-   "VIT": 58,
-   "TEC": 75,
-   "PUI": 53
+   "VIT": 49,
+   "TEC": 70,
+   "PUI": 67
   },
   "ability": null,
   "img": "img/p/34168593.webp",
@@ -42447,13 +42447,13 @@
   "note": 81,
   "cost": 4,
   "stats": {
-   "VIT": 75,
-   "TEC": 91,
-   "PUI": 83
+   "VIT": 85,
+   "TEC": 74,
+   "PUI": 90
   },
   "ability": {
-   "name": "Meneur",
-   "text": "Tes autres cartes ici +2."
+   "name": "Mur",
+   "text": "Les adverses ici ont −2."
   },
   "img": "img/p/34163186.webp",
   "bg": null,
@@ -42577,8 +42577,8 @@
   "note": 84,
   "cost": 5,
   "stats": {
-   "VIT": 91,
-   "TEC": 88,
+   "VIT": 90,
+   "TEC": 89,
    "PUI": 79
   },
   "ability": {
@@ -42675,8 +42675,8 @@
   "note": 73,
   "cost": 3,
   "stats": {
-   "VIT": 85,
-   "TEC": 76,
+   "VIT": 86,
+   "TEC": 75,
    "PUI": 64
   },
   "ability": {
@@ -42916,13 +42916,13 @@
   "note": 81,
   "cost": 4,
   "stats": {
-   "VIT": 92,
-   "TEC": 82,
-   "PUI": 75
+   "VIT": 81,
+   "TEC": 76,
+   "PUI": 92
   },
   "ability": {
-   "name": "Sprinteur",
-   "text": "+3 si c’est ta 1re carte ici."
+   "name": "Mur",
+   "text": "Les adverses ici ont −2."
   },
   "img": "img/p/34168383.webp",
   "bg": null,
@@ -42993,8 +42993,8 @@
   "cost": 3,
   "stats": {
    "VIT": 62,
-   "TEC": 76,
-   "PUI": 81
+   "TEC": 75,
+   "PUI": 82
   },
   "ability": {
    "name": "Endurant",
@@ -43041,9 +43041,9 @@
   "note": 97,
   "cost": 6,
   "stats": {
-   "VIT": 94,
+   "VIT": 90,
    "TEC": 99,
-   "PUI": 99
+   "PUI": 96
   },
   "ability": {
    "name": "Légende",
@@ -43096,8 +43096,8 @@
   "cost": 3,
   "stats": {
    "VIT": 79,
-   "TEC": 63,
-   "PUI": 62
+   "TEC": 61,
+   "PUI": 64
   },
   "ability": {
    "name": "Régulier",
@@ -43169,8 +43169,8 @@
   "note": 54,
   "cost": 1,
   "stats": {
-   "VIT": 68,
-   "TEC": 57,
+   "VIT": 69,
+   "TEC": 56,
    "PUI": 43
   },
   "ability": null,
@@ -43213,8 +43213,8 @@
   "note": 51,
   "cost": 1,
   "stats": {
-   "VIT": 48,
-   "TEC": 66,
+   "VIT": 52,
+   "TEC": 62,
    "PUI": 45
   },
   "ability": null,
@@ -43258,9 +43258,9 @@
   "note": 47,
   "cost": 1,
   "stats": {
-   "VIT": 44,
-   "TEC": 62,
-   "PUI": 41
+   "VIT": 36,
+   "TEC": 54,
+   "PUI": 57
   },
   "ability": null,
   "img": "img/p/34160778.webp",
@@ -43411,8 +43411,8 @@
   "note": 60,
   "cost": 2,
   "stats": {
-   "VIT": 66,
-   "TEC": 71,
+   "VIT": 63,
+   "TEC": 74,
    "PUI": 49
   },
   "ability": null,
@@ -43478,9 +43478,9 @@
   "note": 49,
   "cost": 1,
   "stats": {
-   "VIT": 53,
-   "TEC": 59,
-   "PUI": 41
+   "VIT": 38,
+   "TEC": 51,
+   "PUI": 64
   },
   "ability": null,
   "img": "img/p/34168391.webp",
@@ -43617,7 +43617,7 @@
   "stats": {
    "VIT": 91,
    "TEC": 99,
-   "PUI": 97
+   "PUI": 98
   },
   "ability": {
    "name": "Légende",
@@ -43737,9 +43737,9 @@
   "note": 56,
   "cost": 2,
   "stats": {
-   "VIT": 68,
-   "TEC": 61,
-   "PUI": 45
+   "VIT": 46,
+   "TEC": 57,
+   "PUI": 71
   },
   "ability": null,
   "img": "img/p/34172138.webp",
@@ -43829,9 +43829,9 @@
   "note": 50,
   "cost": 1,
   "stats": {
-   "VIT": 61,
-   "TEC": 56,
-   "PUI": 39
+   "VIT": 49,
+   "TEC": 59,
+   "PUI": 47
   },
   "ability": null,
   "img": "img/p/34168382.webp",
@@ -44074,9 +44074,9 @@
   "note": 74,
   "cost": 3,
   "stats": {
-   "VIT": 85,
-   "TEC": 74,
-   "PUI": 69
+   "VIT": 83,
+   "TEC": 67,
+   "PUI": 78
   },
   "ability": {
    "name": "Sprinteur",
@@ -44259,8 +44259,8 @@
   "note": 50,
   "cost": 1,
   "stats": {
-   "VIT": 64,
-   "TEC": 53,
+   "VIT": 65,
+   "TEC": 52,
    "PUI": 39
   },
   "ability": null,
@@ -44281,13 +44281,13 @@
   "note": 69,
   "cost": 3,
   "stats": {
-   "VIT": 81,
-   "TEC": 72,
-   "PUI": 60
+   "VIT": 61,
+   "TEC": 70,
+   "PUI": 82
   },
   "ability": {
-   "name": "Régulier",
-   "text": "+1 si posée au tour 1 ou 2."
+   "name": "Endurant",
+   "text": "+1 au dernier tour."
   },
   "img": "img/p/34199335.webp",
   "bg": null,
@@ -44419,9 +44419,9 @@
   "note": 46,
   "cost": 1,
   "stats": {
-   "VIT": 38,
-   "TEC": 56,
-   "PUI": 50
+   "VIT": 42,
+   "TEC": 52,
+   "PUI": 51
   },
   "ability": null,
   "img": "img/p/34232640.webp",
@@ -44464,8 +44464,8 @@
   "cost": 2,
   "stats": {
    "VIT": 77,
-   "TEC": 59,
-   "PUI": 56
+   "TEC": 57,
+   "PUI": 58
   },
   "ability": null,
   "img": "img/p/34232659.webp",
@@ -44486,9 +44486,9 @@
   "note": 46,
   "cost": 1,
   "stats": {
-   "VIT": 55,
-   "TEC": 39,
-   "PUI": 51
+   "VIT": 61,
+   "TEC": 40,
+   "PUI": 43
   },
   "ability": null,
   "img": "img/p/34232669.webp",
@@ -44506,8 +44506,8 @@
   "note": 46,
   "cost": 1,
   "stats": {
-   "VIT": 56,
-   "TEC": 38,
+   "VIT": 59,
+   "TEC": 35,
    "PUI": 50
   },
   "ability": null,
@@ -44529,8 +44529,8 @@
   "cost": 1,
   "stats": {
    "VIT": 61,
-   "TEC": 47,
-   "PUI": 36
+   "TEC": 44,
+   "PUI": 39
   },
   "ability": null,
   "img": "img/p/34232668.webp",
@@ -44599,9 +44599,9 @@
   "note": 45,
   "cost": 1,
   "stats": {
-   "VIT": 58,
-   "TEC": 34,
-   "PUI": 49
+   "VIT": 60,
+   "TEC": 37,
+   "PUI": 44
   },
   "ability": null,
   "img": "img/p/34232661.webp",
@@ -44619,9 +44619,9 @@
   "note": 49,
   "cost": 1,
   "stats": {
-   "VIT": 58,
-   "TEC": 42,
-   "PUI": 54
+   "VIT": 64,
+   "TEC": 43,
+   "PUI": 46
   },
   "ability": null,
   "img": "img/p/34232660.webp",

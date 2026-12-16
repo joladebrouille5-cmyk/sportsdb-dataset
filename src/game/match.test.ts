@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCatalog } from "./cards";
-import { AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, energyOf, newMatch, playBlock, previewBreakdown, specialty, standing, unitBreakdown, unitPower, winner, type Match, type Play } from "./match";
+import { AFFINITY, applyPlays, axisOf, baseOf, breakdownText, canPlay, capacityOf, endTurn, energyOf, newMatch, playBlock, previewBreakdown, specialty, standing, unitBreakdown, unitPower, winner, type Match, type Play } from "./match";
 import { CARTON, drawTwists, OLA, TWIST_BY_ID } from "./twists";
 import { DUO, RIVAL } from "./links";
 import { aiDeck, aiPlays } from "./matchAi";
@@ -30,13 +30,25 @@ function setup(cards: Card[], hand0: number[], hand1: number[], tids = ["vestiai
 const power = (m: Match, cat: ReturnType<typeof makeCatalog>, li: number, i = 0) => unitPower(m, cat, li, m.lanes[li].units[i]);
 
 describe("power", () => {
-  it("base = note; a typed terrain gives AXIS_BONUS to the specialists of its stat only", () => {
-    const c = mk({ note: 70, stats: { VIT: 88.6, TEC: 50, PUI: 70 } });
+  it("a VIT/TEC/PUI terrain plays each card on that stat; a ★ or hidden terrain on its note", () => {
+    const c = mk({ note: 70, stats: { VIT: 88, TEC: 50, PUI: 71 } });
+    const s = setup([c], [c.id], [], ["vague", "formation", "vestiaire"]); // VIT, TEC, ★
+    expect(s.m.lanes.map(axisOf)).toEqual(["VIT", "TEC", undefined]);
+    expect(baseOf(c, s.m.lanes[0])).toEqual({ label: "VIT", v: 88 });
+    expect(baseOf(c, s.m.lanes[1])).toEqual({ label: "TEC", v: 50 });
+    expect(baseOf(c, s.m.lanes[2])).toEqual({ label: "Note", v: 70 });
+    s.m.lanes[0].revealed = false;
+    expect(axisOf(s.m.lanes[0])).toBeUndefined();
+    expect(baseOf(c, s.m.lanes[0])).toEqual({ label: "Note", v: 70 });
     expect(specialty(c)).toBe("VIT");
-    expect(axisBonus(c, "VIT")).toBe(AXIS_BONUS);
-    expect(axisBonus(c, "TEC")).toBe(0);
-    expect(axisBonus(c, "★")).toBe(0);
     expect(specialty(mk({ stats: { VIT: 60, TEC: 70, PUI: 70 } }))).toBe("TEC"); // ties: VIT, then TEC
+  });
+
+  it("the same card is strong where its stat is high and weak where it is low", () => {
+    const sprinter = mk({ note: 70, stats: { VIT: 85, TEC: 66, PUI: 59 } });
+    const s = setup([sprinter], [sprinter.id], [], ["vague", "formation", "octogone"]); // VIT, TEC (Communes +3), PUI
+    const at = (li: number) => previewBreakdown(s.m, s.cat, 0, [], sprinter.id, li)!.total;
+    expect([at(0), at(1), at(2)]).toEqual([85, 66 + 3, 59]);
   });
 
   it("the breakdown adds up to the power and reads in one line", () => {
@@ -44,9 +56,11 @@ describe("power", () => {
     const s = setup([a, b], [a.id, b.id], [], ["synth", "vestiaire", "vestiaire"]); // foot, TEC, cost 1-2 : +2
     const x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 0 }]);
     const bd = unitBreakdown(x, s.cat, 0, x.lanes[0].units[0]);
-    expect(bd.total).toBe(54 + AFFINITY + 2 + 2);
     expect(bd.total).toBe(unitPower(x, s.cat, 0, x.lanes[0].units[0]));
-    expect(breakdownText(bd)).toBe(`54 de base +${AFFINITY} sport +2 club +2 terrain = ${54 + AFFINITY + 4}`);
+    expect(bd.total).toBe(60 + AFFINITY + 2 + 2); // synth is a TEC terrain: a plays on its TEC (60)
+    expect(breakdownText(bd)).toBe(`TEC 60 +${AFFINITY} sport +2 club +2 terrain = ${60 + AFFINITY + 4}`);
+    const v = { ...x, lanes: x.lanes.map((l, i) => (i === 0 ? { ...l, tid: "vestiaire" } : l)) };
+    expect(breakdownText(unitBreakdown(v, s.cat, 0, v.lanes[0].units[0]))).toBe("Note 54 +2 club = 56");
   });
 
   it("hidden terrains promise no number; revealed ones preview the exact power", () => {
@@ -54,7 +68,7 @@ describe("power", () => {
     const s = setup([a], [a.id], [], ["pluie", "vague", "vestiaire"]);
     s.m.lanes[1].revealed = false;
     expect(previewBreakdown(s.m, s.cat, 0, [], a.id, 1)).toBeNull();
-    expect(previewBreakdown(s.m, s.cat, 0, [], a.id, 0)!.total).toBe(70 + AFFINITY + AXIS_BONUS);
+    expect(previewBreakdown(s.m, s.cat, 0, [], a.id, 0)!.total).toBe(60 + AFFINITY); // pluie: foot, VIT (60)
   });
 
   it("terrain axis, sport affinity and club/nationality bonuses", () => {
@@ -62,7 +76,7 @@ describe("power", () => {
     const a = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } }), b = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } });
     const s = setup([a, b], [a.id, b.id], [], ["pluie", "vague", "vestiaire"]);
     const x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 2 }]);
-    expect(power(x, s.cat, 0)).toBe(70 + AXIS_BONUS + AFFINITY - 3);
+    expect(power(x, s.cat, 0)).toBe(90 + AFFINITY - 3); // its VIT, +3 foot, −3 for VIT ≥ 85 in the rain
     expect(power(x, s.cat, 2)).toBe(70);
 
     const c = mk({ team: "Club", nat: "France" }), d = mk({ team: "Club", nat: "France" });
@@ -139,7 +153,7 @@ describe("abilities from cards-v2.json", () => {
     const r2 = mk({ ability: ab("Régulier", "+1 si posée au tour 1 ou 2.") });
     const s2 = setup([r2], [r2.id], [], ["vestiaire", "vestiaire", "sansregles"], 1);
     const z = applyPlays(s2.m, s2.cat, 0, [{ id: r2.id, lane: 2 }]);
-    expect(power(z, s2.cat, 2)).toBe(r2.note + axisBonus(r2, "PUI"));
+    expect(power(z, s2.cat, 2)).toBe(r2.stats.PUI); // Match sans règles: PUI terrain, no ability
   });
 });
 

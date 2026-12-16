@@ -12,8 +12,6 @@ export const HAND_MAX = 7;
 export const AFFINITY = 3;
 export const CLUB = 2;
 export const NAT = 1;
-/** Typed terrain (VIT/TEC/PUI): cards whose best stat is that one ("spécialistes") gain this, announced on the terrain. */
-export const AXIS_BONUS = 5;
 /** Final power of a card is never below this. */
 export const MIN_POWER = 1;
 
@@ -48,9 +46,20 @@ export const capacityOf = (m: Match) => m.lanes.reduce((a, l) => a + slotsOf(l),
 /** A card's best stat; ties go to VIT, then TEC, then PUI. */
 export const specialty = (c: Card): StatKey => (c.stats.VIT >= c.stats.TEC && c.stats.VIT >= c.stats.PUI ? "VIT" : c.stats.TEC >= c.stats.PUI ? "TEC" : "PUI");
 
-/** Bonus of a terrain axis: AXIS_BONUS for the specialists of that stat, nothing on "★" terrains. */
-export function axisBonus(c: Card, axis: StatKey | "★"): number {
-  return axis !== "★" && specialty(c) === axis ? AXIS_BONUS : 0;
+/**
+ * The stat a terrain is played on once revealed: on a VIT, TEC or PUI terrain every card plays with that stat instead
+ * of its note (a sprinter shines on a speed terrain, a heavyweight on a power one). Undefined on "★" terrains and on
+ * terrains not revealed yet: cards play with their note there.
+ */
+export const axisOf = (l: Lane): StatKey | undefined => {
+  const s = terrainOf(l).stat;
+  return l.revealed && s !== "★" ? s : undefined;
+};
+
+/** What a card's power starts from on a lane: its stat on the terrain's axis ("VIT 94"), else its note ("Note 97"). */
+export function baseOf(c: Card, l: Lane): Part {
+  const k = axisOf(l);
+  return k ? { label: k, v: c.stats[k] } : { label: "Note", v: c.note };
 }
 
 const sportsCount = (cards: Card[]) => new Set(cards.map((c) => c.sport)).size;
@@ -66,21 +75,22 @@ export function energyOf(m: Match, side: Side): number {
   return m.turn + (t && (t.id === "additionnel" || (t.id === "remontada" && t.side === side)) ? 1 : 0);
 }
 
-/** One line of a card's power: "de base", "sport", "VIT", "terrain", "club", "pays", "duo", "rivalité", an event or an ability name. */
+/** One line of a card's power: the base ("VIT", "TEC", "PUI" or "Note"), then "sport", "terrain", "club", "pays", "duo", "rivalité", an event or an ability name. */
 export interface Part { label: string; v: number }
 export interface Breakdown { parts: Part[]; total: number; double: boolean }
 
 /**
- * Power of a placed card, itemised: the note, then every bonus with what gives it. The total is the sum of the
- * parts (at least MIN_POWER), doubled on a Finale terrain; unitPower returns that same total, so what the player
- * reads is exactly what counts. `clutch` = false skips Clutch bonuses (used to decide who is losing).
+ * Power of a placed card, itemised: its base (the terrain's stat, or the note on a "★" or hidden terrain), then every
+ * bonus with what gives it. The total is the sum of the parts (at least MIN_POWER), doubled on a Finale terrain;
+ * unitPower returns that same total, so what the player reads is exactly what counts. `clutch` = false skips Clutch
+ * bonuses (used to decide who is losing).
  */
 export function unitBreakdown(m: Match, cat: Catalog, li: number, u: Unit, clutch = true): Breakdown {
   const lane = m.lanes[li];
   const t = terrainOf(lane);
   const fx = fxOf(lane);
   const c = cat.byId.get(u.id)!;
-  const parts: Part[] = [{ label: "de base", v: c.note }];
+  const parts: Part[] = [baseOf(c, lane)];
   const add = (label: string, v: number) => {
     if (!v) return;
     const p = parts.find((x) => x.label === label);
@@ -88,7 +98,6 @@ export function unitBreakdown(m: Match, cat: Catalog, li: number, u: Unit, clutc
     else parts.push({ label, v });
   };
   if (lane.revealed && t.sport === c.sport) add("sport", AFFINITY);
-  if (lane.revealed) add(t.stat, axisBonus(c, t.stat));
   add("terrain", u.mod);
 
   const own = lane.units.filter((o) => o.side === u.side);
@@ -163,11 +172,11 @@ export function unitBreakdown(m: Match, cat: Catalog, li: number, u: Unit, clutc
 /** Current power of a placed card (see unitBreakdown). */
 export const unitPower = (m: Match, cat: Catalog, li: number, u: Unit, clutch = true): number => unitBreakdown(m, cat, li, u, clutch).total;
 
-/** "54 de base +3 sport +5 VIT = 62" (Finale: "… = 62 ×2 = 124"). */
+/** "VIT 94 +3 sport +2 club = 99", "Note 54 +2 terrain = 56" (Finale: "… = 62 ×2 = 124"). */
 export function breakdownText(b: Breakdown): string {
   const [base, ...rest] = b.parts;
   const sum = b.double ? b.total / 2 : b.total;
-  const body = [`${base.v} de base`, ...rest.map((p) => `${p.v > 0 ? "+" : "−"}${Math.abs(p.v)} ${p.label}`)].join(" ");
+  const body = [`${base.label} ${base.v}`, ...rest.map((p) => `${p.v > 0 ? "+" : "−"}${Math.abs(p.v)} ${p.label}`)].join(" ");
   return `${body} = ${sum}${b.double ? ` ×2 = ${b.total}` : ""}`;
 }
 
