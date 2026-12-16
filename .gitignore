@@ -4,3 +4,4 @@ pipeline/.cache/
 __pycache__/
 .pytest_cache/
 *.apk
+*.tsbuildinfo
