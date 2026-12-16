@@ -7,7 +7,7 @@
   Saut énorme puis écrasement en haut. Toutes les Épiques/Mythiques coûtent 5.
 
 ## Nouveau modèle (cards-v2.json, 1 800 cartes, ids inchangés)
-- `note` : note globale, puissance de base en match.
+- `note` : note globale ; puissance de base en match = note − 48 (minimum 1).
   Commun 45-65 · Peu commun 60-75 · Rare 72-85 · Épique 83-92 · Mythique 90-97.
   Zones chevauchantes : la rareté est un plafond, pas un passe-droit.
 - `stats` : 3 axes VIT / TEC / PUI, profilés par poste et sport
@@ -38,7 +38,7 @@
 
 ## Migration
 1. Remplacer cards.json par cards-v2.json (adapter le chargeur : stats est un objet).
-2. Puissance en match = note + bonus terrain/capacité/synergie.
+2. Puissance en match = (note − 48, minimum 1) + bonus terrain/capacité/synergie (rééquilibrage après simulation).
    Terrain « TEC » : bonus basé sur l'écart TEC - note (spécialiste récompensé).
 3. Sauvegardes : ids et raretés inchangés, collection conservée.
    Prévoir un message « Les cartes ont été rééquilibrées ».

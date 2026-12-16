@@ -9,6 +9,10 @@ export const HAND_MAX = 7;
 export const AFFINITY = 2;
 export const CLUB = 2;
 export const NAT = 1;
+/** Base power = note − NOTE_OFFSET (minimum 1): a cost-1 card no longer gives 3× more power per energy than a cost-6 one. */
+export const NOTE_OFFSET = 48;
+/** Final power of a card is never below this. */
+export const MIN_POWER = 1;
 
 export type Side = 0 | 1;
 export interface Unit { uid: number; id: number; side: Side; turn: number; mod: number }
@@ -35,14 +39,17 @@ export const slotsOf = (l: Lane) => (l.revealed && terrainOf(l).slots) || SLOTS;
 
 /**
  * Bonus from the terrain axis: on a VIT/TEC/PUI terrain a card gains max(0, stat − note),
- * which rewards specialists; "★" terrains (and hidden ones) give the note alone.
+ * which rewards specialists; "★" terrains (and hidden ones) give no axis bonus.
  */
 export function axisBonus(c: Card, axis: StatKey | "★"): number {
   return axis === "★" ? 0 : Math.max(0, Math.round(c.stats[axis] - c.note));
 }
 
-/** Note + terrain-axis bonus, before modifiers, synergies and abilities. */
-export const basePower = (c: Card, l: Lane): number => c.note + (l.revealed ? axisBonus(c, terrainOf(l).stat) : 0);
+/** Power from the note alone: note − NOTE_OFFSET, at least MIN_POWER (note 73 → 25, note 45 → 1). */
+export const notePower = (c: Card): number => Math.max(MIN_POWER, c.note - NOTE_OFFSET);
+
+/** Note power + terrain-axis bonus, before modifiers, synergies and abilities. */
+export const basePower = (c: Card, l: Lane): number => notePower(c) + (l.revealed ? axisBonus(c, terrainOf(l).stat) : 0);
 
 const sportsCount = (cards: Card[]) => new Set(cards.map((c) => c.sport)).size;
 
@@ -103,6 +110,7 @@ export function unitPower(m: Match, cat: Catalog, li: number, u: Unit, clutch = 
       }
     });
   }
+  p = Math.max(MIN_POWER, p);
   return double ? p * 2 : p;
 }
 

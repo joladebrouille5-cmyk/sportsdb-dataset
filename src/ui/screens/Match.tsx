@@ -7,14 +7,14 @@ import { validateDeck } from "../../game/deck";
 import { rewardFor } from "../../game/economy";
 import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
 import {
-  applyPlays, basePower, canPlay, endTurn, energyUsed, newMatch, playBlock, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
+  applyPlays, basePower, canPlay, notePower, endTurn, energyUsed, newMatch, playBlock, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
   type Block, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
 import { aiDeck, aiPlays } from "../../game/matchAi";
 import type { Card as CardT, Level } from "../../game/types";
 
 const TUTO = [
-  { t: "3 terrains", b: "La puissance d'une carte, c'est sa note. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne l'écart entre cette stat et sa note ; ★ = la note seule. Chaque terrain a sa règle : touche-le pour la lire. Les terrains se dévoilent aux tours 1, 2 et 3." },
+  { t: "3 terrains", b: "Puissance de base = note − 48 (minimum 1) : une carte notée 73 vaut 25. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne en plus l'écart entre cette stat et sa note ; ★ = pas de bonus. Chaque terrain a sa règle : touche-le pour la lire. Les terrains se dévoilent aux tours 1, 2 et 3." },
   { t: "Pose tes cartes", b: "Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : sa fiche s'ouvre avec un bouton par terrain et la puissance qu'elle y aurait. Un athlète sur le terrain de son sport gagne +2 ; même club ou même pays sur un terrain : ils se boostent." },
   { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Tant que le tour n'est pas fini, appui long sur une carte posée pour la reprendre. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte." },
 ];
@@ -24,7 +24,7 @@ const AXIS_TEXT: Record<string, string> = {
   VIT: "Axe VIT : chaque carte gagne l'écart entre sa VIT et sa note (si positif).",
   TEC: "Axe TEC : chaque carte gagne l'écart entre sa TEC et sa note (si positif).",
   PUI: "Axe PUI : chaque carte gagne l'écart entre sa PUI et sa note (si positif).",
-  "★": "Axe ★ : seule la note compte, sans bonus de stat.",
+  "★": "Axe ★ : pas de bonus de stat, seule la note compte.",
 };
 
 /** Tap opens, a long press (≥ 450 ms) triggers `onLong` instead. */
@@ -61,7 +61,7 @@ function UnitTile({ c, power, staged, fresh, delay, onTap, onLong }: { c: CardT;
     >
       <img src={c.img} alt="" draggable={false} />
       <span className="ucost">{c.cost}</span>
-      <span className={`upw ${power < c.note ? "neg" : power > c.note ? "pos" : ""}`}>{power}</span>
+      <span className={`upw ${power < notePower(c) ? "neg" : power > notePower(c) ? "pos" : ""}`}>{power}</span>
     </button>
   );
 }
@@ -339,8 +339,9 @@ export function Match() {
           const c = cat.byId.get(sheetUnit.id)!;
           const lane = v.lanes[sheet.li];
           const p = unitPower(v, cat, sheet.li, sheetUnit);
-          const axis = basePower(c, lane) - c.note;
-          const other = p - c.note - axis;
+          const base = notePower(c);
+          const axis = basePower(c, lane) - base;
+          const other = p - base - axis;
           const isStaged = sheetUnit.side === 0 && sheetUnit.uid >= m.uid;
           return (
             <div className="modal sheet" onClick={() => setSheet(null)}>
@@ -350,7 +351,7 @@ export function Match() {
                   <p className="power-line">
                     Puissance sur {laneName(sheet.li)} : <b>{p}</b>
                     <small>
-                      note {c.note}
+                      note {c.note} → base {base}
                       {axis > 0 && ` · axe +${axis}`}
                       {other !== 0 && ` · effets ${other > 0 ? "+" : "−"}${Math.abs(other)}`}
                     </small>

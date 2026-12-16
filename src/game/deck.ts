@@ -1,6 +1,6 @@
 import { DECK_SIZE } from "./constants";
 import type { Card, Catalog, Save } from "./types";
-import { axisBonus } from "./match";
+import { axisBonus, notePower } from "./match";
 import type { AbKind } from "./abilities";
 
 export function validateDeck(ids: number[], save: Save, cat: Catalog): { ok: boolean; reason?: string } {
@@ -15,12 +15,12 @@ const AB_VALUE: Record<AbKind, number> = {
   regulier: 0.5, endurant: 1, sprinteur: 0.6, mur: 1.5, meneur: 1.2, capitaine: 0.8, clutch: 0.5, ballondor: 5, legende: 1,
 };
 
-/** Rough strength of a card on an unknown terrain: note, average axis bonus, ability. */
+/** Rough strength of a card on an unknown terrain: note power, average axis bonus, ability. */
 export function cardValue(c: Card): number {
   const axes = (["VIT", "TEC", "PUI"] as const).map((k) => axisBonus(c, k));
   const axis = (0.65 * axes.reduce((a, b) => a + b, 0)) / 3; // ~2/3 of the terrains are typed
   const ab = c.ab ? AB_VALUE[c.ab.k] * c.ab.v + (c.ab.k === "legende" ? 3 * (c.ab.w ?? 0) : 0) : 0;
-  return c.note + axis + ab;
+  return notePower(c) + axis + ab;
 }
 
 /** Target number of cards per energy cost (sums to 12). */

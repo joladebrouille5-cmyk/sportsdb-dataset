@@ -3,8 +3,9 @@
  *
  *   npm run simulate -- [matches=1000] [level=1] [seed=7] [offset=0] [cards.json]
  *
- * offset K (what-if, nothing changes in the app): base power = note − K instead of note. Modelled by
- * lowering notes, stats and the terrains' stat thresholds by K in memory, so axis bonuses stay identical.
+ * The app's rule is base power = note − NOTE_OFFSET (48), minimum 1. offset K (what-if, nothing changes
+ * in the app) shifts it further to note − (48 + K); K may be negative. Modelled by lowering notes, stats
+ * and the terrains' stat thresholds by K in memory, so axis bonuses stay identical.
  *
  * Decks: 12 random distinct cards following a realistic cost curve (mean cost drawn in 2.2-3.8, then
  * 12 costs around it), each deck with its own rarity profile, so average rarity and cost both vary.
@@ -12,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { makeCatalog } from "../src/game/cards";
-import { endTurn, newMatch, standing, TURNS, winner, type Match, type Side } from "../src/game/match";
+import { endTurn, MIN_POWER, newMatch, NOTE_OFFSET, standing, TURNS, winner, type Match, type Side } from "../src/game/match";
 import { aiPlays } from "../src/game/matchAi";
 import { makeRng, shuffle, type Rng } from "../src/game/rng";
 import type { Card, Level } from "../src/game/types";
@@ -124,7 +125,7 @@ function table(title: string, key: (r: Row) => number, edges: number[], label: (
     if (g.length) console.log(`| ${label(edges[i], edges[i + 1])} | ${g.length} | ${pct(g.reduce((a, r) => a + r.score, 0) / g.length)} |`);
   }
 }
-console.log(`# Simulation d'équilibrage — ${N} matchs IA (niveau ${LEVEL}) contre IA, graine ${SEED}${OFFSET ? ` — HYPOTHÈSE puissance de base = note − ${OFFSET}` : ""}`);
+console.log(`# Simulation d'équilibrage — ${N} matchs IA (niveau ${LEVEL}) contre IA, graine ${SEED}${OFFSET ? ` — HYPOTHÈSE puissance de base = note − ${NOTE_OFFSET + OFFSET}` : ` — puissance de base = note − ${NOTE_OFFSET} (min ${MIN_POWER})`}`);
 console.log(`\nDurée ${((Date.now() - t0) / 1000).toFixed(0)} s · puissance moyenne d'un camp sur un terrain en fin de match : ${(laneSum / laneN).toFixed(0)}`);
 const draws = rows.filter((r) => r.score === 0.5).length / 2;
 console.log(`Matchs nuls : ${draws} (${pct(draws / N)})`);
@@ -140,7 +141,7 @@ for (let r = 0; r < 5; r++) {
   const ww = ids.reduce((a, id) => a + (winWith.get(id) ?? 0), 0);
   console.log(`| ${RARITY[r]} | ${n} | ${pct(pl / n)} | ${pct(ww / n)} |`);
 }
-console.log(`\n## Par coût\n\n| coût | cartes | decks contenant | jouée (si dans le deck) | victoires du deck | note moy. | (note − offset) / ⚡ |\n|---:|---:|---:|---:|---:|---:|---:|`);
+console.log(`\n## Par coût\n\n| coût | cartes | decks contenant | jouée (si dans le deck) | victoires du deck | note moy. | puissance de base / ⚡ |\n|---:|---:|---:|---:|---:|---:|---:|`);
 for (let k = 1; k <= 6; k++) {
   const ids = [...inDeck.keys()].filter((id) => cat.byId.get(id)!.cost === k);
   const n = ids.reduce((a, id) => a + inDeck.get(id)!, 0);
@@ -148,7 +149,8 @@ for (let k = 1; k <= 6; k++) {
   const ww = ids.reduce((a, id) => a + (winWith.get(id) ?? 0), 0);
   const all = byCost.get(k) ?? [];
   const note = all.reduce((a, c) => a + realNote.get(c.id)!, 0) / all.length;
-  console.log(`| ${k} | ${all.length} | ${n} | ${pct(pl / n)} | ${pct(ww / n)} | ${note.toFixed(1)} | ${((note - OFFSET) / k).toFixed(1)} |`);
+  const base = all.reduce((a, c) => a + Math.max(MIN_POWER, realNote.get(c.id)! - NOTE_OFFSET - OFFSET), 0) / all.length;
+  console.log(`| ${k} | ${all.length} | ${n} | ${pct(pl / n)} | ${pct(ww / n)} | ${note.toFixed(1)} | ${(base / k).toFixed(1)} |`);
 }
 console.log(`\nCartes coût 6 en main au tour 6 : ${tr.drawn6}, posées : ${tr.played6} (${pct(tr.played6 / Math.max(1, tr.drawn6))}).`);
 const w6 = rows.filter((r) => r.has6), wo6 = rows.filter((r) => !r.has6);

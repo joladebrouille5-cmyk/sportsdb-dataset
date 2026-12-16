@@ -34,7 +34,7 @@ La partie est sauvegardée dans le navigateur (par appareil).
   Les deux camps posent en secret, puis tout se révèle (celui qui mène révèle d'abord). Après le tour 6, gagne
   **2 terrains sur 3** (égalité : puissance totale).
   - Chaque terrain fait compter une stat (VIT, END, TEC, PUI ou la meilleure) et a une règle (23 terrains).
-  - **Puissance** d'une carte ≈ (stat − 25) / 6. **Affinité** : +2 sur le terrain de son sport.
+  - **Puissance de base** d'une carte = note − 48 (minimum 1) ; sur un terrain VIT/TEC/PUI, + l'écart stat − note s'il est positif. **Affinité** : +2 sur le terrain de son sport.
     **Collectif** : +2 si un coéquipier du même club est sur le terrain, +1 pour la même nationalité.
   - **Capacités** (Rare et plus) : Buteur, Mur, Meneur de jeu, Capitaine, Showman, K.-O., Pressing, Recrue, Remontada,
     Relais, Coach, Clutch… et les signatures Mythiques (Ballon d'or, Icône, Soumission, Finisher).

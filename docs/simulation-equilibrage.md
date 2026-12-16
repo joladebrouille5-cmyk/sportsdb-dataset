@@ -3,7 +3,10 @@
 Script : `scripts/simulate.ts`, à lancer avec `npm run simulate -- [matchs] [niveau IA] [graine] [K] [cartes.json]`.
 Les matchs se jouent IA contre IA avec le vrai moteur (`src/game`). Chaque deck compte 12 cartes tirées au hasard
 selon une courbe de coûts réaliste (coût moyen tiré entre 2,2 et 3,8), avec un profil de rareté propre à chaque deck.
-**Aucune règle ni aucune carte n'a été modifiée dans l'app** : les hypothèses (K, coûts) n'existent que dans le script.
+> **Mise à jour : la proposition 1 est appliquée dans le jeu** (puissance de base = note − 48, minimum 1, voir
+> `NOTE_OFFSET` et `MIN_POWER` dans `src/game/match.ts`). Les résultats ci-dessous décrivent l'**ancienne** règle
+> « puissance = note » ; ceux de la nouvelle règle sont dans la section « Après application ».
+> Depuis, l'argument K du script s'ajoute à 48 (K = 0 = règle du jeu).
 
 Précision : avec 1000 matchs (2000 decks), une tranche de 300 decks a une marge d'environ ±3 points ; une tranche de 50 decks, ±7.
 
@@ -109,7 +112,7 @@ Decks avec ≥ 1 carte coût 6 : 33.1 % de victoires (432) · sans : 54.7 % (156
 Cartes coût 6 en main au tour 6 : 124, posées : 45 (36.3 %).
 Decks avec ≥ 1 carte coût 6 : 33.1 % de victoires (130) · sans : 54.7 % (470).
 
-## Propositions chiffrées (non appliquées)
+## Propositions chiffrées
 
 ### Pourquoi les notes et les coûts seuls ne suffisent pas
 
@@ -129,7 +132,7 @@ autant par énergie qu'une carte à 1 ⚡. C'est impossible dans la plage 45-97,
 En revanche, la grille de coûts suit presque exactement `note ≈ 40 + 10 × coût`. Elle est cohérente si l'on compte
 la puissance **au-dessus d'un plancher** plutôt que la note brute.
 
-### Proposition 1 (recommandée) : puissance de base = note − K, avec un minimum de 1
+### Proposition 1 (appliquée avec K = 48) : puissance de base = note − K, avec un minimum de 1
 
 Le bonus d'axe `max(0, stat − note)` ne change pas. La note affichée sur la carte reste la même ; seule la puissance
 en match est décalée de K. Résultats sur 1000 matchs (IA Normal, graine 7) :
@@ -159,6 +162,27 @@ victoires et les cartes coût 6 en main au tour 6 sont posées à 89 % au lieu d
 reculent (39,8 % → 35,4 %). L'effet reste dans la marge de bruit : **non recommandé pour l'instant**. Une fois K fixé,
 les cartes coût 6 ne sont plus injouables en pratique.
 
+### Après application (règle du jeu actuelle)
+
+Dans le jeu, le minimum de 1 vaut pour la base **et** pour la puissance finale d'une carte : un Mur adverse ne peut
+pas la rendre négative. La simulation de départ ne l'avait pas, d'où de petits écarts avec la ligne K = 48.
+
+| | IA Normal, 1000 matchs | IA Difficile, 300 matchs |
+|---|---:|---:|
+| deck rareté 0,5 – 1 | 51,5 % | 44,5 % |
+| deck rareté 1 – 1,5 | 52,5 % | 55,5 % |
+| deck rareté 1,5 – 2 | 48,1 % | 48,9 % |
+| deck rareté 2 – 2,5 | 41,7 % | 43,3 % (30 decks) |
+| deck +0,5 à +1 de rareté que l'adversaire | 50,0 % | 59,0 % |
+| coût moyen 2 – 2,5 | 52,6 % | 41,4 % |
+| coût moyen 3,5 – 4 | 42,8 % | 44,5 % |
+| coût moyen ≥ 4 | 34,9 % (83 decks) | 33,3 % (21 decks) |
+| decks avec ≥ 1 coût 6 | 45,4 % (sans : 51,3 %) | 40,8 % (sans : 52,6 %) |
+| coûts 6 posés quand en main au tour 6 | 86 % | 44 % |
+
+Avant, l'écart allait de 28 % à 78 % selon la rareté ; les decks de rareté moyenne 0,5 à 2 (93 % des
+decks) sont maintenant tous entre 48 et 53 % avec l'IA Normal. Restent un peu faibles : les decks très chers (coût moyen ≥ 4) et ceux presque tout Communs, deux cas rares.
+
 ### Ce qui reste inchangé
 
 Les raretés, les ids et les capacités. Aucune proposition ne touche aux sauvegardes.
@@ -166,8 +190,8 @@ Les raretés, les ids et les capacités. Aucune proposition ne touche aux sauveg
 ## Reproduire
 
 ```bash
-npm run simulate -- 1000 1 7            # règles actuelles
+npm run simulate -- 1000 1 7            # règle du jeu (note − 48)
 npm run simulate -- 300 2 11            # IA Difficile
-npm run simulate -- 1000 1 7 48         # proposition 1, K = 48
-npm run simulate -- 1000 1 7 48 cartes-modifiées.json   # proposition 2 (fichier de cartes au même schéma)
+npm run simulate -- 1000 1 7 2          # hypothèse note − 50
+npm run simulate -- 1000 1 7 0 cartes-modifiées.json    # proposition 2 (fichier de cartes au même schéma)
 ```
