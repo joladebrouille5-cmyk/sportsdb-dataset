@@ -77,6 +77,10 @@ python3 pipeline/merge_v2.py                                  # -> public/data/c
 réelles (voir l'en-tête du script pour les pondérations) et `merge_v2.py` y ajoute la bio, le drapeau, l'écusson et l'id
 TheSportsDB. Les ids ne changent jamais : les collections sauvegardées restent valides.
 
+Quand TheSportsDB est incomplet, `pipeline/overrides.json` corrige une carte à la main (titres manquants, bilan de
+combat, gabarit, lignes « Pourquoi ? », note visée) avec la raison de chaque correction ; `ratings.py` l'applique à chaque
+recalcul. Aujourd'hui : Khabib Nurmagomedov, Gunther, Logan Paul.
+
 Le script récupère le profil complet des ~4 300 footballeurs candidats via l'API TheSportsDB v2 (clé Premium requise ;
 réponses mises en cache dans `pipeline/.cache/`), calcule les stats (notoriété, salaire, palmarès MMA, physique, poste),
 les raretés par sport et le coût en énergie, puis télécharge uniquement les ~1 800 photos utiles en WebP.

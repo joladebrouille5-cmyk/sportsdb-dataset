@@ -16,6 +16,9 @@
   catégorie légère → VIT). Capacité = rareté × meilleure stat ; Ballon d'or réservé aux lauréats.
 - `facts` : 3 lignes affichées sous « Pourquoi 94 ? ». Ids inchangés ; 740 cartes changent de rareté (message unique).
 - Simulation (1000 matchs, IA Normal) : victoires selon la rareté des cartes 47-52 %, équilibre conservé.
+- Corrections à la main (`pipeline/overrides.json`) quand les données sont trouées : la carte prend dans son sport le rang
+  qui donne la note visée, rareté et coût suivent, les parts de rareté restent fixes. Khabib 95 Mythique (29-0, champion
+  UFC), Gunther 87 Épique (champion du monde WWE 2024), Logan Paul 76 Rare (champion des États-Unis WWE 2023).
 
 ## Nouveau modèle (cards-v2.json, 1 800 cartes, ids inchangés)
 - `note` : note globale, puissance de base en match.

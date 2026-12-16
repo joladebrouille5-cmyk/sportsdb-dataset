@@ -1,6 +1,6 @@
-import os, sys
+import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from ratings import NOTE_CURVE, cost_of, curve, honour_rule, honour_facts, milestone_facts, parse_fight, rarity_by_rank
+from ratings import NOTE_CURVE, cost_of, curve, honour_rule, honour_facts, milestone_facts, parse_fight, place_fixed, rarity_by_rank
 
 RANGES = [(45, 65), (60, 75), (72, 85), (83, 92), (90, 97)]  # DESIGN-V2: note range of each rarity
 
@@ -36,3 +36,31 @@ def test_fight_lines_and_exploits():
     assert parse_fight("Bantamweight \tSong Yadong \tdef. \tUmar Nurmagomedov \tKO (punch) \t2 \t1:48 \t")[:2] == ("songyadong", "umarnurmagomedov")
     assert parse_fight("Main card") is None
     assert milestone_facts(["UEFA Champions League Player Of The Match"] * 3 + ["LaLiga Hat-Trick"]) == ["3× homme du match", "1 triplé"]
+
+
+def test_hand_set_note_takes_matching_rank():
+    n = 380
+    rows = [{"c": {"id": i}} for i in range(n)]
+    overrides = {5: {"note": 95}, 300: {"note": 76}}
+    out = place_fixed(rows, overrides)
+    assert len(out) == n and {r["c"]["id"] for r in out} == set(range(n))
+    notes = {r["c"]["id"]: round(curve(1 - k / (n - 1))) for k, r in enumerate(out)}
+    assert notes[5] == 95 and notes[300] == 76
+    others = [r["c"]["id"] for r in out if r["c"]["id"] not in overrides]
+    assert others == sorted(others)  # the other cards keep their order
+
+
+def test_overrides_file_is_well_formed():
+    with open(os.path.join(os.path.dirname(__file__), "..", "overrides.json"), encoding="utf-8") as f:
+        data = json.load(f)
+    with open(os.path.join(os.path.dirname(__file__), "..", "..", "public", "data", "cards.json"), encoding="utf-8") as f:
+        cards = {c["id"]: c for c in json.load(f)}
+    for key, o in data.items():
+        if key.startswith("_"):
+            continue
+        c = cards[int(key)]
+        assert c["name"] == o["name"] and o.get("why")
+        if "note" in o:
+            assert 45 <= o["note"] <= 97 and c["note"] == o["note"], (c["name"], c["note"], o["note"])
+        if "facts" in o:
+            assert c["facts"] == o["facts"] and 1 <= len(o["facts"]) <= 3

@@ -32298,24 +32298,24 @@
   "pos": "Poids légers",
   "team": "UFC Lightweight",
   "nat": "Russia",
-  "rarity": 2,
-  "note": 79,
-  "cost": 4,
+  "rarity": 4,
+  "note": 95,
+  "cost": 6,
   "stats": {
-   "VIT": 86,
-   "TEC": 81,
-   "PUI": 76
+   "VIT": 95,
+   "TEC": 99,
+   "PUI": 94
   },
   "ability": {
-   "name": "Sprinteur",
-   "text": "+3 si c’est ta 1re carte ici."
+   "name": "Légende",
+   "text": "+5 ici, tes autres terrains +1."
   },
   "img": "img/p/34171670.webp",
   "bg": null,
   "facts": [
-   "4 victoires en tête d'affiche",
-   "Bilan 12-0 (UFC/PFL/KSW)",
-   "1 soumission"
+   "Bilan pro 29-0, invaincu",
+   "Champion UFC des poids légers (2018-2020)",
+   "3 défenses du titre, dont McGregor"
   ]
  },
  {
@@ -32353,12 +32353,12 @@
   "team": "UFC Middleweight",
   "nat": "Nigeria",
   "rarity": 4,
-  "note": 92,
-  "cost": 6,
+  "note": 91,
+  "cost": 5,
   "stats": {
-   "VIT": 92,
-   "TEC": 93,
-   "PUI": 97
+   "VIT": 91,
+   "TEC": 92,
+   "PUI": 96
   },
   "ability": {
    "name": "Légende",
@@ -32407,12 +32407,12 @@
   "team": "UFC Lightweight",
   "nat": "Ireland",
   "rarity": 3,
-  "note": 88,
+  "note": 87,
   "cost": 5,
   "stats": {
-   "VIT": 93,
-   "TEC": 83,
-   "PUI": 94
+   "VIT": 92,
+   "TEC": 82,
+   "PUI": 93
   },
   "ability": {
    "name": "Intimidation",
@@ -32646,17 +32646,17 @@
   "pos": "Poids légers",
   "team": "UFC Lightweight",
   "nat": "Brazil",
-  "rarity": 4,
-  "note": 91,
+  "rarity": 3,
+  "note": 90,
   "cost": 5,
   "stats": {
    "VIT": 96,
-   "TEC": 94,
-   "PUI": 90
+   "TEC": 93,
+   "PUI": 87
   },
   "ability": {
-   "name": "Légende",
-   "text": "+5 ici, tes autres terrains +1."
+   "name": "Clutch",
+   "text": "+4 si tu perds ce terrain."
   },
   "img": "img/p/34171042.webp",
   "bg": null,
@@ -32728,11 +32728,11 @@
   "team": "UFC Heavyweight",
   "nat": "Brazil",
   "rarity": 4,
-  "note": 94,
+  "note": 93,
   "cost": 6,
   "stats": {
-   "VIT": 94,
-   "TEC": 93,
+   "VIT": 93,
+   "TEC": 92,
    "PUI": 99
   },
   "ability": {
@@ -32809,12 +32809,12 @@
   "team": "UFC Welterweight",
   "nat": "Canada",
   "rarity": 2,
-  "note": 83,
+  "note": 82,
   "cost": 4,
   "stats": {
-   "VIT": 83,
-   "TEC": 78,
-   "PUI": 94
+   "VIT": 82,
+   "TEC": 77,
+   "PUI": 93
   },
   "ability": {
    "name": "Mur",
@@ -32836,11 +32836,11 @@
   "team": "UFC Middleweight",
   "nat": "South Africa",
   "rarity": 4,
-  "note": 93,
+  "note": 92,
   "cost": 6,
   "stats": {
-   "VIT": 94,
-   "TEC": 91,
+   "VIT": 93,
+   "TEC": 90,
    "PUI": 99
   },
   "ability": {
@@ -32917,12 +32917,12 @@
   "team": "UFC Featherweight",
   "nat": "United States",
   "rarity": 4,
-  "note": 95,
+  "note": 94,
   "cost": 6,
   "stats": {
    "VIT": 99,
-   "TEC": 96,
-   "PUI": 93
+   "TEC": 95,
+   "PUI": 92
   },
   "ability": {
    "name": "Légende",
@@ -32970,17 +32970,17 @@
   "pos": "Poids coqs",
   "team": "UFC Bantamweight",
   "nat": "China",
-  "rarity": 3,
+  "rarity": 2,
   "note": 83,
   "cost": 4,
   "stats": {
-   "VIT": 92,
-   "TEC": 83,
-   "PUI": 80
+   "VIT": 94,
+   "TEC": 82,
+   "PUI": 79
   },
   "ability": {
-   "name": "Clutch",
-   "text": "+4 si tu perds ce terrain."
+   "name": "Sprinteur",
+   "text": "+3 si c’est ta 1re carte ici."
   },
   "img": "img/p/34257825.webp",
   "bg": null,
@@ -33025,12 +33025,12 @@
   "team": "UFC Light Heavyweight",
   "nat": "Brazil",
   "rarity": 2,
-  "note": 80,
+  "note": 79,
   "cost": 4,
   "stats": {
-   "VIT": 73,
-   "TEC": 85,
-   "PUI": 88
+   "VIT": 72,
+   "TEC": 84,
+   "PUI": 87
   },
   "ability": {
    "name": "Mur",
@@ -33079,12 +33079,12 @@
   "team": "UFC Welterweight",
   "nat": "England",
   "rarity": 3,
-  "note": 90,
+  "note": 89,
   "cost": 5,
   "stats": {
-   "VIT": 96,
-   "TEC": 90,
-   "PUI": 90
+   "VIT": 95,
+   "TEC": 89,
+   "PUI": 89
   },
   "ability": {
    "name": "Clutch",
@@ -33318,12 +33318,12 @@
   "team": "UFC Womens",
   "nat": "United States",
   "rarity": 3,
-  "note": 85,
+  "note": 84,
   "cost": 5,
   "stats": {
-   "VIT": 94,
-   "TEC": 86,
-   "PUI": 81
+   "VIT": 93,
+   "TEC": 85,
+   "PUI": 80
   },
   "ability": {
    "name": "Clutch",
@@ -33345,12 +33345,12 @@
   "team": "UFC Mens",
   "nat": "France",
   "rarity": 3,
-  "note": 87,
+  "note": 86,
   "cost": 5,
   "stats": {
-   "VIT": 84,
-   "TEC": 87,
-   "PUI": 96
+   "VIT": 83,
+   "TEC": 86,
+   "PUI": 95
   },
   "ability": {
    "name": "Intimidation",
@@ -34387,12 +34387,12 @@
   "team": "UFC Light Heavyweight",
   "nat": "New Zealand",
   "rarity": 3,
-  "note": 84,
-  "cost": 5,
+  "note": 83,
+  "cost": 4,
   "stats": {
-   "VIT": 82,
-   "TEC": 83,
-   "PUI": 93
+   "VIT": 81,
+   "TEC": 82,
+   "PUI": 92
   },
   "ability": {
    "name": "Intimidation",
@@ -34724,12 +34724,12 @@
   "team": "UFC Lightweight",
   "nat": "United States",
   "rarity": 3,
-  "note": 89,
+  "note": 88,
   "cost": 5,
   "stats": {
-   "VIT": 91,
-   "TEC": 90,
-   "PUI": 93
+   "VIT": 90,
+   "TEC": 89,
+   "PUI": 92
   },
   "ability": {
    "name": "Intimidation",
@@ -34805,12 +34805,12 @@
   "team": "UFC Flyweight Women",
   "nat": "United States",
   "rarity": 2,
-  "note": 82,
+  "note": 81,
   "cost": 4,
   "stats": {
-   "VIT": 93,
-   "TEC": 82,
-   "PUI": 77
+   "VIT": 92,
+   "TEC": 81,
+   "PUI": 76
   },
   "ability": {
    "name": "Sprinteur",
@@ -35419,12 +35419,12 @@
   "team": "UFC Lightweight",
   "nat": "Brazil",
   "rarity": 2,
-  "note": 81,
+  "note": 80,
   "cost": 4,
   "stats": {
-   "VIT": 88,
-   "TEC": 83,
-   "PUI": 79
+   "VIT": 87,
+   "TEC": 82,
+   "PUI": 78
   },
   "ability": {
    "name": "Sprinteur",
@@ -36282,12 +36282,12 @@
   "team": "UFC Bantamweight Women",
   "nat": "United States",
   "rarity": 3,
-  "note": 86,
+  "note": 85,
   "cost": 5,
   "stats": {
-   "VIT": 91,
-   "TEC": 92,
-   "PUI": 81
+   "VIT": 90,
+   "TEC": 91,
+   "PUI": 80
   },
   "ability": {
    "name": "Capitaine",
@@ -41736,12 +41736,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 3,
-  "note": 85,
+  "note": 84,
   "cost": 5,
   "stats": {
-   "VIT": 80,
-   "TEC": 93,
-   "PUI": 88
+   "VIT": 79,
+   "TEC": 92,
+   "PUI": 87
   },
   "ability": {
    "name": "Capitaine",
@@ -41789,21 +41789,25 @@
   "pos": "WWE",
   "team": "WWE Mens",
   "nat": "United States",
-  "rarity": 1,
-  "note": 65,
-  "cost": 3,
+  "rarity": 2,
+  "note": 76,
+  "cost": 4,
   "stats": {
-   "VIT": 70,
-   "TEC": 61,
-   "PUI": 70
+   "VIT": 80,
+   "TEC": 73,
+   "PUI": 82
   },
   "ability": {
-   "name": "Régulier",
-   "text": "+1 si posée au tour 1 ou 2."
+   "name": "Mur",
+   "text": "Les adverses ici ont −2."
   },
   "img": "img/p/34228660.webp",
   "bg": null,
-  "facts": []
+  "facts": [
+   "Champion des États-Unis WWE 2023",
+   "Débuts à WrestleMania 38 (2022)",
+   "Combat de boxe contre Floyd Mayweather (2021)"
+  ]
  },
  {
   "id": 1684,
@@ -41840,12 +41844,12 @@
   "team": "Raw Mens",
   "nat": "Ireland",
   "rarity": 2,
-  "note": 78,
+  "note": 77,
   "cost": 4,
   "stats": {
-   "VIT": 83,
-   "TEC": 86,
-   "PUI": 71
+   "VIT": 82,
+   "TEC": 85,
+   "PUI": 70
   },
   "ability": {
    "name": "Meneur",
@@ -41867,12 +41871,12 @@
   "team": "Raw Mens",
   "nat": "Canada",
   "rarity": 1,
-  "note": 73,
+  "note": 72,
   "cost": 3,
   "stats": {
-   "VIT": 65,
-   "TEC": 86,
-   "PUI": 74
+   "VIT": 64,
+   "TEC": 85,
+   "PUI": 73
   },
   "ability": {
    "name": "Régulier",
@@ -41894,12 +41898,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 3,
-  "note": 87,
+  "note": 86,
   "cost": 5,
   "stats": {
-   "VIT": 82,
-   "TEC": 92,
-   "PUI": 93
+   "VIT": 81,
+   "TEC": 91,
+   "PUI": 92
   },
   "ability": {
    "name": "Intimidation",
@@ -41947,12 +41951,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 72,
+  "note": 71,
   "cost": 3,
   "stats": {
-   "VIT": 63,
-   "TEC": 85,
-   "PUI": 74
+   "VIT": 62,
+   "TEC": 84,
+   "PUI": 73
   },
   "ability": {
    "name": "Régulier",
@@ -41972,12 +41976,12 @@
   "team": "Smackdown Mens",
   "nat": "Canada",
   "rarity": 2,
-  "note": 75,
-  "cost": 4,
+  "note": 74,
+  "cost": 3,
   "stats": {
-   "VIT": 68,
-   "TEC": 81,
-   "PUI": 82
+   "VIT": 67,
+   "TEC": 80,
+   "PUI": 81
   },
   "ability": {
    "name": "Mur",
@@ -42026,12 +42030,12 @@
   "team": "Raw Mens",
   "nat": "Mexico",
   "rarity": 1,
-  "note": 71,
+  "note": 70,
   "cost": 3,
   "stats": {
-   "VIT": 66,
-   "TEC": 84,
-   "PUI": 69
+   "VIT": 65,
+   "TEC": 83,
+   "PUI": 68
   },
   "ability": {
    "name": "Régulier",
@@ -42053,12 +42057,12 @@
   "team": "Raw Mens",
   "nat": "Ghana",
   "rarity": 2,
-  "note": 79,
+  "note": 78,
   "cost": 4,
   "stats": {
-   "VIT": 72,
-   "TEC": 89,
-   "PUI": 82
+   "VIT": 71,
+   "TEC": 88,
+   "PUI": 81
   },
   "ability": {
    "name": "Meneur",
@@ -42080,12 +42084,12 @@
   "team": "NXT Mens",
   "nat": "United States",
   "rarity": 2,
-  "note": 81,
+  "note": 79,
   "cost": 4,
   "stats": {
-   "VIT": 74,
-   "TEC": 85,
-   "PUI": 90
+   "VIT": 72,
+   "TEC": 83,
+   "PUI": 88
   },
   "ability": {
    "name": "Mur",
@@ -42106,17 +42110,17 @@
   "pos": "SMACKDOWN",
   "team": "Smackdown Women",
   "nat": "Japan",
-  "rarity": 2,
-  "note": 74,
+  "rarity": 1,
+  "note": 73,
   "cost": 3,
   "stats": {
-   "VIT": 78,
-   "TEC": 83,
-   "PUI": 67
+   "VIT": 77,
+   "TEC": 84,
+   "PUI": 64
   },
   "ability": {
-   "name": "Meneur",
-   "text": "Tes autres cartes ici +2."
+   "name": "Régulier",
+   "text": "+1 si posée au tour 1 ou 2."
   },
   "img": "img/p/34160780.webp",
   "bg": null,
@@ -42188,12 +42192,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 70,
+  "note": 69,
   "cost": 3,
   "stats": {
-   "VIT": 64,
-   "TEC": 83,
-   "PUI": 69
+   "VIT": 63,
+   "TEC": 82,
+   "PUI": 68
   },
   "ability": {
    "name": "Régulier",
@@ -42214,12 +42218,12 @@
   "team": "Smackdown Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 69,
+  "note": 68,
   "cost": 3,
   "stats": {
-   "VIT": 60,
-   "TEC": 74,
-   "PUI": 79
+   "VIT": 59,
+   "TEC": 73,
+   "PUI": 78
   },
   "ability": {
    "name": "Endurant",
@@ -42264,12 +42268,12 @@
   "team": "WWE Women",
   "nat": "United States",
   "rarity": 1,
-  "note": 72,
+  "note": 71,
   "cost": 3,
   "stats": {
-   "VIT": 80,
-   "TEC": 79,
-   "PUI": 63
+   "VIT": 79,
+   "TEC": 78,
+   "PUI": 62
   },
   "ability": {
    "name": "Régulier",
@@ -42290,12 +42294,12 @@
   "team": "Smackdown Women",
   "nat": "United States",
   "rarity": 1,
-  "note": 69,
+  "note": 68,
   "cost": 3,
   "stats": {
-   "VIT": 77,
-   "TEC": 76,
-   "PUI": 60
+   "VIT": 76,
+   "TEC": 75,
+   "PUI": 59
   },
   "ability": {
    "name": "Régulier",
@@ -42338,12 +42342,12 @@
   "team": "Raw Mens",
   "nat": "Scotland",
   "rarity": 2,
-  "note": 76,
-  "cost": 4,
+  "note": 74,
+  "cost": 3,
   "stats": {
-   "VIT": 69,
-   "TEC": 81,
-   "PUI": 84
+   "VIT": 67,
+   "TEC": 79,
+   "PUI": 82
   },
   "ability": {
    "name": "Mur",
@@ -42364,17 +42368,17 @@
   "pos": "RAW",
   "team": "Raw Mens",
   "nat": "United States",
-  "rarity": 3,
-  "note": 84,
-  "cost": 5,
+  "rarity": 2,
+  "note": 83,
+  "cost": 4,
   "stats": {
-   "VIT": 79,
+   "VIT": 76,
    "TEC": 90,
    "PUI": 89
   },
   "ability": {
-   "name": "Capitaine",
-   "text": "Tes cartes du même sport ici +2."
+   "name": "Meneur",
+   "text": "Tes autres cartes ici +2."
   },
   "img": "img/p/34168478.webp",
   "bg": null,
@@ -42392,12 +42396,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 67,
+  "note": 66,
   "cost": 3,
   "stats": {
-   "VIT": 58,
-   "TEC": 74,
-   "PUI": 75
+   "VIT": 57,
+   "TEC": 73,
+   "PUI": 74
   },
   "ability": {
    "name": "Endurant",
@@ -42518,12 +42522,12 @@
   "team": "Raw Women",
   "nat": "Scotland",
   "rarity": 1,
-  "note": 67,
+  "note": 66,
   "cost": 3,
   "stats": {
-   "VIT": 76,
-   "TEC": 73,
-   "PUI": 58
+   "VIT": 75,
+   "TEC": 72,
+   "PUI": 57
   },
   "ability": {
    "name": "Régulier",
@@ -42545,12 +42549,12 @@
   "team": "Raw Mens",
   "nat": "Ireland",
   "rarity": 2,
-  "note": 76,
+  "note": 75,
   "cost": 4,
   "stats": {
-   "VIT": 69,
-   "TEC": 81,
-   "PUI": 84
+   "VIT": 68,
+   "TEC": 80,
+   "PUI": 83
   },
   "ability": {
    "name": "Mur",
@@ -42572,12 +42576,12 @@
   "team": "Smackdown Women",
   "nat": "United States",
   "rarity": 3,
-  "note": 86,
+  "note": 85,
   "cost": 5,
   "stats": {
-   "VIT": 93,
-   "TEC": 90,
-   "PUI": 81
+   "VIT": 92,
+   "TEC": 89,
+   "PUI": 80
   },
   "ability": {
    "name": "Clutch",
@@ -42621,17 +42625,17 @@
   "pos": "NXT",
   "team": "NXT Mens",
   "nat": "Israel",
-  "rarity": 2,
-  "note": 74,
+  "rarity": 1,
+  "note": 73,
   "cost": 3,
   "stats": {
    "VIT": 79,
    "TEC": 82,
-   "PUI": 67
+   "PUI": 64
   },
   "ability": {
-   "name": "Meneur",
-   "text": "Tes autres cartes ici +2."
+   "name": "Régulier",
+   "text": "+1 si posée au tour 1 ou 2."
   },
   "img": "img/p/34161038.webp",
   "bg": null,
@@ -42647,12 +42651,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 0,
-  "note": 62,
+  "note": 61,
   "cost": 2,
   "stats": {
-   "VIT": 53,
-   "TEC": 77,
-   "PUI": 62
+   "VIT": 52,
+   "TEC": 76,
+   "PUI": 61
   },
   "ability": null,
   "img": "img/p/34160976.webp",
@@ -42722,12 +42726,12 @@
   "team": "WWE Women",
   "nat": "United States",
   "rarity": 1,
-  "note": 73,
+  "note": 72,
   "cost": 3,
   "stats": {
-   "VIT": 83,
-   "TEC": 78,
-   "PUI": 64
+   "VIT": 82,
+   "TEC": 77,
+   "PUI": 63
   },
   "ability": {
    "name": "Régulier",
@@ -42838,12 +42842,12 @@
   "team": "Smackdown Mens",
   "nat": "England",
   "rarity": 0,
-  "note": 56,
+  "note": 57,
   "cost": 2,
   "stats": {
-   "VIT": 64,
-   "TEC": 58,
-   "PUI": 52
+   "VIT": 65,
+   "TEC": 59,
+   "PUI": 53
   },
   "ability": null,
   "img": "img/p/34163177.webp",
@@ -42910,12 +42914,12 @@
   "team": "Raw Women",
   "nat": "Australia",
   "rarity": 2,
-  "note": 83,
+  "note": 82,
   "cost": 4,
   "stats": {
-   "VIT": 94,
-   "TEC": 84,
-   "PUI": 77
+   "VIT": 93,
+   "TEC": 83,
+   "PUI": 76
   },
   "ability": {
    "name": "Sprinteur",
@@ -42958,20 +42962,24 @@
   "pos": "RAW",
   "team": "Raw Mens",
   "nat": "Austria",
-  "rarity": 0,
-  "note": 60,
-  "cost": 2,
+  "rarity": 3,
+  "note": 87,
+  "cost": 5,
   "stats": {
-   "VIT": 49,
-   "TEC": 65,
-   "PUI": 72
+   "VIT": 82,
+   "TEC": 90,
+   "PUI": 95
   },
-  "ability": null,
+  "ability": {
+   "name": "Intimidation",
+   "text": "Les adverses ici ont −3."
+  },
   "img": "img/p/34168406.webp",
   "bg": null,
   "facts": [
-   "Champion Intercontinental 2022",
-   "1,93 m · 145 kg · 39 ans"
+   "Champion du monde WWE 2024",
+   "Record : 666 jours champion Intercontinental",
+   "King of the Ring 2024"
   ]
  },
  {
@@ -43054,12 +43062,12 @@
   "team": "Smackdown Mens",
   "nat": "United States",
   "rarity": 2,
-  "note": 82,
+  "note": 81,
   "cost": 4,
   "stats": {
-   "VIT": 80,
-   "TEC": 93,
-   "PUI": 79
+   "VIT": 79,
+   "TEC": 92,
+   "PUI": 78
   },
   "ability": {
    "name": "Meneur",
@@ -43106,12 +43114,12 @@
   "team": "Smackdown Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 66,
+  "note": 65,
   "cost": 3,
   "stats": {
-   "VIT": 57,
-   "TEC": 72,
-   "PUI": 75
+   "VIT": 56,
+   "TEC": 71,
+   "PUI": 74
   },
   "ability": {
    "name": "Endurant",
@@ -43131,12 +43139,12 @@
   "team": "Raw Mens",
   "nat": "Puerto Rico",
   "rarity": 0,
-  "note": 57,
+  "note": 56,
   "cost": 2,
   "stats": {
-   "VIT": 46,
-   "TEC": 64,
-   "PUI": 67
+   "VIT": 45,
+   "TEC": 63,
+   "PUI": 66
   },
   "ability": null,
   "img": "img/p/34168370.webp",
@@ -43316,12 +43324,12 @@
   "team": "Smackdown Mens",
   "nat": "United States",
   "rarity": 2,
-  "note": 77,
+  "note": 76,
   "cost": 4,
   "stats": {
-   "VIT": 84,
-   "TEC": 83,
-   "PUI": 70
+   "VIT": 83,
+   "TEC": 82,
+   "PUI": 69
   },
   "ability": {
    "name": "Sprinteur",
@@ -43343,12 +43351,12 @@
   "team": "Smackdown Mens",
   "nat": "Spain",
   "rarity": 1,
-  "note": 68,
+  "note": 67,
   "cost": 3,
   "stats": {
-   "VIT": 81,
-   "TEC": 70,
-   "PUI": 59
+   "VIT": 80,
+   "TEC": 69,
+   "PUI": 58
   },
   "ability": {
    "name": "Régulier",
@@ -43506,12 +43514,12 @@
   "team": "NXT Mens",
   "nat": "Scotland",
   "rarity": 0,
-  "note": 61,
+  "note": 60,
   "cost": 2,
   "stats": {
-   "VIT": 50,
-   "TEC": 66,
-   "PUI": 73
+   "VIT": 49,
+   "TEC": 65,
+   "PUI": 72
   },
   "ability": null,
   "img": "img/p/34168407.webp",
@@ -43528,12 +43536,12 @@
   "team": "WWE Mens",
   "nat": "United Kingdom",
   "rarity": 1,
-  "note": 65,
-  "cost": 3,
+  "note": 64,
+  "cost": 2,
   "stats": {
-   "VIT": 56,
-   "TEC": 75,
-   "PUI": 70
+   "VIT": 55,
+   "TEC": 74,
+   "PUI": 69
   },
   "ability": {
    "name": "Régulier",
@@ -43554,12 +43562,12 @@
   "team": "Smackdown Mens",
   "nat": "Mexico",
   "rarity": 1,
-  "note": 71,
+  "note": 70,
   "cost": 3,
   "stats": {
-   "VIT": 81,
-   "TEC": 76,
-   "PUI": 62
+   "VIT": 80,
+   "TEC": 75,
+   "PUI": 61
   },
   "ability": {
    "name": "Régulier",
@@ -43746,12 +43754,12 @@
   "team": "Smackdown Mens",
   "nat": "Tonga",
   "rarity": 1,
-  "note": 70,
+  "note": 69,
   "cost": 3,
   "stats": {
-   "VIT": 64,
-   "TEC": 83,
-   "PUI": 69
+   "VIT": 63,
+   "TEC": 82,
+   "PUI": 68
   },
   "ability": {
    "name": "Régulier",
@@ -43992,18 +44000,15 @@
   "pos": "NXT",
   "team": "NXT Mens",
   "nat": "Canada",
-  "rarity": 1,
+  "rarity": 0,
   "note": 63,
   "cost": 2,
   "stats": {
-   "VIT": 54,
-   "TEC": 69,
-   "PUI": 72
+   "VIT": 52,
+   "TEC": 70,
+   "PUI": 73
   },
-  "ability": {
-   "name": "Endurant",
-   "text": "+1 au dernier tour."
-  },
+  "ability": null,
   "img": "img/p/34168925.webp",
   "bg": null,
   "facts": [
@@ -44063,12 +44068,12 @@
   "team": "Smackdown Women",
   "nat": "United States",
   "rarity": 0,
-  "note": 63,
+  "note": 62,
   "cost": 2,
   "stats": {
-   "VIT": 78,
-   "TEC": 63,
-   "PUI": 54
+   "VIT": 77,
+   "TEC": 62,
+   "PUI": 53
   },
   "ability": null,
   "img": "img/p/34232638.webp",
@@ -44174,12 +44179,12 @@
   "team": "NXT Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 68,
+  "note": 67,
   "cost": 3,
   "stats": {
-   "VIT": 63,
-   "TEC": 66,
-   "PUI": 81
+   "VIT": 62,
+   "TEC": 65,
+   "PUI": 80
   },
   "ability": {
    "name": "Endurant",
@@ -44333,12 +44338,12 @@
   "team": "Raw Mens",
   "nat": "United States",
   "rarity": 1,
-  "note": 64,
+  "note": 63,
   "cost": 2,
   "stats": {
-   "VIT": 77,
-   "TEC": 59,
-   "PUI": 62
+   "VIT": 76,
+   "TEC": 58,
+   "PUI": 61
   },
   "ability": {
    "name": "Régulier",
@@ -44446,12 +44451,12 @@
   "team": "NXT Women",
   "nat": "United States",
   "rarity": 1,
-  "note": 66,
+  "note": 65,
   "cost": 3,
   "stats": {
-   "VIT": 79,
-   "TEC": 64,
-   "PUI": 61
+   "VIT": 78,
+   "TEC": 63,
+   "PUI": 60
   },
   "ability": {
    "name": "Régulier",

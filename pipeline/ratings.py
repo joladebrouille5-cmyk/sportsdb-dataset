@@ -29,6 +29,7 @@ from sources import parse_height, parse_weight, parse_wage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 V2 = os.path.join(ROOT, "cards-v2.json")
+OVERRIDES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overrides.json")
 THIS_YEAR = date.today().year
 RARITY_SHARE = [0.55, 0.25, 0.12, 0.06, 0.02]
 # percentile in the sport -> note (monotone; each rarity stays inside its DESIGN-V2 range)
@@ -78,6 +79,19 @@ def curve(p):
 
 def cost_of(note):
     return 1 if note <= 54 else 2 if note <= 64 else 3 if note <= 74 else 4 if note <= 83 else 5 if note <= 91 else 6
+
+
+def place_fixed(rows, overrides):
+    """Cards whose note is set by hand in overrides.json take the rank that gives that note on the curve; the
+    rest keep their order. Rarity and cost then follow from the rank, so the rarity shares stay the same."""
+    fixed = [r for r in rows if overrides.get(r["c"]["id"], {}).get("note")]
+    rest = [r for r in rows if r not in fixed]
+    n = len(rows)
+    for r in sorted(fixed, key=lambda r: -overrides[r["c"]["id"]]["note"]):
+        want = overrides[r["c"]["id"]]["note"]
+        rank = min(range(n), key=lambda k: (abs(curve(1 - k / (n - 1)) - want), k))
+        rest.insert(min(rank, len(rest)), r)
+    return rest
 
 
 def rarity_by_rank(n):
@@ -144,7 +158,7 @@ CATCH_HONOURS = rules(
     (r"^Money in the Bank$", 3, "Money in the Bank"), (r"^G1 Climax$", 3, "G1 Climax"),
     (r"Intercontinental Champion", 3, "Champion Intercontinental"), (r"United States Champion", 3, "Champion des États-Unis"),
     (r"^NXT (Womens )?Champion$", 3, "Champion NXT"), (r"King of the Ring|New Japan Cup", 2, None),
-    (r"North American|European Champion|Television|TNT|TBS|Openweight Champion|Heritage Cup|Pure", 2, None),
+    (r"North American|European Champion|Television|TNT|TBS|Openweight Champion|Heritage Cup|Pure|NXT United Kingdom Champion", 2, None),
     (r"Cruiserweight|Junior Heavyweight|X-Division|Best of the Super Juniors", 1.5, None),
     (r"Tag|Trios|6-Man|World Tag League", 1.2, None),
 )
@@ -464,12 +478,23 @@ def main(data_dir):
     records = mma_records(data_dir, mma_names)
     levels = foot_levels(data_dir)
 
+    with open(OVERRIDES, encoding="utf-8") as f:
+        overrides = {int(k): v for k, v in json.load(f).items() if not k.startswith("_")}
     info = {}
     for c in v2:
         pid = pid_of[c["id"]]
         p = load("profiles", pid) or {}
         hon = load("honours", pid) or []
         mil = load("milestones", pid) or []
+        o = overrides.get(c["id"])
+        if o:  # hand corrections where TheSportsDB is incomplete (pipeline/overrides.json)
+            if o.get("name") != c["name"]:
+                sys.exit(f"overrides.json: card {c['id']} is {c['name']}, not {o.get('name')}")
+            p = {**p, **o.get("profile", {})}
+            have = {(h.get("strHonour"), h.get("strSeason")) for h in hon}
+            hon = hon + [h for h in o.get("honours", []) if (h["strHonour"], h["strSeason"]) not in have]
+            for k, v in o.get("record", {}).items():
+                records[pid][k] = max(records[pid][k], v)
         info[c["id"]] = (pid, p, hon, mil)
 
     by_sport = defaultdict(list)
@@ -525,6 +550,7 @@ def main(data_dir):
             r["L"], r["C"] = lg, cu
             r["score"] = 0.7 * max(lg, cu) + 0.3 * min(lg, cu) - 0.004 * max(0, r["age"] - 35)
         rows.sort(key=lambda r: -r["score"])
+        rows = place_fixed(rows, overrides)
         rar = rarity_by_rank(len(rows))
         n = len(rows)
         for rank, (r, ra) in enumerate(zip(rows, rar)):
@@ -589,6 +615,8 @@ def main(data_dir):
                 bf = body_fact(p)
                 if bf:
                     facts.append(f"{bf} · {r['age']} ans")
+            if c["id"] in overrides and overrides[c["id"]].get("facts"):
+                facts = overrides[c["id"]]["facts"]
             out[c["id"]] = {**c, "pos": pos, "rarity": ra, "note": note, "cost": cost_of(note), "stats": stats, "ability": ability,
                             "facts": facts[:3]}
         print(sport, "top:", ", ".join(f"{r['c']['name']} {out[r['c']['id']]['note']}" for r in rows[:14]))

@@ -1,0 +1,29 @@
+{
+  "_doc": "Corrections à la main quand TheSportsDB est incomplet. Clé = id de carte. 'honours' s'ajoutent au palmarès, 'record' relève les compteurs de combat (max avec les données), 'profile' complète le profil, 'facts' remplace les 3 lignes affichées. 'note' fixe la note visée : la carte prend dans le classement de son sport la place qui donne cette note, la rareté et le coût en découlent (les parts de rareté ne bougent pas). Sans 'note', ratings.py la calcule à partir des faits.",
+  "1303": {
+    "name": "Khabib Nurmagomedov",
+    "why": "Les résultats UFC 2017-2020 du dataset n'ont pas le détail des combats : ses 4 combats pour le titre et ses soumissions manquaient. Retraité, le modèle ne lui laisse que son palmarès : note fixée au niveau des grands champions (Volkanovski, Holloway).",
+    "note": 95,
+    "honours": [{ "strHonour": "UFC Lightweight Championship", "strSeason": "2018" }],
+    "record": { "w": 13, "l": 0, "ko": 2, "sub": 5, "dec": 6, "tw": 4, "ppv": 4, "ppvw": 4 },
+    "facts": ["Bilan pro 29-0, invaincu", "Champion UFC des poids légers (2018-2020)", "3 défenses du titre, dont McGregor"]
+  },
+  "1729": {
+    "name": "Gunther",
+    "why": "Son titre mondial et son King of the Ring 2024 ne sont pas dans TheSportsDB. Note fixée au rang des têtes d'affiche actuelles (Jey Uso, Triple H).",
+    "note": 87,
+    "honours": [
+      { "strHonour": "WWE World Heavyweight Champion", "strSeason": "2024" },
+      { "strHonour": "King of the Ring", "strSeason": "2024" }
+    ],
+    "facts": ["Champion du monde WWE 2024", "Record : 666 jours champion Intercontinental", "King of the Ring 2024"]
+  },
+  "1683": {
+    "name": "Logan Paul",
+    "why": "Aucun titre ni gabarit dans TheSportsDB, et sa notoriété hors catch le plaçait au-dessus de Gunther. Note fixée en Rare : un titre secondaire, des grands combats, mais à temps partiel.",
+    "note": 76,
+    "honours": [{ "strHonour": "WWE United States Champion", "strSeason": "2023" }],
+    "profile": { "strHeight": "1.88 m", "strWeight": "100 kg" },
+    "facts": ["Champion des États-Unis WWE 2023", "Débuts à WrestleMania 38 (2022)", "Combat de boxe contre Floyd Mayweather (2021)"]
+  }
+}
