@@ -30,11 +30,11 @@ La partie est sauvegardée dans le navigateur (par appareil).
 - **Packs** : 1 pack gratuit par jour ; Standard 100, Sport 150, Élite 500 pièces. Épique garantie au plus tard au 20ᵉ pack
   sans Épique, Mythique au 100ᵉ. Doublons → poussière pour fabriquer la carte de son choix.
 - **Match « Terrains »** : deck de **12 cartes**, **6 tours**, énergie = numéro du tour (le chiffre en haut à droite d'une
-  carte est son coût). 3 terrains tirés au hasard (dévoilés aux tours 1, 2, 3), 4 places par camp et par terrain.
+  carte est son coût). 3 terrains tirés au hasard (dévoilés aux tours 1, 2, 3), **2 places par camp** sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone (5 à 9 places en tout, connues dès le début).
   Les deux camps posent en secret, puis tout se révèle (celui qui mène révèle d'abord). Après le tour 6, gagne
   **2 terrains sur 3** (égalité : puissance totale).
   - Chaque terrain fait compter une stat (VIT, END, TEC, PUI ou la meilleure) et a une règle (23 terrains).
-  - **Puissance de base** d'une carte = note − 48 (minimum 1) ; sur un terrain VIT/TEC/PUI, + l'écart stat − note s'il est positif. **Avantage du terrain** : +3 pour les athlètes du sport du terrain (pelouse → foot, parquet → basket, cage → MMA, ring → catch).
+  - **Puissance** d'une carte = sa **note** + des bonus tous annoncés : **+3 sport** pour les athlètes du sport du terrain (pelouse → foot, parquet → basket, cage → MMA, ring → catch), **+5** sur un terrain VIT/TEC/PUI pour les spécialistes de cette stat (leur meilleure stat), plus la règle du terrain, le collectif et les capacités. Touche une carte posée : « 54 de base +3 sport +2 terrain = 59 ».
     **Collectif** : +2 si un coéquipier du même club est sur le terrain, +1 pour la même nationalité.
   - **Capacités** (Rare et plus) : Buteur, Mur, Meneur de jeu, Capitaine, Showman, K.-O., Pressing, Recrue, Remontada,
     Relais, Coach, Clutch… et les signatures Mythiques (Ballon d'or, Icône, Soumission, Finisher).

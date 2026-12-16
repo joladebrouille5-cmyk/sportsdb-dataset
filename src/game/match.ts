@@ -6,11 +6,12 @@ import { SLOTS, TERRAIN_BY_ID, TERRAINS, type Fx, type Terrain } from "./terrain
 export const TURNS = 6;
 export const HAND_START = 3;
 export const HAND_MAX = 7;
+/** Athlete on a terrain of their sport. */
 export const AFFINITY = 3;
 export const CLUB = 2;
 export const NAT = 1;
-/** Base power = note − NOTE_OFFSET (minimum 1): a cost-1 card no longer gives 3× more power per energy than a cost-6 one. */
-export const NOTE_OFFSET = 48;
+/** Typed terrain (VIT/TEC/PUI): cards whose best stat is that one ("spécialistes") gain this, announced on the terrain. */
+export const AXIS_BONUS = 5;
 /** Final power of a card is never below this. */
 export const MIN_POWER = 1;
 
@@ -35,83 +36,119 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 export const terrainOf = (l: Lane): Terrain => TERRAIN_BY_ID.get(l.tid)!;
 const fxOf = (l: Lane): Fx[] => (l.revealed ? terrainOf(l).fx : []);
 const has = (l: Lane, k: Fx["k"]) => fxOf(l).some((f) => f.k === k);
-export const slotsOf = (l: Lane) => (l.revealed && terrainOf(l).slots) || SLOTS;
+/** Places per side: known from the start, even before the terrain is revealed. */
+export const slotsOf = (l: Lane) => terrainOf(l).slots ?? SLOTS;
+/** Total places for one side on the three terrains. */
+export const capacityOf = (m: Match) => m.lanes.reduce((a, l) => a + slotsOf(l), 0);
 
-/**
- * Bonus from the terrain axis: on a VIT/TEC/PUI terrain a card gains max(0, stat − note),
- * which rewards specialists; "★" terrains (and hidden ones) give no axis bonus.
- */
+/** A card's best stat; ties go to VIT, then TEC, then PUI. */
+export const specialty = (c: Card): StatKey => (c.stats.VIT >= c.stats.TEC && c.stats.VIT >= c.stats.PUI ? "VIT" : c.stats.TEC >= c.stats.PUI ? "TEC" : "PUI");
+
+/** Bonus of a terrain axis: AXIS_BONUS for the specialists of that stat, nothing on "★" terrains. */
 export function axisBonus(c: Card, axis: StatKey | "★"): number {
-  return axis === "★" ? 0 : Math.max(0, Math.round(c.stats[axis] - c.note));
+  return axis !== "★" && specialty(c) === axis ? AXIS_BONUS : 0;
 }
-
-/** Power from the note alone: note − NOTE_OFFSET, at least MIN_POWER (note 73 → 25, note 45 → 1). */
-export const notePower = (c: Card): number => Math.max(MIN_POWER, c.note - NOTE_OFFSET);
-
-/** Note power + terrain-axis bonus, before modifiers, synergies and abilities. */
-export const basePower = (c: Card, l: Lane): number => notePower(c) + (l.revealed ? axisBonus(c, terrainOf(l).stat) : 0);
 
 const sportsCount = (cards: Card[]) => new Set(cards.map((c) => c.sport)).size;
 
-/** Current power of a placed card. `clutch` = false skips Clutch bonuses (used to decide who is losing). */
-export function unitPower(m: Match, cat: Catalog, li: number, u: Unit, clutch = true): number {
+/** One line of a card's power: "de base", "sport", "VIT", "terrain", "club", "pays", or an ability name. */
+export interface Part { label: string; v: number }
+export interface Breakdown { parts: Part[]; total: number; double: boolean }
+
+/**
+ * Power of a placed card, itemised: the note, then every bonus with what gives it. The total is the sum of the
+ * parts (at least MIN_POWER), doubled on a Finale terrain; unitPower returns that same total, so what the player
+ * reads is exactly what counts. `clutch` = false skips Clutch bonuses (used to decide who is losing).
+ */
+export function unitBreakdown(m: Match, cat: Catalog, li: number, u: Unit, clutch = true): Breakdown {
   const lane = m.lanes[li];
   const t = terrainOf(lane);
   const fx = fxOf(lane);
   const c = cat.byId.get(u.id)!;
-  let p = basePower(c, lane) + u.mod;
-  if (lane.revealed && t.sport === c.sport) p += AFFINITY;
+  const parts: Part[] = [{ label: "de base", v: c.note }];
+  const add = (label: string, v: number) => {
+    if (!v) return;
+    const p = parts.find((x) => x.label === label);
+    if (p) p.v += v;
+    else parts.push({ label, v });
+  };
+  if (lane.revealed && t.sport === c.sport) add("sport", AFFINITY);
+  if (lane.revealed) add(t.stat, axisBonus(c, t.stat));
+  add("terrain", u.mod);
 
   const own = lane.units.filter((o) => o.side === u.side);
   const mates = own.filter((o) => o.uid !== u.uid).map((o) => cat.byId.get(o.id)!);
   const enemies = lane.units.filter((o) => o.side !== u.side);
   const clubM = fx.find((f) => f.k === "club")?.m ?? 1;
   const natM = fx.find((f) => f.k === "nat")?.m ?? 1;
-  if (mates.some((o) => o.team === c.team)) p += CLUB * clubM;
-  if (c.nat && mates.some((o) => o.nat === c.nat)) p += NAT * natM;
+  if (mates.some((o) => o.team === c.team)) add("club", CLUB * clubM);
+  if (c.nat && mates.some((o) => o.nat === c.nat)) add("pays", NAT * natM);
 
   let double = false;
   for (const f of fx) {
-    if (f.k === "stat" && c.stats[f.s] >= (f.min ?? 0) && c.stats[f.s] <= (f.max ?? 999)) p += f.d;
-    else if (f.k === "cost" && c.cost >= f.min && c.cost <= f.max) p += f.d;
-    else if (f.k === "rarity" && c.rarity >= f.min && c.rarity <= f.max) p += f.d;
-    else if (f.k === "first" && own[0]?.uid === u.uid) p += f.d;
-    else if (f.k === "lateTurn" && u.turn >= f.min) p += f.d;
-    else if (f.k === "perSport") p += f.d * (sportsCount([c, ...mates]) - 1);
+    if (f.k === "stat" && c.stats[f.s] >= (f.min ?? 0) && c.stats[f.s] <= (f.max ?? 999)) add("terrain", f.d);
+    else if (f.k === "cost" && c.cost >= f.min && c.cost <= f.max) add("terrain", f.d);
+    else if (f.k === "rarity" && c.rarity >= f.min && c.rarity <= f.max) add("terrain", f.d);
+    else if (f.k === "first" && own[0]?.uid === u.uid) add("terrain", f.d);
+    else if (f.k === "lateTurn" && u.turn >= f.min) add("terrain", f.d);
+    else if (f.k === "perSport") add("terrain", f.d * (sportsCount([c, ...mates]) - 1));
     else if (f.k === "double" && u.turn === f.turn) double = true;
   }
 
   if (!has(lane, "noAbility")) {
     const ab = c.ab;
+    const name = (x: Card) => x.ability?.name ?? "capacité";
     if (ab) {
-      if (ab.k === "regulier" && u.turn <= 2) p += ab.v;
-      if (ab.k === "endurant" && m.turn >= TURNS) p += ab.v;
-      if (ab.k === "sprinteur" && own[0]?.uid === u.uid) p += ab.v;
-      if (ab.k === "clutch" && clutch && lanePower(m, cat, li, u.side, false) < lanePower(m, cat, li, (1 - u.side) as Side, false)) p += ab.v;
+      if (ab.k === "regulier" && u.turn <= 2) add(name(c), ab.v);
+      if (ab.k === "endurant" && m.turn >= TURNS) add(name(c), ab.v);
+      if (ab.k === "sprinteur" && own[0]?.uid === u.uid) add(name(c), ab.v);
+      if (ab.k === "clutch" && clutch && lanePower(m, cat, li, u.side, false) < lanePower(m, cat, li, (1 - u.side) as Side, false)) add(name(c), ab.v);
     }
     for (const o of own) {
       if (o.uid === u.uid) continue;
-      const oa = cat.byId.get(o.id)!.ab;
-      if (oa?.k === "meneur") p += oa.v;
-      if (oa?.k === "capitaine" && cat.byId.get(o.id)!.sport === c.sport) p += oa.v;
+      const oc = cat.byId.get(o.id)!;
+      if (oc.ab?.k === "meneur") add(name(oc), oc.ab.v);
+      if (oc.ab?.k === "capitaine" && oc.sport === c.sport) add(name(oc), oc.ab.v);
     }
     for (const e of enemies) {
-      const ea = cat.byId.get(e.id)!.ab;
-      if (ea?.k === "mur") p -= ea.v;
+      const ec = cat.byId.get(e.id)!;
+      if (ec.ab?.k === "mur") add(`${name(ec)} adverse`, -ec.ab.v);
     }
     // Board-wide abilities of your cards (Ballon d'or includes the card itself; Légende: +v here, +w elsewhere).
     m.lanes.forEach((l2, lj) => {
       if (has(l2, "noAbility")) return;
       for (const o of l2.units) {
         if (o.side !== u.side) continue;
-        const oa = cat.byId.get(o.id)!.ab;
-        if (oa?.k === "ballondor") p += oa.v;
-        if (oa?.k === "legende") p += o.uid === u.uid ? oa.v : lj !== li ? (oa.w ?? 0) : 0;
+        const oc = cat.byId.get(o.id)!;
+        if (oc.ab?.k === "ballondor") add(name(oc), oc.ab.v);
+        if (oc.ab?.k === "legende") add(name(oc), o.uid === u.uid ? oc.ab.v : lj !== li ? (oc.ab.w ?? 0) : 0);
       }
     });
   }
-  p = Math.max(MIN_POWER, p);
-  return double ? p * 2 : p;
+  const sum = Math.max(MIN_POWER, parts.reduce((a, p) => a + p.v, 0));
+  return { parts, total: double ? sum * 2 : sum, double };
+}
+
+/** Current power of a placed card (see unitBreakdown). */
+export const unitPower = (m: Match, cat: Catalog, li: number, u: Unit, clutch = true): number => unitBreakdown(m, cat, li, u, clutch).total;
+
+/** "54 de base +3 sport +5 VIT = 62" (Finale: "… = 62 ×2 = 124"). */
+export function breakdownText(b: Breakdown): string {
+  const [base, ...rest] = b.parts;
+  const sum = b.double ? b.total / 2 : b.total;
+  const body = [`${base.v} de base`, ...rest.map((p) => `${p.v > 0 ? "+" : "−"}${Math.abs(p.v)} ${p.label}`)].join(" ");
+  return `${body} = ${sum}${b.double ? ` ×2 = ${b.total}` : ""}`;
+}
+
+/**
+ * Power a card from the hand would have on a lane if played now (after the staged plays), itemised.
+ * null when the terrain is hidden: its rule is unknown, so no number is promised.
+ */
+export function previewBreakdown(m: Match, cat: Catalog, side: Side, staged: Play[], id: number, li: number): Breakdown | null {
+  if (!m.lanes[li].revealed) return null;
+  const x = applyPlays(m, cat, side, [...staged, { id, lane: li }]);
+  const u = x.lanes[li].units.find((v) => v.id === id && v.side === side)!;
+  return unitBreakdown(x, cat, li, u);
 }
 
 export function lanePower(m: Match, cat: Catalog, li: number, side: Side, clutch = true): number {

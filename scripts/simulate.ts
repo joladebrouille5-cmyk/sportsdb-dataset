@@ -3,9 +3,8 @@
  *
  *   npm run simulate -- [matches=1000] [level=1] [seed=7] [offset=0] [cards.json]
  *
- * The app's rule is base power = note − NOTE_OFFSET (48), minimum 1. offset K (what-if, nothing changes
- * in the app) shifts it further to note − (48 + K); K may be negative. Modelled by lowering notes, stats
- * and the terrains' stat thresholds by K in memory, so axis bonuses stay identical.
+ * The app's rule is base power = note. offset K (what-if, nothing changes in the app) makes it note − K.
+ * Modelled by lowering notes, stats and the terrains' stat thresholds by K in memory.
  *
  * Decks: 12 random distinct cards following a realistic cost curve (mean cost drawn in 2.2-3.8, then
  * 12 costs around it), each deck with its own rarity profile, so average rarity and cost both vary.
@@ -13,7 +12,7 @@
  */
 import { readFileSync } from "node:fs";
 import { makeCatalog } from "../src/game/cards";
-import { endTurn, MIN_POWER, newMatch, NOTE_OFFSET, standing, TURNS, winner, type Match, type Side } from "../src/game/match";
+import { capacityOf, endTurn, MIN_POWER, newMatch, standing, TURNS, winner, type Match, type Side } from "../src/game/match";
 import { aiPlays } from "../src/game/matchAi";
 import { makeRng, shuffle, type Rng } from "../src/game/rng";
 import type { Card, Level } from "../src/game/types";
@@ -39,6 +38,12 @@ if (OFFSET) {
       if (f.k === "stat") { if (f.min != null) f.min -= OFFSET; if (f.max != null) f.max -= OFFSET; }
       if (f.k === "eachTurn" && f.except) f.except = [f.except[0], f.except[1] - OFFSET];
     }
+}
+// what-if places: SLOTS="2,octogone=1,panier=3" sets every terrain to 2 places, with overrides
+if (process.env.SLOTS) {
+  const [def, ...over] = process.env.SLOTS.split(",");
+  const o = new Map(over.map((x) => x.split("=") as [string, string]));
+  for (const t of TERRAINS) t.slots = Number(o.get(t.id) ?? def);
 }
 const cat = makeCatalog(cards);
 const rng = makeRng(SEED);
@@ -96,12 +101,14 @@ const rows: Row[] = [];
 const inWin = new Map<number, number>(), inDeck = new Map<number, number>(), winWith = new Map<number, number>();
 const playedCount = new Map<number, number>();
 const tr: Track = { drawn6: 0, played6: 0 };
-let laneSum = 0, laneN = 0;
+let laneSum = 0, laneN = 0, placed = 0, cap = 0;
 const t0 = Date.now();
 for (let i = 0; i < N; i++) {
   const d = [randomDeck(rng), randomDeck(rng)];
   const { w, m, played } = play(d[0], d[1], rng, tr);
   standing(m, cat).lanes.forEach(([a, b]) => ((laneSum += a + b), (laneN += 2)));
+  placed += m.lanes.reduce((a, l) => a + l.units.length, 0) / 2;
+  cap += capacityOf(m);
   for (const s of [0, 1] as const) {
     const score = w === -1 ? 0.5 : w === s ? 1 : 0;
     rows.push({ rar: avg(d[s], (c) => c.rarity), cost: avg(d[s], (c) => c.cost), score, oppRar: avg(d[1 - s], (c) => c.rarity), has6: d[s].some((id) => cat.byId.get(id)!.cost === 6) });
@@ -125,8 +132,8 @@ function table(title: string, key: (r: Row) => number, edges: number[], label: (
     if (g.length) console.log(`| ${label(edges[i], edges[i + 1])} | ${g.length} | ${pct(g.reduce((a, r) => a + r.score, 0) / g.length)} |`);
   }
 }
-console.log(`# Simulation d'équilibrage — ${N} matchs IA (niveau ${LEVEL}) contre IA, graine ${SEED}${OFFSET ? ` — HYPOTHÈSE puissance de base = note − ${NOTE_OFFSET + OFFSET}` : ` — puissance de base = note − ${NOTE_OFFSET} (min ${MIN_POWER})`}`);
-console.log(`\nDurée ${((Date.now() - t0) / 1000).toFixed(0)} s · puissance moyenne d'un camp sur un terrain en fin de match : ${(laneSum / laneN).toFixed(0)}`);
+console.log(`# Simulation d'équilibrage — ${N} matchs IA (niveau ${LEVEL}) contre IA, graine ${SEED}${OFFSET ? ` — HYPOTHÈSE puissance de base = note − ${OFFSET}` : " — puissance de base = note"}`);
+console.log(`\nDurée ${((Date.now() - t0) / 1000).toFixed(0)} s · puissance moyenne d'un camp sur un terrain en fin de match : ${(laneSum / laneN).toFixed(0)} · cartes posées par camp : ${(placed / N).toFixed(1)} sur ${(cap / N).toFixed(1)} places`);
 const draws = rows.filter((r) => r.score === 0.5).length / 2;
 console.log(`Matchs nuls : ${draws} (${pct(draws / N)})`);
 table("Victoires selon la rareté moyenne du deck (0 = Commun … 4 = Mythique)", (r) => r.rar, [0, 0.5, 1, 1.5, 2, 2.5, 3, 5], (a, b) => (b === 5 ? `≥ ${a}` : `${a} – ${b}`));
@@ -149,7 +156,7 @@ for (let k = 1; k <= 6; k++) {
   const ww = ids.reduce((a, id) => a + (winWith.get(id) ?? 0), 0);
   const all = byCost.get(k) ?? [];
   const note = all.reduce((a, c) => a + realNote.get(c.id)!, 0) / all.length;
-  const base = all.reduce((a, c) => a + Math.max(MIN_POWER, realNote.get(c.id)! - NOTE_OFFSET - OFFSET), 0) / all.length;
+  const base = all.reduce((a, c) => a + Math.max(MIN_POWER, realNote.get(c.id)! - OFFSET), 0) / all.length;
   console.log(`| ${k} | ${all.length} | ${n} | ${pct(pl / n)} | ${pct(ww / n)} | ${note.toFixed(1)} | ${(base / k).toFixed(1)} |`);
 }
 console.log(`\nCartes coût 6 en main au tour 6 : ${tr.drawn6}, posées : ${tr.played6} (${pct(tr.played6 / Math.max(1, tr.drawn6))}).`);

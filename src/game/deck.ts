@@ -1,6 +1,6 @@
 import { DECK_SIZE } from "./constants";
 import type { Card, Catalog, Save } from "./types";
-import { axisBonus, notePower } from "./match";
+import { axisBonus } from "./match";
 import type { AbKind } from "./abilities";
 
 export function validateDeck(ids: number[], save: Save, cat: Catalog): { ok: boolean; reason?: string } {
@@ -20,7 +20,7 @@ export function cardValue(c: Card): number {
   const axes = (["VIT", "TEC", "PUI"] as const).map((k) => axisBonus(c, k));
   const axis = (0.65 * axes.reduce((a, b) => a + b, 0)) / 3; // ~2/3 of the terrains are typed
   const ab = c.ab ? AB_VALUE[c.ab.k] * c.ab.v + (c.ab.k === "legende" ? 3 * (c.ab.w ?? 0) : 0) : 0;
-  return notePower(c) + axis + ab;
+  return c.note + axis + ab;
 }
 
 /** Target number of cards per energy cost (sums to 12). */

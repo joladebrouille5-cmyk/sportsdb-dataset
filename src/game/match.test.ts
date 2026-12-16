@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCatalog } from "./cards";
-import { AFFINITY, applyPlays, axisBonus, canPlay, notePower, endTurn, newMatch, standing, unitPower, winner, type Match, type Play } from "./match";
+import { AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, newMatch, previewBreakdown, specialty, standing, unitBreakdown, unitPower, winner, type Match, type Play } from "./match";
 import { aiDeck, aiPlays } from "./matchAi";
 import { autoDeck } from "./deck";
 import { parseAbility } from "./abilities";
@@ -27,22 +27,31 @@ function setup(cards: Card[], hand0: number[], hand1: number[], tids = ["vestiai
 const power = (m: Match, cat: ReturnType<typeof makeCatalog>, li: number, i = 0) => unitPower(m, cat, li, m.lanes[li].units[i]);
 
 describe("power", () => {
-  it("base = note − 48; typed terrain adds max(0, stat − note), rounded", () => {
+  it("base = note; a typed terrain gives AXIS_BONUS to the specialists of its stat only", () => {
     const c = mk({ note: 70, stats: { VIT: 88.6, TEC: 50, PUI: 70 } });
-    expect(axisBonus(c, "VIT")).toBe(19);
+    expect(specialty(c)).toBe("VIT");
+    expect(axisBonus(c, "VIT")).toBe(AXIS_BONUS);
     expect(axisBonus(c, "TEC")).toBe(0);
     expect(axisBonus(c, "★")).toBe(0);
-    expect(notePower(c)).toBe(22);
-    expect(notePower(mk({ note: 45 }))).toBe(1); // minimum 1
+    expect(specialty(mk({ stats: { VIT: 60, TEC: 70, PUI: 70 } }))).toBe("TEC"); // ties: VIT, then TEC
   });
 
-  it("a card's power never drops below 1", () => {
-    const weak = mk({ note: 46 }), mur = mk({ ability: ab("Mur", "Les adverses ici ont −2.") });
-    const s = setup([weak, mur], [weak.id], [mur.id], ["vestiaire", "vestiaire", "vestiaire"]);
-    let x = applyPlays(s.m, s.cat, 0, [{ id: weak.id, lane: 0 }]);
-    expect(power(x, s.cat, 0)).toBe(1);
-    x = applyPlays(x, s.cat, 1, [{ id: mur.id, lane: 0 }]);
-    expect(power(x, s.cat, 0, 0)).toBe(1);
+  it("the breakdown adds up to the power and reads in one line", () => {
+    const a = mk({ note: 54, stats: { VIT: 80, TEC: 60, PUI: 60 }, cost: 1 }), b = mk({ note: 60, team: a.team });
+    const s = setup([a, b], [a.id, b.id], [], ["synth", "vestiaire", "vestiaire"]); // foot, TEC, cost 1-2 : +2
+    const x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 0 }]);
+    const bd = unitBreakdown(x, s.cat, 0, x.lanes[0].units[0]);
+    expect(bd.total).toBe(54 + AFFINITY + 2 + 2);
+    expect(bd.total).toBe(unitPower(x, s.cat, 0, x.lanes[0].units[0]));
+    expect(breakdownText(bd)).toBe(`54 de base +${AFFINITY} sport +2 club +2 terrain = ${54 + AFFINITY + 4}`);
+  });
+
+  it("hidden terrains promise no number; revealed ones preview the exact power", () => {
+    const a = mk({ note: 70 });
+    const s = setup([a], [a.id], [], ["pluie", "vague", "vestiaire"]);
+    s.m.lanes[1].revealed = false;
+    expect(previewBreakdown(s.m, s.cat, 0, [], a.id, 1)).toBeNull();
+    expect(previewBreakdown(s.m, s.cat, 0, [], a.id, 0)!.total).toBe(70 + AFFINITY + AXIS_BONUS);
   });
 
   it("terrain axis, sport affinity and club/nationality bonuses", () => {
@@ -50,20 +59,20 @@ describe("power", () => {
     const a = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } }), b = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } });
     const s = setup([a, b], [a.id, b.id], [], ["pluie", "vague", "vestiaire"]);
     const x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 2 }]);
-    expect(power(x, s.cat, 0)).toBe(22 + 20 + AFFINITY - 3);
-    expect(power(x, s.cat, 2)).toBe(22);
+    expect(power(x, s.cat, 0)).toBe(70 + AXIS_BONUS + AFFINITY - 3);
+    expect(power(x, s.cat, 2)).toBe(70);
 
     const c = mk({ team: "Club", nat: "France" }), d = mk({ team: "Club", nat: "France" });
     const s2 = setup([c, d], [c.id, d.id], []);
     const y = applyPlays(s2.m, s2.cat, 0, [{ id: c.id, lane: 0 }, { id: d.id, lane: 0 }]);
-    expect(power(y, s2.cat, 0)).toBe(12 + 2 + 1);
+    expect(power(y, s2.cat, 0)).toBe(60 + 2 + 1);
   });
 
   it("a hidden terrain counts the note only", () => {
     const a = mk({ note: 70, stats: { VIT: 95, TEC: 95, PUI: 95 } });
     const s = setup([a], [a.id], [], ["vague", "vague", "vague"]);
     s.m.lanes[0].revealed = false;
-    expect(power(applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }]), s.cat, 0)).toBe(22);
+    expect(power(applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }]), s.cat, 0)).toBe(70);
   });
 });
 
@@ -89,10 +98,10 @@ describe("abilities from cards-v2.json", () => {
     const mur = mk({ ability: ab("Mur", "Les adverses ici ont −2.") });
     const { m, cat } = setup([spr, men, mur], [spr.id, men.id], [mur.id]);
     let x = applyPlays(m, cat, 0, [{ id: spr.id, lane: 0 }, { id: men.id, lane: 0 }]);
-    expect(power(x, cat, 0, 0)).toBe(12 + 3 + 2);
-    expect(power(x, cat, 0, 1)).toBe(12);
+    expect(power(x, cat, 0, 0)).toBe(60 + 3 + 2);
+    expect(power(x, cat, 0, 1)).toBe(60);
     x = applyPlays(x, cat, 1, [{ id: mur.id, lane: 0 }]);
-    expect(power(x, cat, 0, 0)).toBe(12 + 3 + 2 - 2);
+    expect(power(x, cat, 0, 0)).toBe(60 + 3 + 2 - 2);
   });
 
   it("Clutch only while losing the terrain; Légende and Ballon d'or reach other terrains", () => {
@@ -100,19 +109,19 @@ describe("abilities from cards-v2.json", () => {
     const big = mk({ note: 52 }), small = mk({ note: 40 });
     const s = setup([clu, big, small], [clu.id], [big.id, small.id]);
     let x = applyPlays(s.m, s.cat, 0, [{ id: clu.id, lane: 0 }]);
-    expect(power(x, s.cat, 0)).toBe(2);
+    expect(power(x, s.cat, 0)).toBe(50);
     x = applyPlays(x, s.cat, 1, [{ id: big.id, lane: 0 }]);
-    expect(power(x, s.cat, 0, 0)).toBe(6);
+    expect(power(x, s.cat, 0, 0)).toBe(54);
 
     const leg = mk({ ability: ab("Légende", "+5 ici, tes autres terrains +1.") });
     const bdo = mk({ ability: ab("Ballon d’or", "Toutes tes cartes +1.") });
     const a = mk({}), b = mk({});
     const t = setup([leg, bdo, a, b], [leg.id, bdo.id, a.id, b.id], []);
     const y = applyPlays(t.m, t.cat, 0, [{ id: leg.id, lane: 0 }, { id: a.id, lane: 0 }, { id: b.id, lane: 1 }, { id: bdo.id, lane: 2 }]);
-    expect(power(y, t.cat, 0, 0)).toBe(12 + 5 + 1); // Légende itself + Ballon d'or
-    expect(power(y, t.cat, 0, 1)).toBe(12 + 1); // same terrain as Légende: Ballon d'or only
-    expect(power(y, t.cat, 1)).toBe(12 + 1 + 1);
-    expect(power(y, t.cat, 2)).toBe(12 + 1 + 1); // Ballon d'or counts for itself too
+    expect(power(y, t.cat, 0, 0)).toBe(60 + 5 + 1); // Légende itself + Ballon d'or
+    expect(power(y, t.cat, 0, 1)).toBe(60 + 1); // same terrain as Légende: Ballon d'or only
+    expect(power(y, t.cat, 1)).toBe(60 + 1 + 1);
+    expect(power(y, t.cat, 2)).toBe(60 + 1 + 1); // Ballon d'or counts for itself too
   });
 
   it("Régulier on turns 1-2, Endurant on the last turn, none on Match sans règles", () => {
@@ -120,14 +129,14 @@ describe("abilities from cards-v2.json", () => {
     const end = mk({ ability: ab("Endurant", "+1 au dernier tour.") });
     const s = setup([reg, end], [reg.id, end.id], [], ["vestiaire", "vestiaire", "sansregles"], 2);
     let x = applyPlays(s.m, s.cat, 0, [{ id: reg.id, lane: 0 }, { id: end.id, lane: 1 }]);
-    expect(power(x, s.cat, 0)).toBe(13);
-    expect(power(x, s.cat, 1)).toBe(12);
+    expect(power(x, s.cat, 0)).toBe(61);
+    expect(power(x, s.cat, 1)).toBe(60);
     x = { ...x, turn: 6 };
-    expect(power(x, s.cat, 1)).toBe(13);
+    expect(power(x, s.cat, 1)).toBe(61);
     const r2 = mk({ ability: ab("Régulier", "+1 si posée au tour 1 ou 2.") });
     const s2 = setup([r2], [r2.id], [], ["vestiaire", "vestiaire", "sansregles"], 1);
     const z = applyPlays(s2.m, s2.cat, 0, [{ id: r2.id, lane: 2 }]);
-    expect(power(z, s2.cat, 2)).toBe(notePower(r2) + axisBonus(r2, "PUI"));
+    expect(power(z, s2.cat, 2)).toBe(r2.note + axisBonus(r2, "PUI"));
   });
 });
 
@@ -139,10 +148,14 @@ describe("rules", () => {
     expect(canPlay(m, cat, 0, [], big.id, 0)).toBe(true);
     expect(canPlay(m, cat, 0, [{ id: cs[0].id, lane: 0 }], big.id, 0)).toBe(false); // 6 > 5 energy
     const two: Play[] = [{ id: cs[0].id, lane: 1 }, { id: cs[1].id, lane: 1 }];
-    expect(canPlay(m, cat, 0, two, cs[2].id, 1)).toBe(false); // Octogone: 2 places
+    expect(canPlay(m, cat, 0, [{ id: cs[0].id, lane: 1 }], cs[2].id, 1)).toBe(false); // Octogone: 1 place
+    expect(two.length).toBe(2);
     expect(canPlay(m, cat, 0, [], cs[2].id, 2)).toBe(false); // Vestiaire closed after turn 4
-    const four: Play[] = cs.slice(0, 4).map((c) => ({ id: c.id, lane: 0 }));
-    expect(canPlay({ ...m, turn: 6 }, cat, 0, four, cs[4].id, 0)).toBe(false); // 4 places
+    const three: Play[] = cs.slice(0, 3).map((c) => ({ id: c.id, lane: 0 }));
+    expect(canPlay({ ...m, turn: 6 }, cat, 0, three, cs[4].id, 0)).toBe(false); // Terrain vague: 3 places
+    expect(capacityOf(m)).toBe(3 + 1 + 2);
+    m.lanes[1].revealed = false;
+    expect(capacityOf(m)).toBe(6); // places are known before the reveal
   });
 
   it("a cost-6 card is playable on turn 6 only", () => {

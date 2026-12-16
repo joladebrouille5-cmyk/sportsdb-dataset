@@ -65,6 +65,8 @@ export interface Save {
   tuto?: boolean;
   /** The "cards were rebalanced" notice (v2 data) has been shown or isn't needed. */
   rebalV2?: boolean;
+  /** Tutorial seen since the rules "note + bonus, places comptées" (players of earlier versions see it once more). */
+  tutoV3?: boolean;
   wins: number;
   losses: number;
 }

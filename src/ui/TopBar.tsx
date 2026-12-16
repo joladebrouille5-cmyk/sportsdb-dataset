@@ -1,5 +1,6 @@
 import { useApp } from "./store";
 import { Crest, Icon } from "./icons";
+import { Count } from "./motion";
 
 export function TopBar({ title, back = true }: { title?: string; back?: boolean }) {
   const { save, go, cat } = useApp();
@@ -21,10 +22,10 @@ export function TopBar({ title, back = true }: { title?: string; back?: boolean 
       {title && <h1>{title}</h1>}
       <div className="wallet">
         <span className="chip-stat" title="Pièces">
-          <Icon name="coin" /> {save.coins}
+          <Icon name="coin" /> <Count value={save.coins} ms={700} />
         </span>
         <span className="chip-stat" title="Poussière">
-          <Icon name="dust" /> {save.dust}
+          <Icon name="dust" /> <Count value={save.dust} ms={700} />
         </span>
         <span className="chip-stat hide-sm" title="Collection">
           <Icon name="cards" /> {owned}/{cat.cards.length}

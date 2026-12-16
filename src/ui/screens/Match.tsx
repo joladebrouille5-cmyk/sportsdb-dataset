@@ -4,29 +4,50 @@ import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon, SportIcon } from "../icons";
 import { Venue } from "../Venue";
+import { Count, SPORT_BANDS } from "../motion";
+import { reducedMotion } from "../labels";
 import { validateDeck } from "../../game/deck";
 import { rewardFor } from "../../game/economy";
-import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
+import { DECK_SIZE, LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, SPORT_NAMES } from "../../game/constants";
 import {
-  AFFINITY, applyPlays, basePower, canPlay, notePower, endTurn, energyUsed, newMatch, playBlock, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
-  type Block, type Match as MatchT, type Play, type Unit,
+  AFFINITY, applyPlays, AXIS_BONUS, axisBonus, breakdownText, canPlay, capacityOf, endTurn, energyUsed, newMatch, playBlock, previewBreakdown,
+  HAND_START, slotsOf, standing, terrainOf, TURNS, unitBreakdown, unitPower, winner,
+  type Block, type Breakdown, type Match as MatchT, type Play, type Unit,
 } from "../../game/match";
 import { aiDeck, aiPlays } from "../../game/matchAi";
 import type { Card as CardT, Level } from "../../game/types";
 
 const TUTO = [
-  { t: "3 terrains", b: "Puissance de base = note − 48 (minimum 1) : une carte notée 73 vaut 25. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne en plus l'écart entre cette stat et sa note ; ★ = pas de bonus. Chaque terrain a sa règle : touche-le pour la lire. Les terrains se dévoilent aux tours 1, 2 et 3." },
-  { t: "Pose tes cartes", b: `Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : sa fiche s'ouvre avec un bouton par terrain et la puissance qu'elle y aurait. Un athlète sur le terrain de son sport (pelouse, parquet, ring, cage) gagne +${AFFINITY} ; même club ou même pays sur un terrain : ils se boostent.` },
+  { t: "3 terrains", b: `La puissance d'une carte part de sa note. Chaque terrain annonce ses bonus : +${AFFINITY} pour les athlètes de son sport (pelouse, parquet, ring, cage), +${AXIS_BONUS} pour les spécialistes de sa stat (VIT, TEC ou PUI), plus sa règle. Touche une carte posée pour voir le calcul. Les terrains se dévoilent aux tours 1, 2 et 3.` },
+  { t: "Les places sont comptées", b: "2 places par camp sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone : 5 à 9 en tout, affichées en haut. Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main : le meilleur terrain pour elle est en jaune." },
   { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Tant que le tour n'est pas fini, appui long sur une carte posée pour la reprendre. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte." },
 ];
 
 const BLOCK_TEXT: Record<Block, string> = { over: "Match terminé", notInHand: "Déjà posée", energy: "⚡ insuffisante", closed: "Terrain fermé", full: "Complet" };
 const AXIS_TEXT: Record<string, string> = {
-  VIT: "Axe VIT : chaque carte gagne l'écart entre sa VIT et sa note (si positif).",
-  TEC: "Axe TEC : chaque carte gagne l'écart entre sa TEC et sa note (si positif).",
-  PUI: "Axe PUI : chaque carte gagne l'écart entre sa PUI et sa note (si positif).",
-  "★": "Axe ★ : pas de bonus de stat, seule la note compte.",
+  VIT: `Axe VIT : les spécialistes VIT (VIT = leur meilleure stat) gagnent +${AXIS_BONUS}.`,
+  TEC: `Axe TEC : les spécialistes TEC (TEC = leur meilleure stat) gagnent +${AXIS_BONUS}.`,
+  PUI: `Axe PUI : les spécialistes PUI (PUI = leur meilleure stat) gagnent +${AXIS_BONUS}.`,
+  "★": "Axe ★ : pas de bonus de stat.",
 };
+const placesText = (n: number) => `${n} place${n > 1 ? "s" : ""} par camp`;
+
+/** The bonuses of a breakdown as chips ("+3 sport", "+5 VIT", "−2 Mur adverse"). */
+function PartChips({ b }: { b: Breakdown }) {
+  const rest = b.parts.slice(1);
+  if (!rest.length && !b.double) return null;
+  return (
+    <span className="pchips">
+      {rest.map((p) => (
+        <span key={p.label} className={`pchip ${p.v < 0 ? "neg" : ""}`}>
+          {p.v > 0 ? "+" : "−"}
+          {Math.abs(p.v)} {p.label}
+        </span>
+      ))}
+      {b.double && <span className="pchip">×2 finale</span>}
+    </span>
+  );
+}
 
 /** Tap opens, a long press (≥ 450 ms) triggers `onLong` instead. */
 function usePress(onTap: () => void, onLong?: () => void) {
@@ -50,24 +71,33 @@ function usePress(onTap: () => void, onLong?: () => void) {
 }
 
 /** Placed card: photo, current power, cost. Nothing else (details on tap). */
-function UnitTile({ c, power, home, staged, fresh, delay, onTap, onLong }: { c: CardT; power: number; home?: boolean; staged?: boolean; fresh?: boolean; delay?: number; onTap: () => void; onLong?: () => void }) {
+function UnitTile({ c, power, home, axis, staged, fresh, delay, onTap, onLong }: { c: CardT; power: number; home?: boolean; axis?: string; staged?: boolean; fresh?: boolean; delay?: number; onTap: () => void; onLong?: () => void }) {
   const press = usePress(onTap, onLong);
   return (
     <button
       type="button"
       className={`unit r${c.rarity} ${home ? `home s-${c.sport}` : ""} ${staged ? "staged" : ""} ${fresh ? "fresh" : ""}`}
       style={{ animationDelay: `${delay ?? 0}s` }}
-      aria-label={`${c.name}, puissance ${power}, coût ${c.cost}${home ? `, à domicile +${AFFINITY}` : ""}`}
+      aria-label={`${c.name}, puissance ${power}, coût ${c.cost}${home ? `, sport +${AFFINITY}` : ""}${axis ? `, spécialiste ${axis} +${AXIS_BONUS}` : ""}`}
       {...press}
     >
       <img src={c.img} alt="" draggable={false} />
       <span className="ucost">{c.cost}</span>
-      {home && (
-        <span className="uhome">
-          <SportIcon sport={c.sport} />
+      <span className="ubadges">
+        {home && (
+          <span className="uhome">
+            <SportIcon sport={c.sport} />
+          </span>
+        )}
+        {axis && <span className="uaxis">{axis[0]}</span>}
+      </span>
+      {power !== c.note && (
+        <span className={`ufloat ${power < c.note ? "neg" : ""}`} style={{ animationDelay: `${(delay ?? 0) + 0.25}s` }}>
+          {power > c.note ? "+" : "−"}
+          {Math.abs(power - c.note)}
         </span>
       )}
-      <span className={`upw ${power < notePower(c) ? "neg" : power > notePower(c) ? "pos" : ""}`}>{power}</span>
+      <Count value={power} className={`upw ${power < c.note ? "neg" : power > c.note ? "pos" : ""}`} />
     </button>
   );
 }
@@ -86,6 +116,89 @@ function fullBoard(m0: MatchT): MatchT {
   return m;
 }
 
+/**
+ * Pre-match broadcast: the three terrains (still hidden) slide in with their places, then the total rolls up,
+ * so the player knows from the start how many cards they will really be able to put down. Tap to skip.
+ */
+function MatchIntro({ m, level, onDone }: { m: MatchT; level: Level; onDone: () => void }) {
+  const cap = m.lanes.reduce((a, l) => a + slotsOf(l), 0);
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    const a = window.setTimeout(() => setTotal(cap), reducedMotion() ? 0 : 1250);
+    const b = window.setTimeout(onDone, reducedMotion() ? 2200 : 3300);
+    return () => (window.clearTimeout(a), window.clearTimeout(b));
+  }, [cap, onDone]);
+  return (
+    <div className="intro" onClick={onDone} role="dialog" aria-label={`Avant-match : ${cap} places sur les 3 terrains`}>
+      <div className="intro-bands" aria-hidden="true">
+        {SPORT_BANDS.map((c, i) => (
+          <i key={c} style={{ background: c, animationDelay: `${i * 60}ms` }} />
+        ))}
+      </div>
+      <p className="intro-kicker">
+        <i className="live-dot" /> Avant-match
+      </p>
+      <h2 className="intro-title">
+        Toi <small>vs</small> {LEVEL_NAMES[level]}
+      </h2>
+      <div className="intro-lanes">
+        {m.lanes.map((l, li) => (
+          <div key={li} className="intro-lane" style={{ animationDelay: `${0.35 + li * 0.15}s` }}>
+            <b>?</b>
+            <span>Terrain {li + 1}</span>
+            <span className="intro-slots">
+              {Array.from({ length: slotsOf(l) }, (_, k) => (
+                <i key={k} style={{ animationDelay: `${0.6 + li * 0.15 + k * 0.08}s` }} />
+              ))}
+            </span>
+            <small>{slotsOf(l) > 1 ? `${slotsOf(l)} places` : "1 place"}</small>
+          </div>
+        ))}
+      </div>
+      <div className="intro-total">
+        <Count value={total} ms={700} className="intro-num" />
+        <span>places au total</span>
+      </div>
+      <p className="intro-note">
+        Tu piocheras {Math.min(DECK_SIZE, HAND_START + TURNS)} cartes et auras {(TURNS * (TURNS + 1)) / 2} ⚡ : choisis qui mérite une place.
+      </p>
+      <p className="intro-skip">Touche pour commencer</p>
+    </div>
+  );
+}
+
+/** Coins roll up once the result banner is in. */
+function RewardCount({ coins }: { coins: number }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setV(coins), reducedMotion() ? 0 : 1900);
+    return () => window.clearTimeout(t);
+  }, [coins]);
+  return <Count value={v} ms={800} />;
+}
+
+/** Lower third at the start of each turn: "TOUR 3 · 3 ⚡", and the terrain revealed this turn. */
+function TurnBanner({ m }: { m: MatchT }) {
+  const last = m.turn === TURNS;
+  const revealed = m.turn <= 3 ? terrainOf(m.lanes[m.turn - 1]) : null;
+  return (
+    <div className={`turn-banner ${last ? "last" : ""}`} key={m.turn} aria-live="polite">
+      <div className="tb-main">
+        <b>{last ? "Dernier tour" : `Tour ${m.turn}`}</b>
+        <span>
+          {m.turn} <Icon name="bolt" />
+        </span>
+      </div>
+      {revealed && (
+        <div className={`tb-sub ${revealed.sport ? `s-${revealed.sport}` : ""}`}>
+          {revealed.sport && <SportIcon sport={revealed.sport} />}
+          Terrain {m.turn} : {revealed.name}
+        </div>
+      )}
+    </div>
+  );
+}
+
 type Sheet = { kind: "hand"; id: number } | { kind: "unit"; li: number; uid: number } | { kind: "terrain"; li: number } | null;
 
 export function Match() {
@@ -96,8 +209,10 @@ export function Match() {
   const [staged, setStaged] = useState<Play[]>([]);
   const [revealing, setRevealing] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [tuto, setTuto] = useState(save.tuto ? -1 : 0);
+  const [tuto, setTuto] = useState(save.tuto && save.tutoV3 ? -1 : 0);
   const [reward, setReward] = useState<{ res: "win" | "loss" | "draw"; coins: number } | null>(null);
+  const [intro, setIntro] = useState(false);
+  const [banner, setBanner] = useState(0);
   const deckOk = validateDeck(save.deck, save, cat);
 
   const start = (lv: Level) => {
@@ -110,6 +225,8 @@ export function Match() {
       if (location.search.includes("fullboard")) mm = fullBoard(mm);
     }
     setM(mm);
+    setIntro(true);
+    setBanner(0);
     setPrevUid(mm.uid);
     setStaged([]);
     setSheet(null);
@@ -126,6 +243,14 @@ export function Match() {
     setSave({ ...save, coins: save.coins + coins, wins: save.wins + (res === "win" ? 1 : 0), losses: save.losses + (res === "loss" ? 1 : 0) });
     setReward({ res, coins });
   }, [m, revealing, reward, level, cat, save, setSave]);
+
+  // A turn banner once the reveal is over (and after the pre-match intro).
+  useEffect(() => {
+    if (!m || m.over || revealing || intro) return;
+    setBanner(m.turn);
+    const t = window.setTimeout(() => setBanner(0), reducedMotion() ? 900 : 1700);
+    return () => window.clearTimeout(t);
+  }, [m?.turn, m?.over, revealing, intro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!m || level == null)
     return (
@@ -195,16 +320,13 @@ export function Match() {
     setTimeout(() => setRevealing(false), 700 + placed * 260);
   };
 
-  /** Lanes a hand card could go to now (with the power it would have there), or why not. */
+  /** Lanes a hand card could go to now (with the itemised power it would have there, none on hidden terrains), or why not. */
   const options = (id: number) =>
     [0, 1, 2].map((li) => {
       const block = playBlock(m, cat, 0, staged, id, li);
-      if (block) return { li, block, power: null };
-      const v2 = applyPlays(v, cat, 0, [{ id, lane: li }]);
-      const u = v2.lanes[li].units[v2.lanes[li].units.length - 1];
-      return { li, block: null, power: unitPower(v2, cat, li, u) };
+      return { li, block, b: block ? null : previewBreakdown(m, cat, 0, staged, id, li) };
     });
-  const laneName = (li: number) => (v.lanes[li].revealed ? terrainOf(v.lanes[li]).name : `Terrain ${li + 1} (caché)`);
+  const laneName = (li: number) => (v.lanes[li].revealed ? terrainOf(v.lanes[li]).name : "?");
 
   const order = new Map(m.over || revealing ? m.events.filter((e) => e.kind === "place").map((e, i) => [e.uid!, i]) : []);
   const tile = (li: number, u: Unit) => {
@@ -217,6 +339,7 @@ export function Match() {
         key={u.uid}
         c={c}
         home={lane.revealed && terrainOf(lane).sport === c.sport}
+        axis={lane.revealed && axisBonus(c, terrainOf(lane).stat) ? terrainOf(lane).stat : undefined}
         power={unitPower(v, cat, li, u)}
         staged={isStaged}
         fresh={fresh}
@@ -235,14 +358,23 @@ export function Match() {
       <main className="match">
         <div className="hud">
           <span className="turn">
-            Tour <b>{m.over ? TURNS : m.turn}</b>/{TURNS}
+            <span>
+              Tour <b>{m.over ? TURNS : m.turn}</b>/{TURNS}
+            </span>
+            <small className="places" aria-label={`${v.lanes.reduce((a, l) => a + l.units.filter((u) => u.side === 0).length, 0)} cartes posées sur ${capacityOf(m)} places`}>
+              {v.lanes.reduce((a, l) => a + l.units.filter((u) => u.side === 0).length, 0)}/{capacityOf(m)} places
+            </small>
           </span>
           <span className="score" aria-label="Terrains gagnés">
-            <b className="me">{st.won[0]}</b> – <b className="ai">{st.won[1]}</b>
+            <small>Toi</small>
+            <Count value={st.won[0]} className="me" />
+            <i>–</i>
+            <Count value={st.won[1]} className="ai" />
+            <small>IA</small>
           </span>
           <span className={`energy-orb ${left === 0 ? "empty" : ""}`} aria-label="Énergie restante">
             <Icon name="bolt" />
-            {m.over ? 0 : left}
+            <Count value={m.over ? 0 : left} ms={250} />
           </span>
         </div>
         <div className="lanes">
@@ -253,8 +385,9 @@ export function Match() {
             const mine = l.units.filter((u) => u.side === 0);
             const theirs = l.units.filter((u) => u.side === 1);
             const kind = l.revealed ? (t.sport ?? "neutral") : "hidden";
+            const verdict = m.over && !revealing ? (me > ai ? "won" : ai > me ? "lost" : "tied") : "";
             return (
-              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""}`}>
+              <div key={li} className={`lane l-${kind} ${l.revealed ? `lt-${l.tid}` : ""} ${verdict}`} style={{ ["--d" as string]: `${li * 0.4}s` }}>
                 <Venue key={`${l.tid}-${l.revealed}`} kind={kind} tid={l.revealed ? l.tid : undefined} />
                 <div className="side ai">
                   {theirs.map((u) => tile(li, u))}
@@ -262,8 +395,16 @@ export function Match() {
                     <i key={i} className="slot" />
                   ))}
                 </div>
-                <button type="button" className={`terrain ${l.revealed ? `t-${t.sport ?? "neutral"}` : "hidden"}`} onClick={() => setSheet({ kind: "terrain", li })}>
-                  <span className={`lp ai ${ai > me ? "lead" : ""}`} aria-label="Score adverse">{ai}</span>
+                <button
+                  type="button"
+                  key={`plate-${l.revealed}`}
+                  className={`terrain ${l.revealed ? `t-${t.sport ?? "neutral"} flipin` : "hidden"}`}
+                  onClick={() => setSheet({ kind: "terrain", li })}
+                >
+                  {verdict && <span className={`stamp ${verdict}`}>{verdict === "won" ? "Gagné" : verdict === "lost" ? "Perdu" : "Égalité"}</span>}
+                  <span className={`lp ai ${ai > me ? "lead" : ""}`} aria-label="Score adverse">
+                    <Count value={ai} />
+                  </span>
                   {l.revealed ? (
                     <>
                       <span className="tname">{t.name}</span>
@@ -274,6 +415,7 @@ export function Match() {
                           </span>
                         )}
                         {t.stat}
+                        {t.stat !== "★" && <span className="tax-b">+{AXIS_BONUS}</span>}
                       </span>
                       <span className="trule">{t.short}</span>
                     </>
@@ -283,7 +425,9 @@ export function Match() {
                       <span className="trule">Dévoilé au tour {li + 1}</span>
                     </>
                   )}
-                  <span className={`lp me ${me > ai ? "lead" : ""}`} aria-label="Ton score">{me}</span>
+                  <span className={`lp me ${me > ai ? "lead" : ""}`} aria-label="Ton score">
+                    <Count value={me} />
+                  </span>
                 </button>
                 <div className="side me">
                   {mine.map((u) => tile(li, u))}
@@ -340,19 +484,32 @@ export function Match() {
                 <Card card={c} size="l" tilt />
                 <div className="detail-info">
                   <div className="lane-picks">
-                    {options(c.id).map((o) => (
-                      <button key={o.li} className={o.block ? "" : "primary"} disabled={!!o.block || busy} onClick={() => play(c.id, o.li)}>
-                        <span className="lp-name">
-                          {laneName(o.li)}
-                          {v.lanes[o.li].revealed && terrainOf(v.lanes[o.li]).sport === c.sport && (
-                            <span className={`lp-home s-${c.sport}`}>
-                              <SportIcon sport={c.sport} />+{AFFINITY}
+                    {(() => {
+                      const opts = options(c.id);
+                      // only the best revealed terrain is highlighted (first one on a tie)
+                      const best = opts.reduce<(typeof opts)[number] | null>((a, o) => (o.b && (!a || o.b.total > a.b!.total) ? o : a), null);
+                      return opts.map((o) => {
+                        const hidden = !v.lanes[o.li].revealed;
+                        const cls = o.block ? "" : hidden ? "hidden-pick" : o === best ? "primary" : "";
+                        return (
+                          <button key={o.li} className={`pick ${cls}`} disabled={!!o.block || busy} onClick={() => play(c.id, o.li)}>
+                            <span className="lp-main">
+                              <span className="lp-name">{hidden ? "?" : laneName(o.li)}</span>
+                              {o.block ? (
+                                <span className="lp-val">{BLOCK_TEXT[o.block]}</span>
+                              ) : hidden ? (
+                                <span className="lp-val">Dévoilé au tour {o.li + 1}</span>
+                              ) : (
+                                <span className="lp-val">
+                                  <b>{o.b!.total}</b>
+                                </span>
+                              )}
                             </span>
-                          )}
-                        </span>
-                        <span className="lp-val">{o.block ? BLOCK_TEXT[o.block] : `Puissance ${o.power}`}</span>
-                      </button>
-                    ))}
+                            {o.b && <PartChips b={o.b} />}
+                          </button>
+                        );
+                      });
+                    })()}
                   </div>
                   <button onClick={() => setSheet(null)}>Fermer</button>
                 </div>
@@ -364,11 +521,7 @@ export function Match() {
         {sheet?.kind === "unit" && sheetUnit && (() => {
           const c = cat.byId.get(sheetUnit.id)!;
           const lane = v.lanes[sheet.li];
-          const p = unitPower(v, cat, sheet.li, sheetUnit);
-          const base = notePower(c);
-          const axis = basePower(c, lane) - base;
-          const home = lane.revealed && terrainOf(lane).sport === c.sport ? AFFINITY : 0;
-          const other = p - base - axis - home;
+          const bd = unitBreakdown(v, cat, sheet.li, sheetUnit);
           const isStaged = sheetUnit.side === 0 && sheetUnit.uid >= m.uid;
           return (
             <div className="modal sheet" onClick={() => setSheet(null)}>
@@ -376,13 +529,8 @@ export function Match() {
                 <Card card={c} size="l" tilt />
                 <div className="detail-info">
                   <p className="power-line">
-                    Puissance sur {laneName(sheet.li)} : <b>{p}</b>
-                    <small>
-                      note {c.note} → base {base}
-                      {axis > 0 && ` · axe +${axis}`}
-                      {home > 0 && ` · domicile +${home}`}
-                      {other !== 0 && ` · effets ${other > 0 ? "+" : "−"}${Math.abs(other)}`}
-                    </small>
+                    Puissance sur {lane.revealed ? laneName(sheet.li) : `le terrain ${sheet.li + 1}`} : <b>{bd.total}</b>
+                    <small className="calc">{breakdownText(bd)}</small>
                   </p>
                   {sheetUnit.side === 1 && <p className="muted">Carte adverse</p>}
                   {isStaged && (
@@ -409,6 +557,7 @@ export function Match() {
                     <h2>{t.name}</h2>
                     <p className="gold">{AXIS_TEXT[t.stat]}</p>
                     <p>{t.text}</p>
+                    <p className="muted">{placesText(slotsOf(l))}.</p>
                     {t.sport && (
                       <p className={`home-rule s-${t.sport}`}>
                         <SportIcon sport={t.sport} /> Avantage du terrain : les athlètes {SPORT_NAMES[t.sport]} gagnent +{AFFINITY} ici.
@@ -418,7 +567,8 @@ export function Match() {
                 ) : (
                   <>
                     <h2>Terrain {sheet.li + 1}</h2>
-                    <p>Il sera dévoilé au tour {sheet.li + 1}. D'ici là, seule la note compte.</p>
+                    <p>Il sera dévoilé au tour {sheet.li + 1}. D'ici là, aucun bonus ne s'y applique.</p>
+                    <p className="muted">{placesText(slotsOf(l))}.</p>
                   </>
                 )}
                 <p>
@@ -430,7 +580,10 @@ export function Match() {
           );
         })()}
 
-        {tuto >= 0 && (
+        {intro && <MatchIntro m={m} level={level} onDone={() => setIntro(false)} />}
+        {!intro && banner > 0 && banner === m.turn && !m.over && <TurnBanner m={m} />}
+
+        {tuto >= 0 && !intro && (
           <div className="modal tuto">
             <div className="bubble panel">
               <div className="step">
@@ -444,7 +597,7 @@ export function Match() {
                   if (tuto < TUTO.length - 1) setTuto(tuto + 1);
                   else {
                     setTuto(-1);
-                    setSave({ ...save, tuto: true });
+                    setSave({ ...save, tuto: true, tutoV3: true });
                   }
                 }}
               >
@@ -457,12 +610,19 @@ export function Match() {
         {reward && (
           <div className="modal end">
             <div className="endbox">
-              <div className={`end-banner ${reward.res}`}>{reward.res === "win" ? "VICTOIRE" : reward.res === "loss" ? "DÉFAITE" : "MATCH NUL"}</div>
+              <div className={`end-banner ${reward.res}`}>
+                <span className="eb-bands" aria-hidden="true">
+                  {SPORT_BANDS.map((c, i) => (
+                    <i key={c} style={{ background: c, animationDelay: `${1.45 + i * 0.05}s` }} />
+                  ))}
+                </span>
+                <span className="eb-text">{reward.res === "win" ? "VICTOIRE" : reward.res === "loss" ? "DÉFAITE" : "MATCH NUL"}</span>
+              </div>
               <p className="muted">
                 Terrains {st.won[0]} – {st.won[1]} · puissance totale {st.total[0]} – {st.total[1]}
               </p>
               <p className="reward">
-                +{reward.coins} <Icon name="coin" />
+                +<RewardCount coins={reward.coins} /> <Icon name="coin" />
               </p>
               <div className="row">
                 <button className="primary" onClick={() => start(level)}>

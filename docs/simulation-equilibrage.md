@@ -3,10 +3,12 @@
 Script : `scripts/simulate.ts`, à lancer avec `npm run simulate -- [matchs] [niveau IA] [graine] [K] [cartes.json]`.
 Les matchs se jouent IA contre IA avec le vrai moteur (`src/game`). Chaque deck compte 12 cartes tirées au hasard
 selon une courbe de coûts réaliste (coût moyen tiré entre 2,2 et 3,8), avec un profil de rareté propre à chaque deck.
-> **Mise à jour : la proposition 1 est appliquée dans le jeu** (puissance de base = note − 48, minimum 1, voir
-> `NOTE_OFFSET` et `MIN_POWER` dans `src/game/match.ts`). Les résultats ci-dessous décrivent l'**ancienne** règle
-> « puissance = note » ; ceux de la nouvelle règle sont dans la section « Après application ».
-> Depuis, l'argument K du script s'ajoute à 48 (K = 0 = règle du jeu).
+> **Mise à jour 2 — règle actuelle : puissance = note + bonus, et places comptées.** Pour que la puissance affichée
+> parte toujours de la note (lisibilité), le décalage « note − 48 » a été retiré. L'équilibre vient désormais des
+> **places** : 2 par camp sur un terrain, 3 sur les grands terrains, 1 dans l'Octogone (≈ 7 places par match). Quand
+> les places manquent, chaque camp pose à peu près autant de cartes, et la carte chère redevient rentable. Le bonus
+> d'axe devient fixe et annoncé (+5 pour les spécialistes). Voir « Règle actuelle » en fin de section propositions.
+> Les tableaux ci-dessous décrivent la toute première règle (« puissance = note », 4 places).
 
 Précision : avec 1000 matchs (2000 decks), une tranche de 300 decks a une marge d'environ ±3 points ; une tranche de 50 decks, ±7.
 
@@ -183,6 +185,26 @@ pas la rendre négative. La simulation de départ ne l'avait pas, d'où de petit
 Avant, l'écart allait de 28 % à 78 % selon la rareté ; les decks de rareté moyenne 0,5 à 2 (93 % des
 decks) sont maintenant tous entre 48 et 53 % avec l'IA Normal. Restent un peu faibles : les decks très chers (coût moyen ≥ 4) et ceux presque tout Communs, deux cas rares.
 
+### Règle actuelle : note + bonus, places comptées
+
+La note − 48 rendait les chiffres du plateau difficiles à relier à la carte (73 affiché 25). La puissance repart donc
+de la note, et le levier d'équilibrage change : les places. Avec 4 places par terrain, personne ne les remplit (6,2
+cartes posées sur 11,7 places) : poser beaucoup de petites cartes gagne (+40 de note par carte en plus). Avec environ
+7 places, les deux camps remplissent le plateau et la question devient « qui mérite une place ».
+
+| places par terrain | places / match | cartes posées | rareté 0,5-1 | 1-1,5 | 1,5-2 | 2-2,5 | deck plus rare (+0,5 à +1) | coût moyen ≥ 4 | decks avec un coût 6 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 11,7 | 6,2 | 69,7 % | 50,6 % | 33,6 % | 20,4 % | 25,4 % | 9,5 % | 31,9 % |
+| 3 | 8,8 | 6,2 | 64,0 % | 53,3 % | 36,2 % | 22,6 % | 32,2 % | 14,1 % | 33,1 % |
+| 2 | 6,0 | 5,4 | 33,6 % | 50,5 % | 65,7 % | 68,5 % | 72,6 % | 62,8 % | 57,4 % |
+| **2, 3 sur 11 grands terrains, 1 dans l'Octogone** | **7,3** | **5,9** | **46,7 %** | **52,7 %** | **50,3 %** | **54,8 %** | **51,6 %** | 32,6 % | **48,1 %** |
+
+(1000 matchs, IA Normal, graine 7. Bonus actuels : +3 sport, +5 spécialiste.) Avec l'IA Difficile (300 matchs) :
+41,1 / 51,6 / 57,6 / 54,2 % selon la rareté, deck plus rare 57,1 %, decks avec un coût 6 : 56,8 %. Un léger avantage
+aux collections plus rares, sans écrasement. Grands terrains (3 places) : Stade plein, Parquet légendaire, Sous le
+panier, Salle d'entraînement, Ring du main event, Terrain vague, Derby, Choc des sports, Tournoi international,
+Centre de formation, Finale.
+
 ### Ce qui reste inchangé
 
 Les raretés, les ids et les capacités. Aucune proposition ne touche aux sauvegardes.
@@ -190,8 +212,8 @@ Les raretés, les ids et les capacités. Aucune proposition ne touche aux sauveg
 ## Reproduire
 
 ```bash
-npm run simulate -- 1000 1 7            # règle du jeu (note − 48)
+npm run simulate -- 1000 1 7            # règle du jeu (note + bonus, places comptées)
 npm run simulate -- 300 2 11            # IA Difficile
-npm run simulate -- 1000 1 7 2          # hypothèse note − 50
+SLOTS="3,octogone=2" npm run simulate -- 1000 1 7   # hypothèse : 3 places partout, 2 dans l'Octogone
 npm run simulate -- 1000 1 7 0 cartes-modifiées.json    # proposition 2 (fichier de cartes au même schéma)
 ```

@@ -5,6 +5,9 @@ import { Card } from "../Card";
 import { Icon } from "../icons";
 import { todayLocal } from "../../game/economy";
 import { validateDeck } from "../../game/deck";
+import { TERRAINS } from "../../game/terrains";
+import { SPORT_NAMES } from "../../game/constants";
+import { Ticker } from "../motion";
 
 function untilMidnight() {
   const n = new Date();
@@ -26,6 +29,18 @@ export function Home() {
     .sort((a, b) => b.rarity - a.rarity || b.note - a.note)[0];
   const n = save.unopened.length;
   const ready = save.lastDaily !== todayLocal();
+  const owned = Object.keys(save.owned).length;
+  // terrain of the day: a tip that changes daily
+  const day = Math.floor(Date.now() / 86_400_000);
+  const tip = TERRAINS[day % TERRAINS.length];
+  const news = [
+    best ? `Ta star : ${best.name} (${best.note})` : "",
+    n ? `${n} pack${n > 1 ? "s" : ""} à ouvrir` : `Prochain pack gratuit dans ${untilMidnight()}`,
+    `Collection : ${owned} / ${cat.cards.length} cartes`,
+    `Bilan : ${save.wins} victoire${save.wins > 1 ? "s" : ""}, ${save.losses} défaite${save.losses > 1 ? "s" : ""}`,
+    `Terrain du jour : ${tip.name}${tip.sport ? ` (${SPORT_NAMES[tip.sport]})` : ""} — ${tip.short}`,
+    deckOk ? "Deck prêt : à toi de jouer" : "Compose ton deck de 12 cartes",
+  ].filter(Boolean);
   return (
     <>
       <TopBar back={false} />
@@ -60,6 +75,7 @@ export function Home() {
               Collection
             </button>
           </div>
+          <Ticker items={news} />
           <p className="stats-line">
             <span>
               <Icon name="trophy" className="icon" /> Victoires <b>{save.wins}</b>

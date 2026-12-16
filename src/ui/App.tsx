@@ -14,6 +14,10 @@ import { Deck } from "./screens/Deck";
 import { Match } from "./screens/Match";
 import { Preview } from "./screens/Preview";
 import { Stadium } from "./Stadium";
+import { Stinger, STINGER_COVER_MS } from "./motion";
+import { reducedMotion } from "./labels";
+
+const SCREEN_LABEL: Record<Screen, string> = { home: "Accueil", shop: "Boutique", open: "Packs", collection: "Collection", deck: "Mon deck", duel: "Match" };
 
 export function App() {
   const rng = useMemo(() => makeRng(), []);
@@ -21,6 +25,24 @@ export function App() {
   const [save, setSaveState] = useState<Save | null>(null);
   const [screen, setScreen] = useState<Screen>("home");
   const [error, setError] = useState("");
+  const [wipe, setWipe] = useState<{ run: number; to: Screen }>({ run: 0, to: "home" });
+  const pending = useRef<number | undefined>(undefined);
+  /** Screen change behind a broadcast stinger (instant under reduced motion). */
+  const goRef = useRef<(s: Screen) => void>(() => {});
+  goRef.current = (s: Screen) => {
+    if (s === screenRef.current) return;
+    window.clearTimeout(pending.current);
+    if (reducedMotion()) {
+      setScreen(s);
+      window.scrollTo(0, 0);
+      return;
+    }
+    setWipe({ run: Date.now(), to: s });
+    pending.current = window.setTimeout(() => {
+      setScreen(s);
+      window.scrollTo(0, 0);
+    }, STINGER_COVER_MS);
+  };
 
   useEffect(() => {
     fetch("data/cards.json")
@@ -52,7 +74,7 @@ export function App() {
   useEffect(() => {
     const h = CapApp.addListener("backButton", () => {
       if (screenRef.current === "home") CapApp.exitApp();
-      else setScreen("home");
+      else goRef.current("home");
     });
     return () => {
       h.then((x) => x.remove());
@@ -68,13 +90,11 @@ export function App() {
   if (!cat || !save) return <div className="loading">Chargement des cartes…</div>;
   if (location.search.includes("preview")) return <Preview cat={cat} />;
 
-  const go = (s: Screen) => {
-    setScreen(s);
-    window.scrollTo(0, 0);
-  };
+  const go = (s: Screen) => goRef.current(s);
   return (
     <AppCtx.Provider value={{ cat, save, setSave, rng, go }}>
       <Stadium />
+      <Stinger run={wipe.run} label={SCREEN_LABEL[wipe.to]} />
       <div className={`app screen-${screen}`}>
         <div className="screen" key={screen}>
         {screen === "home" && <Home />}

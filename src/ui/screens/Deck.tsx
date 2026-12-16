@@ -5,6 +5,8 @@ import { Card } from "../Card";
 import { Icon } from "../icons";
 import { autoDeck, cardValue, ownedCards, validateDeck } from "../../game/deck";
 import { DECK_SIZE, SPORT_NAMES } from "../../game/constants";
+import { capacityRange } from "../../game/terrains";
+import { HAND_START, TURNS } from "../../game/match";
 import type { Card as CardT, Sport } from "../../game/types";
 
 export function Deck() {
@@ -17,6 +19,12 @@ export function Deck() {
   const setDeck = (d: number[]) => setSave({ ...save, deck: d });
   const deckCards = deck.map((id) => cat.byId.get(id)!).sort((a, b) => a.cost - b.cost || b.rarity - a.rarity);
   const curve = [1, 2, 3, 4, 5, 6].map((k) => deckCards.filter((c) => c.cost === k).length);
+  // What a match allows: places on the 3 terrains, cards drawn, energy over the 6 turns.
+  const cap = capacityRange();
+  const drawn = Math.min(DECK_SIZE, HAND_START + TURNS);
+  const energy = (TURNS * (TURNS + 1)) / 2;
+  const avgCost = deckCards.length ? deckCards.reduce((a, c) => a + c.cost, 0) / deckCards.length : 0;
+  const playable = avgCost ? Math.min(cap.avg, drawn, Math.floor(energy / avgCost)) : 0;
   const pool = useMemo(
     () =>
       ownedCards(save, cat)
@@ -48,6 +56,20 @@ export function Deck() {
             <button onClick={() => setDeck(autoDeck(ownedCards(save, cat)))}>
               <Icon name="spark" /> Deck auto
             </button>
+          </div>
+          <div className="match-facts" aria-label="Ce que permet un match">
+            <span>
+              <b>{cap.min} à {cap.max}</b> places
+              <small>{cap.avg} en moyenne</small>
+            </span>
+            <span>
+              <b>{drawn}</b> cartes piochées
+              <small>sur {DECK_SIZE}</small>
+            </span>
+            <span>
+              <b>{energy}</b> ⚡ en {TURNS} tours
+              <small>{playable ? `≈ ${playable} cartes posées` : "—"}</small>
+            </span>
           </div>
           <div className="deckgrid">
             {deckCards.map((c) => (
