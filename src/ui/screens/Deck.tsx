@@ -4,7 +4,6 @@ import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon } from "../icons";
 import { autoDeck, cardValue, ownedCards, validateDeck } from "../../game/deck";
-import { abilityText } from "../../game/abilities";
 import { DECK_SIZE, SPORT_NAMES } from "../../game/constants";
 import type { Card as CardT, Sport } from "../../game/types";
 
@@ -17,7 +16,7 @@ export function Deck() {
   const v = validateDeck(deck, save, cat);
   const setDeck = (d: number[]) => setSave({ ...save, deck: d });
   const deckCards = deck.map((id) => cat.byId.get(id)!).sort((a, b) => a.cost - b.cost || b.rarity - a.rarity);
-  const curve = [1, 2, 3, 4, 5].map((k) => deckCards.filter((c) => c.cost === k).length);
+  const curve = [1, 2, 3, 4, 5, 6].map((k) => deckCards.filter((c) => c.cost === k).length);
   const pool = useMemo(
     () =>
       ownedCards(save, cat)
@@ -81,24 +80,25 @@ export function Deck() {
               onContextMenu={(e) => (e.preventDefault(), setZoom(c))}
             >
               <Card card={c} size="xs" onClick={() => toggle(c)} />
-              {c.ab && (
-                <button className="info" onClick={() => setZoom(c)}>
-                  i
-                </button>
-              )}
+              <button className="info-btn" onClick={() => setZoom(c)} aria-label={`Voir ${c.name}`}>
+                i
+              </button>
             </div>
           ))}
         </div>
         {zoom && (
           <div className="modal" onClick={() => setZoom(null)}>
-            <div className="detail">
+            <div className="detail" onClick={(e) => e.stopPropagation()}>
               <Card card={zoom} size="l" tilt />
-              {zoom.ab && (
-                <div className="detail-info">
-                  <h2>{zoom.ab.name}</h2>
-                  <p>{abilityText(zoom)}</p>
-                </div>
-              )}
+              <div className="detail-info">
+                {zoom.ability && (
+                  <p>
+                    <b className="gold">{zoom.ability.name}</b> — {zoom.ability.text}
+                  </p>
+                )}
+                {zoom.bio && <p className="bio">{zoom.bio}</p>}
+                <button onClick={() => setZoom(null)}>Fermer</button>
+              </div>
             </div>
           </div>
         )}

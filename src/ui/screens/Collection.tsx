@@ -96,7 +96,6 @@ export function Collection() {
                   {SPORT_NAMES[sel.sport]} · {sel.pos} · {sel.team}
                   {sel.nat && ` · ${sel.nat}`}
                 </p>
-                {sel.bio && <p className="bio">{sel.bio}</p>}
                 {!save.owned[sel.id] && (
                   <button
                     className="primary"
@@ -110,6 +109,7 @@ export function Collection() {
                   </button>
                 )}
                 <button onClick={() => setSel(null)}>Fermer</button>
+                {sel.bio && <p className="bio">{sel.bio}</p>}
               </div>
             </div>
           </div>
