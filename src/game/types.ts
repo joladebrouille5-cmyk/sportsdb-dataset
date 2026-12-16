@@ -2,28 +2,39 @@ import type { Ability } from "./abilities";
 
 export type Sport = "foot" | "basket" | "mma" | "catch";
 export type Rarity = 0 | 1 | 2 | 3 | 4;
-export type Stats = [number, number, number, number]; // VIT, END, TEC, PUI
-export type StatIndex = 0 | 1 | 2 | 3;
+export type StatKey = "VIT" | "TEC" | "PUI";
+export type Stats = Record<StatKey, number>;
 export type PackKind = "standard" | "sport" | "elite";
 export type Level = 0 | 1 | 2;
 
+export interface CardAbility {
+  name: string;
+  text: string;
+}
+
 export interface Card {
   id: number;
-  pid: string;
   name: string;
   sport: Sport;
   pos: string;
   team: string;
   nat?: string;
   rarity: Rarity;
+  /** Overall rating 45-97: base power in a match. */
+  note: number;
+  /** Energy cost 1-6. */
   cost: number;
   stats: Stats;
+  /** As written in the data (null for Communes). */
+  ability: CardAbility | null;
   img: string;
   bg?: string;
+  /** Cosmetic, carried over from the v1 build (pipeline/merge_v2.py). */
+  pid?: string;
   bio?: string;
   iso?: string;
   badge?: string;
-  /** Computed at load (Rare and above). */
+  /** Computed at load from `ability`: what the match engine applies. */
   ab?: Ability;
 }
 
@@ -52,6 +63,8 @@ export interface Save {
   team?: number[];
   deck: number[];
   tuto?: boolean;
+  /** The "cards were rebalanced" notice (v2 data) has been shown or isn't needed. */
+  rebalV2?: boolean;
   wins: number;
   losses: number;
 }

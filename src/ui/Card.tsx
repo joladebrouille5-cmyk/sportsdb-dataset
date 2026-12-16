@@ -1,6 +1,5 @@
-import type { Card as CardT, StatIndex } from "../game/types";
-import { effectiveStats } from "../game/cards";
-import { RARITY_NAMES, RARITY_STARS, STAT_NAMES } from "../game/constants";
+import type { Card as CardT, StatKey } from "../game/types";
+import { RARITY_NAMES, STAT_NAMES } from "../game/constants";
 import { Crest, SportIcon } from "./icons";
 import { useTilt } from "./tilt";
 import { Sparks } from "./Sparks";
@@ -17,7 +16,7 @@ export interface CardProps {
   size?: "xs" | "s" | "m" | "l" | "xl";
   faceDown?: boolean;
   owned?: boolean;
-  highlightStat?: StatIndex;
+  highlightStat?: StatKey;
   /** interactive 3D tilt (pointer); `showcase` adds gyroscope, idle sway and particles */
   tilt?: boolean;
   showcase?: boolean;
@@ -28,7 +27,6 @@ export interface CardProps {
 export function Card({ card, size = "m", faceDown, owned = true, highlightStat, tilt, showcase, onClick, className = "" }: CardProps) {
   const big = size === "m" || size === "l" || size === "xl";
   const ref = useTilt<HTMLDivElement>({ enabled: !!(tilt || showcase) && !faceDown, gyro: showcase, idle: showcase, max: showcase ? 14 : 18 });
-  const eff = effectiveStats(card);
   const r = card.rarity;
 
   if (faceDown)
@@ -97,15 +95,14 @@ export function Card({ card, size = "m", faceDown, owned = true, highlightStat, 
             </div>
           )}
           <div className="rtag">
-            {RARITY_STARS[r] > 0 && <span className="stars">{"★".repeat(RARITY_STARS[r])}</span>}
-            <span className="dot" />
+                        <span className="dot" />
             {RARITY_NAMES[r].toUpperCase()}
           </div>
           <div className="statbar">
-            {STAT_NAMES.map((n, i) => (
-              <div key={n} className={`stat ${eff[i] !== card.stats[i] ? "boosted" : ""} ${highlightStat === i ? "hl" : ""}`}>
+            {STAT_NAMES.map((n) => (
+              <div key={n} className={`stat ${highlightStat === n ? "hl" : ""}`}>
                 <span className="k">{n}</span>
-                <b>{eff[i]}</b>
+                <b>{card.stats[n]}</b>
               </div>
             ))}
           </div>

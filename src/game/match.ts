@@ -1,8 +1,6 @@
-import type { Card, Catalog, StatIndex } from "./types";
+import type { Card, Catalog, StatKey } from "./types";
 import type { Rng } from "./rng";
 import { shuffle } from "./rng";
-import { effectiveStats } from "./cards";
-import { ONGOING } from "./abilities";
 import { SLOTS, TERRAIN_BY_ID, TERRAINS, type Fx, type Terrain } from "./terrains";
 
 export const TURNS = 6;
@@ -29,31 +27,32 @@ export interface Match {
   events: Ev[];
 }
 
-/** Power given by a stat value: 38 → 2, 51 → 4, 65 → 7, 78 → 9, 91 → 11, 99 → 12. */
-export const pw = (stat: number) => Math.max(1, Math.round((stat - 25) / 6));
-
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 export const terrainOf = (l: Lane): Terrain => TERRAIN_BY_ID.get(l.tid)!;
 const fxOf = (l: Lane): Fx[] => (l.revealed ? terrainOf(l).fx : []);
 const has = (l: Lane, k: Fx["k"]) => fxOf(l).some((f) => f.k === k);
 export const slotsOf = (l: Lane) => (l.revealed && terrainOf(l).slots) || SLOTS;
 
-/** Stat that counts for this card on this lane (best stat while the terrain is hidden). */
-export function statFor(c: Card, l: Lane): number {
-  const es = effectiveStats(c);
-  const s = l.revealed ? terrainOf(l).stat : 4;
-  return s === 4 ? Math.max(...es) : es[s as StatIndex];
+/**
+ * Bonus from the terrain axis: on a VIT/TEC/PUI terrain a card gains max(0, stat − note),
+ * which rewards specialists; "★" terrains (and hidden ones) give the note alone.
+ */
+export function axisBonus(c: Card, axis: StatKey | "★"): number {
+  return axis === "★" ? 0 : Math.max(0, Math.round(c.stats[axis] - c.note));
 }
+
+/** Note + terrain-axis bonus, before modifiers, synergies and abilities. */
+export const basePower = (c: Card, l: Lane): number => c.note + (l.revealed ? axisBonus(c, terrainOf(l).stat) : 0);
 
 const sportsCount = (cards: Card[]) => new Set(cards.map((c) => c.sport)).size;
 
-export function unitPower(m: Match, cat: Catalog, li: number, u: Unit): number {
+/** Current power of a placed card. `clutch` = false skips Clutch bonuses (used to decide who is losing). */
+export function unitPower(m: Match, cat: Catalog, li: number, u: Unit, clutch = true): number {
   const lane = m.lanes[li];
   const t = terrainOf(lane);
   const fx = fxOf(lane);
   const c = cat.byId.get(u.id)!;
-  const es = effectiveStats(c);
-  let p = pw(statFor(c, lane)) + u.mod;
+  let p = basePower(c, lane) + u.mod;
   if (lane.revealed && t.sport === c.sport) p += AFFINITY;
 
   const own = lane.units.filter((o) => o.side === u.side);
@@ -66,7 +65,7 @@ export function unitPower(m: Match, cat: Catalog, li: number, u: Unit): number {
 
   let double = false;
   for (const f of fx) {
-    if (f.k === "stat" && es[f.s] >= (f.min ?? 0) && es[f.s] <= (f.max ?? 999)) p += f.d;
+    if (f.k === "stat" && c.stats[f.s] >= (f.min ?? 0) && c.stats[f.s] <= (f.max ?? 999)) p += f.d;
     else if (f.k === "cost" && c.cost >= f.min && c.cost <= f.max) p += f.d;
     else if (f.k === "rarity" && c.rarity >= f.min && c.rarity <= f.max) p += f.d;
     else if (f.k === "first" && own[0]?.uid === u.uid) p += f.d;
@@ -77,28 +76,38 @@ export function unitPower(m: Match, cat: Catalog, li: number, u: Unit): number {
 
   if (!has(lane, "noAbility")) {
     const ab = c.ab;
-    if (ab && ONGOING.has(ab.k)) {
-      if (ab.k === "buteur" && mates.length === 0) p += ab.v;
-      if (ab.k === "showman") p += ab.v * enemies.length;
-      if (ab.k === "multisport") p += ab.v * (sportsCount([c, ...mates]) - 1);
+    if (ab) {
+      if (ab.k === "regulier" && u.turn <= 2) p += ab.v;
+      if (ab.k === "endurant" && m.turn >= TURNS) p += ab.v;
+      if (ab.k === "sprinteur" && own[0]?.uid === u.uid) p += ab.v;
+      if (ab.k === "clutch" && clutch && lanePower(m, cat, li, u.side, false) < lanePower(m, cat, li, (1 - u.side) as Side, false)) p += ab.v;
     }
-    for (const o of own) if (o.uid !== u.uid && cat.byId.get(o.id)!.ab?.k === "meneur") p += cat.byId.get(o.id)!.ab!.v;
-    for (const e of enemies) if (cat.byId.get(e.id)!.ab?.k === "mur") p -= cat.byId.get(e.id)!.ab!.v;
-    m.lanes.forEach((l2) => {
+    for (const o of own) {
+      if (o.uid === u.uid) continue;
+      const oa = cat.byId.get(o.id)!.ab;
+      if (oa?.k === "meneur") p += oa.v;
+      if (oa?.k === "capitaine" && cat.byId.get(o.id)!.sport === c.sport) p += oa.v;
+    }
+    for (const e of enemies) {
+      const ea = cat.byId.get(e.id)!.ab;
+      if (ea?.k === "mur") p -= ea.v;
+    }
+    // Board-wide abilities of your cards (Ballon d'or includes the card itself; Légende: +v here, +w elsewhere).
+    m.lanes.forEach((l2, lj) => {
       if (has(l2, "noAbility")) return;
       for (const o of l2.units) {
-        if (o.side !== u.side || o.uid === u.uid) continue;
-        const oc = cat.byId.get(o.id)!;
-        if (oc.ab?.k === "legende") p += oc.ab.v;
-        if (oc.ab?.k === "capitaine" && oc.sport === c.sport) p += oc.ab.v;
+        if (o.side !== u.side) continue;
+        const oa = cat.byId.get(o.id)!.ab;
+        if (oa?.k === "ballondor") p += oa.v;
+        if (oa?.k === "legende") p += o.uid === u.uid ? oa.v : lj !== li ? (oa.w ?? 0) : 0;
       }
     });
   }
   return double ? p * 2 : p;
 }
 
-export function lanePower(m: Match, cat: Catalog, li: number, side: Side): number {
-  const ps = m.lanes[li].units.filter((u) => u.side === side).map((u) => unitPower(m, cat, li, u));
+export function lanePower(m: Match, cat: Catalog, li: number, side: Side, clutch = true): number {
+  const ps = m.lanes[li].units.filter((u) => u.side === side).map((u) => unitPower(m, cat, li, u, clutch));
   if (!ps.length) return 0;
   return has(m.lanes[li], "onlyBest") ? Math.max(...ps) : ps.reduce((a, b) => a + b, 0);
 }
@@ -166,71 +175,8 @@ export function canPlay(m: Match, cat: Catalog, side: Side, staged: Play[], id: 
   return n < slotsOf(l);
 }
 
-function strongest(m: Match, cat: Catalog, li: number, units: Unit[], weakest = false) {
-  let best: Unit | undefined, bp = 0;
-  for (const u of units) {
-    const p = unitPower(m, cat, li, u);
-    if (!best || (weakest ? p < bp : p > bp)) [best, bp] = [u, p];
-  }
-  return best;
-}
-
-function onReveal(m: Match, cat: Catalog, li: number, u: Unit) {
-  const lane = m.lanes[li];
-  const c = cat.byId.get(u.id)!;
-  const ab = c.ab;
-  if (!ab || ONGOING.has(ab.k) || has(lane, "noAbility")) return;
-  const enemies = lane.units.filter((o) => o.side !== u.side);
-  const ev = (text: string, kind: Ev["kind"] = "ability") => m.events.push({ side: u.side, uid: u.uid, lane: li, kind, text: `${c.name} · ${ab.name} : ${text}` });
-  const name = (x: Unit) => cat.byId.get(x.id)!.name;
-  switch (ab.k) {
-    case "coupbas": {
-      const t = strongest(m, cat, li, enemies);
-      if (t) (t.mod -= ab.v), ev(`${name(t)} −${ab.v}`);
-      break;
-    }
-    case "ko":
-    case "soumission": {
-      const t = strongest(m, cat, li, enemies, ab.k === "ko");
-      if (t) (lane.units = lane.units.filter((x) => x !== t)), ev(`${name(t)} est détruit`, "destroy");
-      break;
-    }
-    case "pressing":
-      if (enemies.length) enemies.forEach((e) => (e.mod -= ab.v)), ev(`cartes adverses −${ab.v}`);
-      break;
-    case "recrue": {
-      const before = m.hand[u.side].length;
-      draw(m, u.side, ab.v);
-      if (m.hand[u.side].length > before) ev(`pioche ${m.hand[u.side].length - before}`, "draw");
-      break;
-    }
-    case "remontada":
-      if (lanePower(m, cat, li, u.side) < lanePower(m, cat, li, (1 - u.side) as Side)) (u.mod += ab.v), ev(`+${ab.v}`);
-      break;
-    case "relais":
-      m.lanes.forEach((l2, j) => {
-        if (j === li) return;
-        const t = strongest(m, cat, j, l2.units.filter((o) => o.side === u.side), true);
-        if (t) (t.mod += ab.v), ev(`${name(t)} +${ab.v}`);
-      });
-      break;
-    case "coach":
-      if (m.hand[u.side].length) m.hand[u.side].forEach((h) => (h.mod += ab.v)), ev(`main +${ab.v}`);
-      break;
-    case "clutch":
-      if (m.turn >= 5) (u.mod += ab.v), ev(`+${ab.v}`);
-      break;
-    case "icone": {
-      const b = pw(statFor(c, lane));
-      u.mod += b;
-      ev(`+${b}`);
-      break;
-    }
-  }
-}
-
-/** Places a side's cards in order (and triggers their "À la pose" abilities when reveal is true). Returns a new match. */
-export function applyPlays(m0: Match, cat: Catalog, side: Side, plays: Play[], reveal = true): Match {
+/** Places a side's cards in order. Returns a new match. */
+export function applyPlays(m0: Match, cat: Catalog, side: Side, plays: Play[]): Match {
   const m = clone(m0);
   for (const p of plays) {
     const hi = m.hand[side].findIndex((h) => h.id === p.id);
@@ -239,7 +185,6 @@ export function applyPlays(m0: Match, cat: Catalog, side: Side, plays: Play[], r
     const u: Unit = { uid: m.uid++, id: h.id, side, turn: m.turn, mod: h.mod };
     m.lanes[p.lane].units.push(u);
     m.events.push({ side, uid: u.uid, lane: p.lane, kind: "place", text: cat.byId.get(h.id)!.name });
-    if (reveal) onReveal(m, cat, p.lane, u);
   }
   return m;
 }
@@ -262,7 +207,7 @@ export function endTurn(m0: Match, cat: Catalog, plays: [Play[], Play[]], rng: R
     for (const f of fxOf(l))
       if (f.k === "eachTurn")
         for (const u of l.units) {
-          if (f.except && effectiveStats(cat.byId.get(u.id)!)[f.except[0]] >= f.except[1]) continue;
+          if (f.except && cat.byId.get(u.id)!.stats[f.except[0]] >= f.except[1]) continue;
           u.mod += f.d;
         }
   if (m.turn >= TURNS) m.over = true;

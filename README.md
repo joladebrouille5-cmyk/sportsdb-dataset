@@ -59,7 +59,11 @@ python3 -m pytest pipeline/tests -q
 git clone --depth 1 https://github.com/joladebrouille5-cmyk/sportsdb-dataset1 ../sportsdb-dataset1
 pip install pillow
 python3 pipeline/build.py --data ../sportsdb-dataset1/data
+python3 pipeline/merge_v2.py   # applique cards-v2.json (notes, coûts, stats VIT/TEC/PUI, capacités)
 ```
+
+Depuis la v2, `cards-v2.json` (racine) fait foi pour tout ce qui compte en match ; `merge_v2.py` y ajoute
+seulement la bio, le drapeau, l'écusson et l'id TheSportsDB produits par `build.py`.
 
 Le script récupère le profil complet des ~4 300 footballeurs candidats via l'API TheSportsDB v2 (clé Premium requise ;
 réponses mises en cache dans `pipeline/.cache/`), calcule les stats (notoriété, salaire, palmarès MMA, physique, poste),

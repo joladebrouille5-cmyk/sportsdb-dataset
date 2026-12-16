@@ -23,7 +23,7 @@ export function Home() {
   const deckOk = validateDeck(save.deck, save, cat).ok;
   const best = Object.keys(save.owned)
     .map((id) => cat.byId.get(+id)!)
-    .sort((a, b) => b.rarity - a.rarity || b.cost - a.cost || b.stats[0] + b.stats[2] - a.stats[0] - a.stats[2])[0];
+    .sort((a, b) => b.rarity - a.rarity || b.note - a.note)[0];
   const n = save.unopened.length;
   const ready = save.lastDaily !== todayLocal();
   return (

@@ -1,31 +1,15 @@
-import type { Card, Catalog, Sport, Stats } from "./types";
-import { assignAbility } from "./abilities";
+import type { Card, Catalog, Sport, StatKey } from "./types";
+import { parseAbility } from "./abilities";
 
-/** Stats with the passive rarity bonus (must match pipeline/scoring.py `effective`). */
-export function effectiveStats(c: Card): Stats {
-  const s = [...c.stats] as Stats;
-  if (c.rarity === 1) {
-    let b = 0;
-    for (let i = 1; i < 4; i++) if (s[i] > s[b]) b = i;
-    s[b] = Math.min(99, s[b] + 3);
-  } else if (c.rarity === 2) {
-    for (let i = 0; i < 4; i++) s[i] = Math.min(99, s[i] + 5);
-  }
-  return s;
-}
-
-export const bestStat = (c: Card) => {
-  const s = effectiveStats(c);
-  return s.indexOf(Math.max(...s)) as 0 | 1 | 2 | 3;
-};
-
-export const statSum = (c: Card) => effectiveStats(c).reduce((a, b) => a + b, 0);
+/** The card's highest stat axis. */
+export const bestStat = (c: Card): StatKey =>
+  (Object.entries(c.stats) as [StatKey, number][]).reduce((b, x) => (x[1] > b[1] ? x : b))[0];
 
 export function makeCatalog(cards: Card[]): Catalog {
   const empty = () => [[], [], [], [], []] as Card[][];
   const bucket = { all: empty(), foot: empty(), basket: empty(), mma: empty(), catch: empty() } as Record<Sport | "all", Card[][]>;
   for (const c of cards) {
-    c.ab = assignAbility(c);
+    c.ab = parseAbility(c);
     bucket.all[c.rarity].push(c);
     bucket[c.sport][c.rarity].push(c);
   }

@@ -1,20 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { makeCatalog } from "./cards";
-import { applyPlays, canPlay, endTurn, newMatch, pw, standing, unitPower, winner, type Match, type Play } from "./match";
+import { applyPlays, axisBonus, canPlay, endTurn, newMatch, standing, unitPower, winner, type Match, type Play } from "./match";
 import { aiDeck, aiPlays } from "./matchAi";
 import { autoDeck } from "./deck";
-import { assignAbility } from "./abilities";
+import { parseAbility } from "./abilities";
 import { makeRng } from "./rng";
 import { fixtureCatalog } from "./fixture";
-import type { Card, Rarity, Sport, Stats } from "./types";
+import type { Card, CardAbility } from "./types";
 
 let nid = 1;
-const mk = (o: Partial<Card> & { stats?: Stats }): Card => ({
-  id: nid++, pid: "p", name: `c${nid}`, sport: "foot", pos: "X", team: `T${nid}`, rarity: 0, cost: 1, stats: [60, 60, 60, 60], img: "", ...o,
+const ab = (name: string, text: string): CardAbility => ({ name, text });
+const mk = (o: Partial<Card>): Card => ({
+  id: nid++, name: `c${nid}`, sport: "foot", pos: "X", team: `T${nid}`, rarity: 0, note: 60, cost: 1,
+  stats: { VIT: 60, TEC: 60, PUI: 60 }, ability: null, img: "", ...o,
 });
 
 /** A match with fixed terrains and given hands, turn set as needed. */
-function setup(cards: Card[], hand0: number[], hand1: number[], tids = ["vague", "vague", "vague"], turn = 6): { m: Match; cat: ReturnType<typeof makeCatalog> } {
+function setup(cards: Card[], hand0: number[], hand1: number[], tids = ["vestiaire", "vestiaire", "vestiaire"], turn = 4): { m: Match; cat: ReturnType<typeof makeCatalog> } {
   const cat = makeCatalog(cards);
   const m = newMatch([], [], makeRng(1), tids);
   m.lanes.forEach((l) => (l.revealed = true));
@@ -22,54 +24,99 @@ function setup(cards: Card[], hand0: number[], hand1: number[], tids = ["vague",
   m.hand = [hand0.map((id) => ({ id, mod: 0 })), hand1.map((id) => ({ id, mod: 0 }))];
   return { m, cat };
 }
+const power = (m: Match, cat: ReturnType<typeof makeCatalog>, li: number, i = 0) => unitPower(m, cat, li, m.lanes[li].units[i]);
 
 describe("power", () => {
-  it("pw grows with the stat", () => {
-    expect(pw(38)).toBe(2);
-    expect(pw(91)).toBe(11);
-    expect(pw(99)).toBeGreaterThan(pw(91));
-    expect(pw(10)).toBe(1);
+  it("base = note; typed terrain adds max(0, stat − note), rounded", () => {
+    const c = mk({ note: 70, stats: { VIT: 88.6, TEC: 50, PUI: 70 } });
+    expect(axisBonus(c, "VIT")).toBe(19);
+    expect(axisBonus(c, "TEC")).toBe(0);
+    expect(axisBonus(c, "★")).toBe(0);
   });
 
-  it("terrain stat, sport affinity and club/nationality bonuses", () => {
-    const a = mk({ stats: [91, 38, 38, 38] }), b = mk({ sport: "basket", stats: [91, 38, 38, 38] });
-    const { m, cat } = setup([a, b], [a.id, b.id], [], ["pluie", "vague", "vague"]); // pluie: foot, VIT, VIT>=85 -3
-    const x = applyPlays(m, cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 1 }]);
-    expect(unitPower(x, cat, 0, x.lanes[0].units[0])).toBe(11 + 2 - 3);
-    expect(unitPower(x, cat, 1, x.lanes[1].units[0])).toBe(11);
+  it("terrain axis, sport affinity and club/nationality bonuses", () => {
+    // vague: VIT, no sport · vestiaire: ★ · pluie: foot, VIT, VIT ≥ 85 −3
+    const a = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } }), b = mk({ note: 70, stats: { VIT: 90, TEC: 60, PUI: 60 } });
+    const s = setup([a, b], [a.id, b.id], [], ["pluie", "vague", "vestiaire"]);
+    const x = applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }, { id: b.id, lane: 2 }]);
+    expect(power(x, s.cat, 0)).toBe(70 + 20 + 2 - 3);
+    expect(power(x, s.cat, 2)).toBe(70);
 
     const c = mk({ team: "Club", nat: "France" }), d = mk({ team: "Club", nat: "France" });
     const s2 = setup([c, d], [c.id, d.id], []);
     const y = applyPlays(s2.m, s2.cat, 0, [{ id: c.id, lane: 0 }, { id: d.id, lane: 0 }]);
-    expect(unitPower(y, s2.cat, 0, y.lanes[0].units[0])).toBe(pw(60) + 2 + 1);
+    expect(power(y, s2.cat, 0)).toBe(60 + 2 + 1);
   });
 
-  it("Buteur counts only alone, Mur lowers enemy cards", () => {
-    const but = mk({ rarity: 2 as Rarity, cost: 5 });
-    const mate = mk({});
-    const mur = mk({ rarity: 2 as Rarity });
-    const { m, cat } = setup([but, mate, mur], [but.id, mate.id], [mur.id]);
-    // makeCatalog assigns abilities; force the ones under test afterwards
-    but.ab = { k: "buteur", v: 3, name: "Buteur" };
-    mur.ab = { k: "mur", v: 1, name: "Mur" };
-    let x = applyPlays(m, cat, 0, [{ id: but.id, lane: 0 }]);
-    const base = pw(65); // Rare: +5 on every stat
-    expect(unitPower(x, cat, 0, x.lanes[0].units[0])).toBe(base + 3);
+  it("a hidden terrain counts the note only", () => {
+    const a = mk({ note: 70, stats: { VIT: 95, TEC: 95, PUI: 95 } });
+    const s = setup([a], [a.id], [], ["vague", "vague", "vague"]);
+    s.m.lanes[0].revealed = false;
+    expect(power(applyPlays(s.m, s.cat, 0, [{ id: a.id, lane: 0 }]), s.cat, 0)).toBe(70);
+  });
+});
+
+describe("abilities from cards-v2.json", () => {
+  it("parses every ability name and its value", () => {
+    const p = (name: string, text: string) => parseAbility(mk({ ability: ab(name, text) }));
+    expect(p("Régulier", "+1 si posée au tour 1 ou 2.")).toMatchObject({ k: "regulier", v: 1 });
+    expect(p("Endurant", "+1 au dernier tour.")).toMatchObject({ k: "endurant", v: 1 });
+    expect(p("Sprinteur", "+3 si c’est ta 1re carte ici.")).toMatchObject({ k: "sprinteur", v: 3 });
+    expect(p("Mur", "Les adverses ici ont −2.")).toMatchObject({ k: "mur", v: 2 });
+    expect(p("Intimidation", "Les adverses ici ont −3.")).toMatchObject({ k: "mur", v: 3 });
+    expect(p("Meneur", "Tes autres cartes ici +2.")).toMatchObject({ k: "meneur", v: 2 });
+    expect(p("Capitaine", "Tes cartes du même sport ici +2.")).toMatchObject({ k: "capitaine", v: 2 });
+    expect(p("Clutch", "+4 si tu perds ce terrain.")).toMatchObject({ k: "clutch", v: 4 });
+    expect(p("Ballon d’or", "Toutes tes cartes +1.")).toMatchObject({ k: "ballondor", v: 1 });
+    expect(p("Légende", "+5 ici, tes autres terrains +1.")).toMatchObject({ k: "legende", v: 5, w: 1 });
+    expect(parseAbility(mk({}))).toBeUndefined();
+  });
+
+  it("Sprinteur, Mur and Meneur on one terrain", () => {
+    const spr = mk({ ability: ab("Sprinteur", "+3 si c’est ta 1re carte ici.") });
+    const men = mk({ ability: ab("Meneur", "Tes autres cartes ici +2.") });
+    const mur = mk({ ability: ab("Mur", "Les adverses ici ont −2.") });
+    const { m, cat } = setup([spr, men, mur], [spr.id, men.id], [mur.id]);
+    let x = applyPlays(m, cat, 0, [{ id: spr.id, lane: 0 }, { id: men.id, lane: 0 }]);
+    expect(power(x, cat, 0, 0)).toBe(60 + 3 + 2);
+    expect(power(x, cat, 0, 1)).toBe(60);
     x = applyPlays(x, cat, 1, [{ id: mur.id, lane: 0 }]);
-    expect(unitPower(x, cat, 0, x.lanes[0].units[0])).toBe(base + 3 - 1);
-    x = applyPlays(x, cat, 0, [{ id: mate.id, lane: 0 }]);
-    expect(unitPower(x, cat, 0, x.lanes[0].units[0])).toBe(base - 1);
+    expect(power(x, cat, 0, 0)).toBe(60 + 3 + 2 - 2);
   });
 
-  it("K.-O. destroys the weakest enemy card of the lane", () => {
-    const ko = mk({ rarity: 3 as Rarity, sport: "mma" });
-    const weak = mk({ stats: [40, 40, 40, 40] }), strong = mk({ stats: [90, 90, 90, 90] });
-    const { m, cat } = setup([ko, weak, strong], [ko.id], [weak.id, strong.id]);
-    cat.byId.get(ko.id)!.ab = { k: "ko", v: 1, name: "K.-O." };
-    let x = applyPlays(m, cat, 1, [{ id: weak.id, lane: 0 }, { id: strong.id, lane: 0 }]);
-    x = applyPlays(x, cat, 0, [{ id: ko.id, lane: 0 }]);
-    expect(x.lanes[0].units.map((u) => u.id)).toEqual([strong.id, ko.id]);
-    expect(x.events.some((e) => e.kind === "destroy")).toBe(true);
+  it("Clutch only while losing the terrain; Légende and Ballon d'or reach other terrains", () => {
+    const clu = mk({ note: 50, ability: ab("Clutch", "+4 si tu perds ce terrain.") });
+    const big = mk({ note: 52 }), small = mk({ note: 40 });
+    const s = setup([clu, big, small], [clu.id], [big.id, small.id]);
+    let x = applyPlays(s.m, s.cat, 0, [{ id: clu.id, lane: 0 }]);
+    expect(power(x, s.cat, 0)).toBe(50);
+    x = applyPlays(x, s.cat, 1, [{ id: big.id, lane: 0 }]);
+    expect(power(x, s.cat, 0, 0)).toBe(54);
+
+    const leg = mk({ ability: ab("Légende", "+5 ici, tes autres terrains +1.") });
+    const bdo = mk({ ability: ab("Ballon d’or", "Toutes tes cartes +1.") });
+    const a = mk({}), b = mk({});
+    const t = setup([leg, bdo, a, b], [leg.id, bdo.id, a.id, b.id], []);
+    const y = applyPlays(t.m, t.cat, 0, [{ id: leg.id, lane: 0 }, { id: a.id, lane: 0 }, { id: b.id, lane: 1 }, { id: bdo.id, lane: 2 }]);
+    expect(power(y, t.cat, 0, 0)).toBe(60 + 5 + 1); // Légende itself + Ballon d'or
+    expect(power(y, t.cat, 0, 1)).toBe(60 + 1); // same terrain as Légende: Ballon d'or only
+    expect(power(y, t.cat, 1)).toBe(60 + 1 + 1);
+    expect(power(y, t.cat, 2)).toBe(60 + 1 + 1); // Ballon d'or counts for itself too
+  });
+
+  it("Régulier on turns 1-2, Endurant on the last turn, none on Match sans règles", () => {
+    const reg = mk({ ability: ab("Régulier", "+1 si posée au tour 1 ou 2.") });
+    const end = mk({ ability: ab("Endurant", "+1 au dernier tour.") });
+    const s = setup([reg, end], [reg.id, end.id], [], ["vestiaire", "vestiaire", "sansregles"], 2);
+    let x = applyPlays(s.m, s.cat, 0, [{ id: reg.id, lane: 0 }, { id: end.id, lane: 1 }]);
+    expect(power(x, s.cat, 0)).toBe(61);
+    expect(power(x, s.cat, 1)).toBe(60);
+    x = { ...x, turn: 6 };
+    expect(power(x, s.cat, 1)).toBe(61);
+    const r2 = mk({ ability: ab("Régulier", "+1 si posée au tour 1 ou 2.") });
+    const s2 = setup([r2], [r2.id], [], ["vestiaire", "vestiaire", "sansregles"], 1);
+    const z = applyPlays(s2.m, s2.cat, 0, [{ id: r2.id, lane: 2 }]);
+    expect(power(z, s2.cat, 2)).toBe(r2.note + axisBonus(r2, "PUI"));
   });
 });
 
@@ -85,6 +132,13 @@ describe("rules", () => {
     expect(canPlay(m, cat, 0, [], cs[2].id, 2)).toBe(false); // Vestiaire closed after turn 4
     const four: Play[] = cs.slice(0, 4).map((c) => ({ id: c.id, lane: 0 }));
     expect(canPlay({ ...m, turn: 6 }, cat, 0, four, cs[4].id, 0)).toBe(false); // 4 places
+  });
+
+  it("a cost-6 card is playable on turn 6 only", () => {
+    const six = mk({ cost: 6 });
+    const { m, cat } = setup([six], [six.id], [], ["vague", "vague", "vague"], 5);
+    expect(canPlay(m, cat, 0, [], six.id, 0)).toBe(false);
+    expect(canPlay({ ...m, turn: 6 }, cat, 0, [], six.id, 0)).toBe(true);
   });
 
   it("a whole game: 6 turns, terrains revealed on turns 1-3, a result", () => {
@@ -107,22 +161,15 @@ describe("rules", () => {
   });
 });
 
-describe("decks & abilities", () => {
-  it("autoDeck: 12 distinct cards from the given ones", () => {
+describe("decks", () => {
+  it("autoDeck: 12 distinct cards from the given ones, follows the 1-6 cost curve when it can", () => {
     const cat = fixtureCatalog();
-    const cards = cat.cards.slice(0, 40);
-    const d = autoDeck(cards);
+    const d = autoDeck(cat.cards);
     expect(d).toHaveLength(12);
     expect(new Set(d).size).toBe(12);
-    d.forEach((id) => expect(cards.some((c) => c.id === id)).toBe(true));
-  });
-
-  it("abilities: none below Rare, deterministic, Mythique gets its sport signature", () => {
-    const c = mk({ rarity: 0 });
-    expect(assignAbility(c)).toBeUndefined();
-    const r = mk({ rarity: 2 as Rarity, pos: "Avant-centre" });
-    expect(assignAbility(r)).toEqual(assignAbility(r));
-    const sig: Record<Sport, string> = { foot: "legende", basket: "icone", mma: "soumission", catch: "pressing" };
-    (Object.keys(sig) as Sport[]).forEach((sport) => expect(assignAbility(mk({ rarity: 4 as Rarity, sport }))!.k).toBe(sig[sport]));
+    const costs = d.map((id) => cat.byId.get(id)!.cost);
+    expect(costs.filter((c) => c === 6)).toHaveLength(1);
+    const cards = cat.cards.slice(0, 40);
+    autoDeck(cards).forEach((id) => expect(cards.some((c) => c.id === id)).toBe(true));
   });
 });

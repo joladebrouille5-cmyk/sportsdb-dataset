@@ -4,14 +4,14 @@ import { pick, shuffle } from "./rng";
 import { applyPlays, canPlay, standing, TURNS, type Match, type Play, type Side } from "./match";
 import { autoDeck } from "./deck";
 
-/** How good a position is for `side`: lanes held (decisive at the end) plus clamped margins. */
+/** How good a position is for `side`: lanes held (decisive at the end) plus clamped margins (≈ one strong card). */
 export function evaluate(m: Match, cat: Catalog, side: Side): number {
   const { lanes } = standing(m, cat);
   const late = m.turn >= TURNS;
   let s = 0;
   for (const [a, b] of lanes) {
     const d = side === 0 ? a - b : b - a;
-    s += Math.max(-12, Math.min(12, d)) + (d > 0 ? (late ? 30 : 6) : d < 0 ? (late ? -30 : -6) : 0);
+    s += Math.max(-90, Math.min(90, d)) + (d > 0 ? (late ? 220 : 45) : d < 0 ? (late ? -220 : -45) : 0);
   }
   return s;
 }
@@ -37,7 +37,7 @@ function greedyPlan(m: Match, cat: Catalog, side: Side): Play[] {
   for (;;) {
     let best: Play | null = null, bestScore = -Infinity;
     for (const mv of legalMoves(m, cat, side, plan)) {
-      const sc = evaluate(applyPlays(m, cat, side, [...plan, mv]), cat, side) + 0.2 * cat.byId.get(mv.id)!.cost;
+      const sc = evaluate(applyPlays(m, cat, side, [...plan, mv]), cat, side) + 1.5 * cat.byId.get(mv.id)!.cost;
       if (sc > bestScore) [best, bestScore] = [mv, sc];
     }
     if (!best) return plan;
@@ -51,7 +51,7 @@ export function aiPlays(m: Match, cat: Catalog, side: Side, level: Level, rng: R
   const greedy = greedyPlan(m, cat, side);
   if (level === 1) return greedy;
   const score = (p: Play[]) =>
-    evaluate(applyPlays(m, cat, side, p), cat, side) + 0.4 * p.reduce((a, x) => a + cat.byId.get(x.id)!.cost, 0);
+    evaluate(applyPlays(m, cat, side, p), cat, side) + 3 * p.reduce((a, x) => a + cat.byId.get(x.id)!.cost, 0);
   let best = greedy, bestScore = score(greedy);
   for (let i = 0; i < 150; i++) {
     const p = randomPlan(m, cat, side, rng);

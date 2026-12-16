@@ -87,6 +87,18 @@ export function App() {
         {screen === "duel" && <Match />}
         </div>
       </div>
+      {!save.rebalV2 && (
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="rebal-title">
+          <div className="bubble panel">
+            <h2 id="rebal-title">Mise à jour des cartes</h2>
+            <p>Les cartes ont été rééquilibrées : nouvelles notes, coûts et capacités.</p>
+            <p className="muted">Ta collection et tes packs sont conservés.</p>
+            <button className="primary" onClick={() => setSave({ ...save, rebalV2: true })}>
+              Compris
+            </button>
+          </div>
+        </div>
+      )}
     </AppCtx.Provider>
   );
 }

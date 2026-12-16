@@ -6,7 +6,7 @@ import { Icon, SportIcon } from "../icons";
 import { abilityText } from "../../game/abilities";
 import { validateDeck } from "../../game/deck";
 import { rewardFor } from "../../game/economy";
-import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN, STAT_NAMES } from "../../game/constants";
+import { LEVEL_NAMES, REWARD_OTHER, REWARD_WIN } from "../../game/constants";
 import {
   applyPlays, canPlay, endTurn, energyUsed, newMatch, slotsOf, standing, terrainOf, TURNS, unitPower, winner,
   type Match as MatchT, type Play, type Unit,
@@ -15,9 +15,9 @@ import { aiDeck, aiPlays } from "../../game/matchAi";
 import type { Card as CardT, Level } from "../../game/types";
 
 const TUTO = [
-  { t: "3 terrains", b: "Chaque terrain fait compter une stat (VIT, END, TEC, PUI ou la meilleure) et a sa propre règle. Les terrains se dévoilent aux tours 1, 2 et 3." },
+  { t: "3 terrains", b: "La puissance d'une carte, c'est sa note. Sur un terrain VIT, TEC ou PUI, un spécialiste gagne l'écart entre cette stat et sa note ; ★ = la note seule. Chaque terrain a sa propre règle. Les terrains se dévoilent aux tours 1, 2 et 3." },
   { t: "Pose tes cartes", b: "Ton énergie = le numéro du tour (1 à 6). Touche une carte de ta main, puis un terrain. Un athlète sur le terrain de son sport gagne +2 ; même club ou même pays sur un terrain : ils se boostent." },
-  { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte. Rares et plus : capacités spéciales !" },
+  { t: "Gagne 2 terrains sur 3", b: "Les deux camps jouent en secret puis tout se révèle. Après le tour 6, celui qui a le plus de puissance sur 2 terrains l'emporte. Peu communs et plus : capacités spéciales !" },
 ];
 
 function UnitTile({ c, power, staged, fresh, delay, onClick }: { c: CardT; power: number; staged?: boolean; fresh?: boolean; delay?: number; onClick?: () => void }) {
@@ -55,12 +55,12 @@ export function Match() {
   };
 
   // Board as the player sees it: their hidden plays placed (no "À la pose" yet).
-  const view = useMemo(() => (m ? applyPlays(m, cat, 0, staged, false) : null), [m, staged, cat]);
+  const view = useMemo(() => (m ? applyPlays(m, cat, 0, staged) : null), [m, staged, cat]);
   const preview = useMemo(() => {
     if (!m || !view || sel == null) return null;
     return [0, 1, 2].map((li) => {
       if (!canPlay(m, cat, 0, staged, sel, li)) return null;
-      const v2 = applyPlays(view, cat, 0, [{ id: sel, lane: li }], false);
+      const v2 = applyPlays(view, cat, 0, [{ id: sel, lane: li }]);
       const u = v2.lanes[li].units[v2.lanes[li].units.length - 1];
       return unitPower(v2, cat, li, u);
     });
@@ -198,7 +198,7 @@ export function Match() {
                         {t.sport && <SportIcon sport={t.sport} />}
                         {t.name}
                       </div>
-                      <div className="tstat">{t.stat === 4 ? "Meilleure stat" : STAT_NAMES[t.stat]}</div>
+                      <div className="tstat">{t.stat === "★" ? "★ Note" : t.stat}</div>
                       <div className="trule">{t.text}</div>
                     </>
                   ) : (
@@ -269,7 +269,7 @@ export function Match() {
                     <b className="gold">{zoom.c.ab.name}</b> — {abilityText(zoom.c)}
                   </p>
                 ) : (
-                  <p className="muted">Pas de capacité (Commun / Peu commun).</p>
+                  <p className="muted">Pas de capacité (Commun).</p>
                 )}
               </div>
             </div>

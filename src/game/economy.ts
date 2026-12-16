@@ -19,7 +19,7 @@ export function newSave(cat: Catalog, rng: Rng): Save {
   }
   const save: Save = {
     v: 1, coins: 0, dust: 0, owned, unopened: Array.from({ length: STARTER_PACKS }, () => ({ kind: "standard" as const })),
-    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0,
+    pityEpic: 0, pityMythic: 0, lastDaily: "", deck: [], wins: 0, losses: 0, rebalV2: true,
   };
   return { ...save, deck: autoDeck(ownedCards(save, cat)) };
 }
@@ -42,9 +42,12 @@ export function loadSave(raw: string | null, cat: Catalog, rng: Rng): Save {
     const s = JSON.parse(raw ?? "");
     const ok =
       s && s.v === 1 && typeof s.coins === "number" && typeof s.dust === "number" && s.owned && typeof s.owned === "object" &&
-      Array.isArray(s.unopened) && typeof s.pityEpic === "number" && typeof s.pityMythic === "number" &&
-      Object.keys(s.owned).length > 0 && Object.keys(s.owned).every((id) => cat.byId.has(Number(id)));
-    if (ok) return migrate({ wins: 0, losses: 0, lastDaily: "", ...s } as Save, cat, rng);
+      Array.isArray(s.unopened) && typeof s.pityEpic === "number" && typeof s.pityMythic === "number";
+    if (ok) {
+      // Cards missing from the catalogue are dropped instead of discarding the whole save.
+      const owned = Object.fromEntries(Object.entries(s.owned as Record<string, number>).filter(([id]) => cat.byId.has(Number(id))));
+      if (Object.keys(owned).length > 0) return migrate({ wins: 0, losses: 0, lastDaily: "", ...s, owned } as Save, cat, rng);
+    }
   } catch {
     /* fall through */
   }
