@@ -6,6 +6,7 @@ import { PACK_NAMES, PACK_PRICE, SPORT_NAMES } from "../../game/constants";
 import type { PackKind, Sport } from "../../game/types";
 import { PackArt } from "./PackArt";
 import { Icon } from "../icons";
+import { plural } from "../labels";
 
 const DESC: Record<PackKind, string> = {
   standard: "5 cartes · au moins 1 Peu commun",
@@ -42,17 +43,22 @@ export function Shop() {
                   ))}
                 </div>
               )}
-              <button className="primary" disabled={save.coins < PACK_PRICE[k]} onClick={() => buy(k)}>
-                <Icon name="coin" /> {PACK_PRICE[k]}
-              </button>
-              {save.coins < PACK_PRICE[k] && <span className="short">Il te manque {PACK_PRICE[k] - save.coins} pièces</span>}
+              {save.coins >= PACK_PRICE[k] ? (
+                <button className="primary" onClick={() => buy(k)}>
+                  <Icon name="coin" /> {PACK_PRICE[k]}
+                </button>
+              ) : (
+                <button className="short" aria-disabled="true" onClick={() => setMsg("Gagne des matchs pour gagner des pièces !")}>
+                  <Icon name="coin" /> Il te manque {plural(PACK_PRICE[k] - save.coins, "pièce", "pièces")}
+                </button>
+              )}
             </div>
           </div>
         ))}
         {msg && <p className="toast">{msg}</p>}
         {save.unopened.length > 0 && (
           <button className="big glow" onClick={() => go("open")}>
-            <Icon name="pack" /> Ouvrir mes packs ({save.unopened.length})
+            <Icon name="pack" /> Ouvrir mes packs ({plural(save.unopened.length, "pack", "packs")})
           </button>
         )}
         <p className="hint">Taux par carte : Commun 70 % · Peu commun 20 % · Rare 7,5 % · Épique 2 % · Mythique 0,5 %. Épique garantie au 20ᵉ pack sans, Mythique au 100ᵉ.</p>

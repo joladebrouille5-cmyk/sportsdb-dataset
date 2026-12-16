@@ -3,11 +3,11 @@ import { useApp } from "../store";
 import { TopBar } from "../TopBar";
 import { Card } from "../Card";
 import { Icon } from "../icons";
+import { plural } from "../labels";
 import { Sparks } from "../Sparks";
 import { PackArt } from "./PackArt";
 import { Walkout } from "./Walkout";
 
-const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 import { openPack } from "../../game/packs";
 import { addCards, type AddResult } from "../../game/economy";
 import { RARITY_NAMES } from "../../game/constants";
@@ -112,7 +112,7 @@ export function PackOpening() {
         ) : (
           <div className="summary panel">
             <p>
-              <b>{newCount}</b> {newCount > 1 ? "nouvelles cartes" : "nouvelle carte"}
+              <b>{plural(newCount, "nouvelle carte", "nouvelles cartes")}</b>
               {dust > 0 && (
                 <>
                   {" "}

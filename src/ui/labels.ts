@@ -38,4 +38,7 @@ export function countryName(card: Card): string {
   }
 }
 
+/** The user asked the system for less motion. */
+export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export const plural = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;

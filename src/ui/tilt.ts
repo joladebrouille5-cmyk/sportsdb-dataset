@@ -1,6 +1,7 @@
 /** Pointer / gyroscope driven tilt with spring smoothing. Writes CSS vars on the element:
  *  --rx --ry (deg), --tx --ty (-1..1 offset from centre), --px --py (0..100%), --pc (0..1 distance from centre). */
 import { useEffect, useRef } from "react";
+import { reducedMotion } from "./labels";
 
 type Vec = { x: number; y: number };
 const gyro: { v: Vec | null; base: { b: number; g: number } | null; listening: boolean } = { v: null, base: null, listening: false };
@@ -32,7 +33,10 @@ export function useTilt<T extends HTMLElement>(opts: TiltOpts) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !opts.enabled) return;
-    if (opts.gyro) listenGyro();
+    // reduced motion: the card still follows the finger, but no gyroscope and no idle sway
+    const calm = reducedMotion();
+    const opts2 = calm ? { ...opts, gyro: false, idle: false } : opts;
+    if (opts2.gyro) listenGyro();
     const max = opts.max ?? 16;
     let cur: Vec = { x: 0, y: 0 }, vel: Vec = { x: 0, y: 0 }, raf = 0, t0 = performance.now(), visible = true;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
@@ -50,8 +54,8 @@ export function useTilt<T extends HTMLElement>(opts: TiltOpts) {
       if (!visible) return;
       let tgt: Vec = { x: 0, y: 0 };
       if (target.current) tgt = target.current;
-      else if (opts.gyro && gyro.v) tgt = gyro.v;
-      else if (opts.idle) {
+      else if (opts2.gyro && gyro.v) tgt = gyro.v;
+      else if (opts2.idle) {
         const t = (now - t0) / 1000;
         tgt = { x: Math.sin(t * 0.9) * 0.55, y: Math.sin(t * 0.6 + 1) * 0.4 };
       }

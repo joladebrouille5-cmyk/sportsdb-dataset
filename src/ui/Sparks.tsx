@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
+import { reducedMotion } from "./labels";
 
 /** Lightweight particle canvas: rising sparks (Épique) or golden stars (Mythique) or a one-shot burst. */
 export function Sparks({ kind, className = "" }: { kind: "epic" | "mythic" | "burst-epic" | "burst-mythic" | "burst-rare"; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (reducedMotion()) return; // no particles when the system asks for less motion
     const cv = ref.current!;
     const ctx = cv.getContext("2d")!;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
