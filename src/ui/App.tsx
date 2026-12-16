@@ -6,7 +6,6 @@ import { makeRng } from "../game/rng";
 import { SAVE_KEY } from "../game/constants";
 import type { Card as CardT, Catalog, Save } from "../game/types";
 import { AppCtx, type Screen } from "./store";
-import { setCardTotal } from "./Card";
 import { Home } from "./screens/Home";
 import { Shop } from "./screens/Shop";
 import { PackOpening } from "./screens/PackOpening";
@@ -28,7 +27,6 @@ export function App() {
       .then((r) => r.json())
       .then((cards: CardT[]) => {
         const c = makeCatalog(cards);
-        setCardTotal(cards.length);
         setCat(c);
         let s = loadSave(localStorage.getItem(SAVE_KEY), c, rng);
         s = claimDaily(s, todayLocal());

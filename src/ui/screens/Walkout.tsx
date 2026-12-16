@@ -2,22 +2,11 @@ import { useEffect, useState } from "react";
 import type { Card as CardT } from "../../game/types";
 import { POS_FR } from "./posfr";
 import { Card } from "../Card";
+import { countryName } from "../labels";
 import { Sparks } from "../Sparks";
 import { SportIcon } from "../icons";
 import { SPORT_NAMES } from "../../game/constants";
 
-const SPECIAL: Record<string, string> = { "gb-eng": "Angleterre", "gb-sct": "Écosse", "gb-wls": "Pays de Galles", "gb-nir": "Irlande du Nord" };
-let names: Intl.DisplayNames | null = null;
-export function countryName(card: CardT) {
-  if (!card.iso) return card.nat ?? "";
-  if (SPECIAL[card.iso]) return SPECIAL[card.iso];
-  try {
-    names ??= new Intl.DisplayNames(["fr"], { type: "region" });
-    return names.of(card.iso.toUpperCase()) ?? card.nat ?? "";
-  } catch {
-    return card.nat ?? "";
-  }
-}
 
 const COLOR = ["#cdd6e8", "#2fb3bf", "#f3cd5c", "#b06bff", "#ff9be6"];
 const STEP_MS = 1000;

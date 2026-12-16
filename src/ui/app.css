@@ -100,6 +100,8 @@ button.primary.big small { color: #5a3c07; }
 /* grids */
 .grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px; }
 .grid .tcg { cursor: pointer; }
+/* collection: two cards per row on a phone, every line of the card stays readable */
+.grid .tcg.size-s { --fs: min(8.6px, calc((100vw - 56px) / 40)); }
 .more { display: block; margin: 16px auto; }
 .pickable { border-radius: 12px; transition: transform .2s; }
 .pickable.picked { transform: translateY(-8px); filter: drop-shadow(0 0 10px rgba(240,198,78,.9)); }
@@ -202,6 +204,8 @@ button.primary.big small { color: #5a3c07; }
 .preview { display: grid; gap: 20px; padding: 20px; background: #eef1f6; }
 .preview.dark { background: radial-gradient(ellipse at 50% 0%, #1f3166, #0b1222 70%); padding: 40px; }
 .preview .row { justify-content: flex-start; flex-wrap: nowrap; gap: 20px; }
+.preview.sizes .row { display: flex; align-items: flex-end; flex-wrap: wrap; }
+.preview.sizes .grid, .preview.sizes .hand { margin: 0; min-height: 0; overflow: visible; }
 
 /* ======================= Terrains match ======================= */
 .pad { padding: 16px; display: grid; gap: 10px; }
@@ -275,7 +279,7 @@ button.primary.big small { color: #5a3c07; }
 .hand { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 14px 4px 6px; align-items: flex-end; min-height: 112px; scrollbar-width: none; }
 .hcard { flex: none; }
 .hcard { position: relative; transition: transform .2s; cursor: pointer; }
-.hcard .tcg.size-xs { --fs: 3.8px; }
+.hcard .tcg { --fs: 5.4px; }
 .hcard.sel { transform: translateY(-12px) scale(1.06); filter: drop-shadow(0 0 10px rgba(240,198,78,.9)); }
 .hcard.dim { filter: grayscale(.7) brightness(.6); }
 .hcard .hmod { position: absolute; top: -6px; right: -4px; background: var(--green); color: #04220f; font: 700 .75rem var(--title); padding: 1px 6px; border-radius: 99px; }

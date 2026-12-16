@@ -1,19 +1,26 @@
 import type { Card as CardT, StatKey } from "../game/types";
-import { RARITY_NAMES, STAT_NAMES } from "../game/constants";
-import { Crest, SportIcon } from "./icons";
+import { STAT_NAMES } from "../game/constants";
+import { Crest } from "./icons";
 import { useTilt } from "./tilt";
 import { Sparks } from "./Sparks";
-import { abilityText } from "../game/abilities";
+import { countryName, posAbbr } from "./labels";
 import "./card.css";
 
-const SPORTS = ["foot", "basket", "mma", "catch"] as const;
-let TOTAL = 0;
-export const setCardTotal = (n: number) => (TOTAL = n);
-const nameScale = (n: string) => (n.length <= 9 ? 1 : n.length <= 12 ? 0.82 : n.length <= 15 ? 0.7 : n.length <= 19 ? 0.6 : 0.5);
+/** Card v2 (DESIGN-V2.md « Carte (visuel) »): full-bleed photo, frame colour = rarity, nothing else. */
+
+/** Name size for long names: the band keeps one line without ellipsis down to ~22 characters. */
+const nameScale = (n: string) => (n.length <= 12 ? 1 : n.length <= 15 ? 0.86 : n.length <= 18 ? 0.74 : n.length <= 22 ? 0.64 : 0.56);
+/** Ability line on big cards: one line, type shrinks for long texts (≥ 70 %). */
+const abScale = (a: { name: string; text: string }) => Math.max(0.7, Math.min(1, 31 / (a.name.length + 1 + a.text.length)));
+/** Bar fill: notes and stats live in 40-99. */
+const fill = (v: number) => `${Math.max(6, Math.min(100, ((v - 40) / 59) * 100)).toFixed(0)}%`;
 
 export interface CardProps {
   card: CardT;
+  /** xs: deck grids · s: collection, pack opening · m: home hero · l: detail sheet · xl: walkout */
   size?: "xs" | "s" | "m" | "l" | "xl";
+  /** Hand card: photo, note, position, cost and name only. */
+  compact?: boolean;
   faceDown?: boolean;
   owned?: boolean;
   highlightStat?: StatKey;
@@ -24,8 +31,7 @@ export interface CardProps {
   className?: string;
 }
 
-export function Card({ card, size = "m", faceDown, owned = true, highlightStat, tilt, showcase, onClick, className = "" }: CardProps) {
-  const big = size === "m" || size === "l" || size === "xl";
+export function Card({ card, size = "m", compact, faceDown, owned = true, highlightStat, tilt, showcase, onClick, className = "" }: CardProps) {
   const ref = useTilt<HTMLDivElement>({ enabled: !!(tilt || showcase) && !faceDown, gyro: showcase, idle: showcase, max: showcase ? 14 : 18 });
   const r = card.rarity;
 
@@ -43,74 +49,65 @@ export function Card({ card, size = "m", faceDown, owned = true, highlightStat, 
       </div>
     );
 
+  const country = countryName(card);
+  // "club · pays": shrinks on big cards; on small ones a long line keeps the club and lets the flag tell the country
+  const subLen = card.team.length + (country ? country.length + 3 : 0);
+  const small = size === "s" || size === "xs";
+  const showCountry = !!country && (!small || subLen <= 26 || !card.iso);
   return (
-    <div ref={ref} className={`tcg size-${size} r${r} ${owned ? "" : "unowned"} ${tilt || showcase ? "live" : ""} ${className}`} onClick={onClick}>
+    <div
+      ref={ref}
+      className={`tcg size-${size} r${r} ${compact ? "compact" : ""} ${owned ? "" : "unowned"} ${tilt || showcase ? "live" : ""} ${className}`}
+      onClick={onClick}
+      aria-label={`${card.name}, note ${card.note}, coût ${card.cost}`}
+    >
       <div className="card3d">
         <div className="frame">
           <div className="frame-tex" />
-          {r >= 2 && <div className={`ornament o${r}`} />}
           <div className="window">
             <div className="bg" style={card.bg ? { backgroundImage: `url(${card.bg})` } : undefined} data-sport={card.sport} />
-            <div className="vignette" />
+            <img className="athlete" src={card.img} alt="" loading="lazy" draggable={false} />
+            <div className="shade" />
           </div>
           <div className="shine" />
-          {r >= 3 && <div className="aura" />}
-          {r === 3 && (
-            <svg className="bolts" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M14 10 L22 24 L16 26 L26 44" />
-              <path d="M86 14 L78 30 L84 32 L72 52" />
-              <path d="M10 58 L20 68 L14 72 L24 88" />
-              <path d="M90 56 L80 70 L86 73 L76 90" />
-            </svg>
-          )}
-          <div className="athlete-wrap">
-            <img className="athlete" src={card.img} alt={card.name} loading="lazy" draggable={false} />
+          {showcase && r >= 3 && owned && <Sparks kind={r === 4 ? "mythic" : "epic"} />}
+
+          <div className="corner">
+            <b className="note">{card.note}</b>
+            <span className="pos">{posAbbr(card)}</span>
           </div>
-          {big && r >= 3 && owned && <Sparks kind={r === 4 ? "mythic" : "epic"} />}
-          <div className="topbar">
-            <Crest />
-            <div className="sports">
-              {SPORTS.map((s) => (
-                <SportIcon key={s} sport={s} className={s === card.sport ? "on" : ""} />
-              ))}
-            </div>
+          <div className="cost" title="Coût en énergie">
+            <span className="bolt" aria-hidden>⚡</span>
+            <b>{card.cost}</b>
           </div>
-          <div className="cost">
-            <span>{card.cost}</span>
-          </div>
-          {r >= 2 && <div className="gem" />}
-          <div className="nameband">
+
+          <div className="info">
             <div className="name" style={{ ["--nf" as string]: nameScale(card.name) }}>
               {card.name}
             </div>
-            <div className="sub">
+            <div className="sub" style={{ ["--sf" as string]: small ? 1 : Math.max(0.66, Math.min(1, 27 / subLen)) }}>
               {card.iso && <img className="flag" src={`img/f/${card.iso}.svg`} alt="" />}
-              {card.badge && <img className="club" src={card.badge} alt="" />}
-              <span>{card.pos}</span>
+              <span>
+                {card.team}
+                {showCountry && ` · ${country}`}
+              </span>
             </div>
-          </div>
-          {big && card.ab && (
-            <div className="ability">
-              <b>{card.ab.name}</b> {abilityText(card)}
-            </div>
-          )}
-          <div className="rtag">
-                        <span className="dot" />
-            {RARITY_NAMES[r].toUpperCase()}
-          </div>
-          <div className="statbar">
-            {STAT_NAMES.map((n) => (
-              <div key={n} className={`stat ${highlightStat === n ? "hl" : ""}`}>
-                <span className="k">{n}</span>
-                <b>{card.stats[n]}</b>
+            {card.ability && (
+              <div className="ab" style={{ ["--af" as string]: abScale(card.ability) }}>
+                <b>{card.ability.name}</b> {card.ability.text}
               </div>
-            ))}
-          </div>
-          <div className="foot">
-            <span>
-              #{String(card.id).padStart(3, "0")}/{TOTAL || "—"}
-            </span>
-            <span>MULTI-SPORT TCG</span>
+            )}
+            <div className="stats">
+              {STAT_NAMES.map((k) => (
+                <div key={k} className={`st ${highlightStat === k ? "hl" : ""}`}>
+                  <span className="k">{k}</span>
+                  <b>{card.stats[k]}</b>
+                  <i>
+                    <i style={{ width: fill(card.stats[k]) }} />
+                  </i>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="glare" />
         </div>

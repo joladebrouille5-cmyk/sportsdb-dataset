@@ -60,7 +60,7 @@ export function Collection() {
             <button className={`chip ${cost < 0 ? "on" : ""}`} onClick={() => setCost(-1)}>
               Tout coût
             </button>
-            {[1, 2, 3, 4, 5].map((k) => (
+            {[1, 2, 3, 4, 5, 6].map((k) => (
               <button key={k} className={`chip ${cost === k ? "on" : ""}`} onClick={() => (setCost(k), setLimit(PAGE))}>
                 <Icon name="bolt" className="icon" />{k}
               </button>
