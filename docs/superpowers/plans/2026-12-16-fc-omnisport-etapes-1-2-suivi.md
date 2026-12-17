@@ -93,6 +93,11 @@ Visual reference validated by the user (pack opening, cards; minus the full-body
 - Ruling R15: `rollWelcome` draws the 11 starters slot by slot from `FORMATIONS["4-3-3"]` (exact positions), then 5 subs: 1 G, 2 defenders, 2 midfielders — totals 2 G, 6 DEF, 5 MID, 3 ATT as the plan states — none.
 - Ruling R16: when no substitution is possible at 60', that decision becomes a posture choice (Tout pour l'attaque · **Garder le plan** · Fermer le jeu), so a user match always has 2 or 3 decisions — spec 6.1 "2 ou 3 fois" — none.
 - Ruling R17: T3 section visuals use each athlete's `strCutout` (bust), never `strRender` (full body) — the user called the full-body Mbappé poster "très cheap"; sources found in the data repo: basketball/nba Victor Wembanyama, tennis/atp-world-tour Carlos Alcaraz, cycling/uci-world-tour Tadej Pogačar, motorsport/formula-1 Pierre Gasly, fighting/ufc Ciryl Gane, fighting/wwe Cody Rhodes (all have a cutout); images download from r2.thesportsdb.com (checked: HTTP 200) — smaller section visuals if wrong.
+- Ruling R18: foot stats follow the position profile proportionally instead of the plan's narrow spread [12,10,8,6]: main stat of the position = min(99, note + 2), the others = top × (0.40 + 0.60 × prof_k / max(prof)) before the honours adjustments (floor 30, cap 99, the best stat of the catalogue is 99) — e.g. Haaland ≈ 98/77/55, Van Dijk ≈ 53/66/95, Pedri ≈ 73/94/75, Courtois ≈ 44/60/96 — the draft gave Haaland DEF 87 and Van Dijk ATT 88, which a fan reads as fake (spec 15.2, the user's « contenu qui sonne faux »), and T18 draws shooters by ATT among outfield players, so flat stats would have defenders shoot nearly as often as strikers; line strengths use each line's main stat, so balance is unaffected — costs a T2 rework of stats_from usage if wrong.
+- Ruling R19: a missing wage is missing data, not a zero: C is the weighted mean of the components present (weights re-normalised; club strength still uses the known wages) — 136 players (5.5 %) lack a wage and 86 % of them came out Bronze vs 35 % overall (Palacios 78, Sels 75, Diomande 73), a catalogue-wide bias hand overrides cannot reach — costs a few unknown-wage bench players rated a little higher if wrong.
+- Ruling R20: the T2 top-40 test names Lamine Yamal instead of Mohamed Salah — the December 2026 data has Salah at Trabzonspor, outside the 5 leagues — none.
+- Ruling R21 (amends R19): R19's re-normalisation applies only to a player with a record (any honours or milestones on file); with neither a wage nor a record the wage counts as the bottom percentile, as before R19 — after R19, 109 such players (academy and fringe) rose to 56–71 and 40 became Argent (Real Madrid, Arsenal, Chelsea academy players at 70–71) on club strength alone, with no evidence of level — a few genuine unpaid prospects stay Bronze if wrong.
+- Ruling R22: no general weekly-wage heuristic; the data's weekly-looking wages are handled one by one: Kean already by override, Zaïre-Emery left (2 notes off), De Ketelaere (73, £48,348) gets a note override with the reason « salaire hebdomadaire dans les données » — only 3 of 2 320 paid players look weekly, the other low wages are real youth wages — none.
 
 ## Tasks
 Task 1: dispatched (base ac483df, implementer)
@@ -107,3 +112,29 @@ Task 1: complete (commits ac483df..e061ec9, review clean after ruling)
 Task 2: dispatched (base e061ec9, implementer)
 Task 2: controller commit da378ea (ledger copy docs/.../-suivi.md) landed on e061ec9 while the implementer works; review package range = <last controller ledger-copy commit>..HEAD (see next line)
 Session: hourly auto-resume scheduled task ("Reprise FC Omnisport", minute 39) created at the user's request; delete it after Task 26 + final review
+Task 2: controller commit 6d753d2 (ledger copy refresh) on da378ea; Task 2 review package range = 6d753d2..HEAD
+Task 2: implementer stopped by the usage limit (work saved, uncommitted); resumed by message after reset with R18 + override guidance
+Task 2: implementer DONE_WITH_CONCERNS 149cb7f, 3f5e3ba (36 passed); concerns 1 (58 note overrides, formula root causes) and 4 (cut compound short names) are correctness → fix round before review: R19 + short-name pass on Or/Élite cards + N.Ireland alias
+Task 2: minor (deferred): rating.py SEASON = 2026 and GBP_EUR are constants to bump with the data
+Task 2: minor (deferred): foot.json `version` is the build date, so the file changes every build day
+Task 2: minor (deferred): rating/facts tests need ../sportsdb-dataset1/data and pipeline/.cache and fail instead of skipping without them (same as Task 1)
+Task 2: fix round 1 (pre-review, concerns) b45e026 — R19, short names, N.Ireland; 38 passed; R21 + R22 batched into the post-review fix round
+Task 2: review dispatched  on 6d753d2..b45e026 (package without foot.json)
+Task 2: review — spec ❌ (R4 partial; one wrong fact), 2 Important: (1) Gabriel (Arsenal) shows « Champion de Croatie 2018 », a source-data misattribution, and overrides cannot drop a fact; (2) R4 fallbacks lack arrival at the club and birthplace, 29 cards carry only « Né en YYYY »
+Task 2: ⚠️ resolved by controller: the milestone window `>= SEASON - 2` is the one ratings.main uses (ratings.py:551, `>= THIS_YEAR - 2`), which the brief names as the formula — not a gap
+Task 2: minor (deferred): card_facts generic « Homme du match » with no competition on 131 cards (+46 « 2× homme du match »); « 2× Copa América » could read as participation
+Task 2: minor (deferred): card_facts can show two near-duplicate honours of one season (Bruno Fernandes: Meilleur joueur + Équipe type de Premier League 2026)
+Task 2: minor (deferred): wage facts on many Bronze cards, 37 cards share exactly « 730 000 €/an » (looks like a data default)
+Task 2: minor (deferred): ratings.py place_fixed `r not in fixed` compares whole row dicts (works, fragile); key-based test is clearer
+Task 2: minor (deferred): report.py `*` also marks short-name-only overrides (noisy top-30 review)
+Task 2: fix round 1/5 dispatched (resume implementer): findings 1-2 + R21 + R22; FIX_BASE b45e026
+Task 2: fix round 1 implementer DONE_WITH_CONCERNS a5cc469 (42 passed); Gabriel's Croatian title is real per TheSportsDB (2018 loan to Dinamo Zagreb, 1 match): the reviewer's "misattribution" was wrong
+Task 2: Ruling: keep Gabriel's « Champion de Croatie 2018 » dropped — true but won with 1 match on loan, not representative among the 3 facts of an Arsenal Élite card; the override's why says it is real — cost: one true fact hidden
+Task 2: minor (deferred): Emegha (Chelsea) falls 70 → 59 under R21 (no wage, no record on file, established Ligue 1 striker): add a note override with a reason
+Task 2: minor (deferred): the arrival fact needs the new cached kind "teams" (pipeline/.cache, filled by foot.py --fetch)
+Task 2: re-review fix round 1 dispatched  on b45e026..a5cc469
+Task 2: fix round 1/5 (5 addressed, 0 open — Gabriel fact drop + drop_facts, R4 fallbacks, R21, R22, overrides re-check; commits b45e026..a5cc469)
+Task 2: minor (deferred): card_facts `_arrival` says « Formé au club » for any youth stint at the club, even one season
+Task 2: minor (deferred): facts.py main loops over RATINGS_KINDS, so only foot.py --fetch fills the new "teams" cache
+Task 2: minor (deferred): card_facts CITY_FR is a static list (~110 cities); other foreign city names print as the data writes them
+Task 2: complete (commits 6d753d2..a5cc469, review clean after fix round 1)
