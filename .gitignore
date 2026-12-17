@@ -9,3 +9,4 @@ __pycache__/
 .sim-prog/
 *.aab
 builds/
+scripts/sounds/.cache/

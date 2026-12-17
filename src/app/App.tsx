@@ -1,6 +1,7 @@
 import { App as CapApp } from "@capacitor/app";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect } from "react";
+import { useReducedMotion } from "../fx/motion";
 import { Layers } from "./Layers";
 import { backAction, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
@@ -54,22 +55,25 @@ export function App() {
   };
 
   return (
-    <div className="shell">
-      <AnimatePresence initial={false} custom={dir}>
-        <motion.main
-          key={`${stack.length}:${top.id}`}
-          className="screen"
-          custom={dir}
-          variants={variants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: d, ease: "easeOut" }}
-        >
-          <ScreenView screen={top} />
-        </motion.main>
-      </AnimatePresence>
-      <Layers />
-    </div>
+    // The in-game setting (or the phone's) turns off every transform and layout animation of motion/react.
+    <MotionConfig reducedMotion={reduce ? "always" : "never"}>
+      <div className="shell">
+        <AnimatePresence initial={false} custom={dir}>
+          <motion.main
+            key={`${stack.length}:${top.id}`}
+            className="screen"
+            custom={dir}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: d, ease: "easeOut" }}
+          >
+            <ScreenView screen={top} />
+          </motion.main>
+        </AnimatePresence>
+        <Layers />
+      </div>
+    </MotionConfig>
   );
 }

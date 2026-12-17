@@ -1,0 +1,115 @@
+[
+  {
+    "title": "Sound Effects - Applause after a concert",
+    "author": "Amada44",
+    "link": "https://commons.wikimedia.org/wiki/File:Sound_Effects_-_Applause_after_a_concert.ogg",
+    "licence": "CC0 1.0 (domaine public)",
+    "sounds": [
+      "goal_roar",
+      "stadium"
+    ]
+  },
+  {
+    "title": "Casino Audio",
+    "author": "Kenney",
+    "link": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
+    "licence": "CC0 1.0 (domaine public)",
+    "sounds": [
+      "card_flip",
+      "pack_burst",
+      "pack_shake",
+      "swap"
+    ]
+  },
+  {
+    "title": "Interface Sounds",
+    "author": "Kenney",
+    "link": "https://opengameart.org/content/interface-sounds",
+    "licence": "CC0 1.0 (domaine public)",
+    "sounds": [
+      "back",
+      "confirm",
+      "error",
+      "tap"
+    ]
+  },
+  {
+    "title": "RPG Audio",
+    "author": "Kenney",
+    "link": "https://opengameart.org/content/50-rpg-sound-effects",
+    "licence": "CC0 1.0 (domaine public)",
+    "sounds": [
+      "coin"
+    ]
+  },
+  {
+    "title": "Referee whistle blow (gymnasium)",
+    "author": "SpliceSound",
+    "link": "https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "licence": "CC0 1.0 (domaine public)",
+    "sounds": [
+      "whistle",
+      "whistle_end"
+    ]
+  },
+  {
+    "title": "Ohhh ahhh",
+    "author": "starlite (PDSounds)",
+    "link": "https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg",
+    "licence": "Domaine public",
+    "sounds": [
+      "chance_ooh",
+      "goal_roar"
+    ]
+  },
+  {
+    "title": "Festival concert people crowd",
+    "author": "stephan (PDSounds)",
+    "link": "https://commons.wikimedia.org/wiki/File:Festival_concert_people_crowd.ogg",
+    "licence": "Domaine public",
+    "sounds": [
+      "chance_ooh",
+      "goal_roar",
+      "menu",
+      "stadium",
+      "tunnel"
+    ]
+  },
+  {
+    "title": "Slow starting applause",
+    "author": "stephan (PDSounds)",
+    "link": "https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg",
+    "licence": "Domaine public",
+    "sounds": [
+      "goal_roar"
+    ]
+  },
+  {
+    "title": "Montée, impact, scintillement, passage de niveau",
+    "author": "FC Omnisport",
+    "link": null,
+    "licence": "synthétisé pour le jeu",
+    "sounds": [
+      "riser",
+      "reveal_impact",
+      "sparkle",
+      "levelup"
+    ]
+  },
+  {
+    "title": "Souffles, grondements, foules multipliées et échos de stade",
+    "author": "FC Omnisport",
+    "link": null,
+    "licence": "synthétisé pour le jeu",
+    "sounds": [
+      "card_flip",
+      "chance_ooh",
+      "goal_roar",
+      "menu",
+      "pack_burst",
+      "pack_shake",
+      "stadium",
+      "tunnel"
+    ]
+  }
+]
