@@ -5,12 +5,10 @@ For each player id: full profile (height, weight, birth date, wage), honours
 These are the facts the card ratings are computed from (see ratings.py). The FC
 Omnisport cards also read the former teams (arrival at the club, omni/card_facts.py).
 
-    python3 pipeline/facts.py            # fetches what is missing in pipeline/.cache/
+    python3 pipeline/omni/foot.py --fetch   # fetches what is missing in pipeline/.cache/
 """
-import json, os, sys, time, urllib.error, urllib.request
-from concurrent.futures import ThreadPoolExecutor
+import json, os, time, urllib.error, urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")
 API = "https://www.thesportsdb.com/api/v2/json/lookup/{}/{}"
 KINDS = {"profiles": "player", "honours": "player_honours", "milestones": "player_milestones",
@@ -50,23 +48,3 @@ def load(kind, pid):
         return None
     with open(path) as f:
         return json.load(f)
-
-
-def main(workers=6):
-    with open(os.path.join(ROOT, "public", "data", "cards.json"), encoding="utf-8") as f:
-        pids = [c["pid"] for c in json.load(f) if c.get("pid")]
-    for kind in RATINGS_KINDS:
-        os.makedirs(os.path.join(CACHE, kind), exist_ok=True)
-        todo = [p for p in pids if not os.path.exists(os.path.join(CACHE, kind, f"{p}.json"))]
-        print(f"{kind}: {len(pids) - len(todo)} en cache, {len(todo)} à récupérer", flush=True)
-        failed = 0
-        with ThreadPoolExecutor(workers) as ex:
-            for i, res in enumerate(ex.map(lambda p: fetch(kind, p), todo), 1):
-                failed += res is None
-                if i % 200 == 0:
-                    print(f"  {kind} {i}/{len(todo)}", flush=True)
-        print(f"  {kind}: terminé ({failed} échecs)", flush=True)
-
-
-if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 6)

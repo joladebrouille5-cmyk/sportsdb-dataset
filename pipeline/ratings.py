@@ -12,13 +12,11 @@ Every number on a card comes from what the athlete actually did or is:
   - stats  = the note, shifted by a profile measured on the athlete: position, height, weight (read within their own
              roster: men or women), age, and for fighters how they win (KO → PUI, submission → TEC, early finishes /
              light division → VIT); the best stat of a top card is 99 and the others keep their gap; where the data
-             misses a well-known style, overrides.json sets the profile ('style');
+             misses a well-known style, the omni overrides set the profile ('style');
   - ability= by rarity and best stat (the athlete's style), Ballon d'or only for real winners;
   - facts  = up to 3 short lines shown on the card ("2 Ballons d'Or", "Bilan 27-1, 9 KO"...).
 
-    python3 pipeline/facts.py                       # fetch (cached)
-    python3 pipeline/ratings.py ../sportsdb-dataset1/data
-    (the old merge step is gone: foot.json comes from pipeline/omni)
+    Library only: foot.json is built by pipeline/omni/foot.py, which imports the helpers below.
 """
 import glob, json, math, os, re, sys, unicodedata
 from collections import Counter, defaultdict
@@ -29,9 +27,6 @@ from facts import load
 from scoring import percentiles
 from sources import parse_height, parse_weight, parse_wage
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V2 = os.path.join(ROOT, "cards-v2.json")
-OVERRIDES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overrides.json")
 THIS_YEAR = date.today().year
 RARITY_SHARE = [0.55, 0.25, 0.12, 0.06, 0.02]
 # percentile in the sport -> note (monotone; each rarity stays inside its DESIGN-V2 range)
@@ -502,167 +497,3 @@ def body_fact(p):
     if w:
         bits.append(f"{round(w)} kg")
     return " · ".join(bits) or None
-
-
-# ---------------------------------------------------------------- main
-def main(data_dir):
-    with open(V2, encoding="utf-8") as f:
-        v2 = json.load(f)
-    with open(os.path.join(ROOT, "public", "data", "cards.json"), encoding="utf-8") as f:
-        pid_of = {c["id"]: c.get("pid") for c in json.load(f)}
-
-    mma_names = {norm(c["name"]): pid_of[c["id"]] for c in v2 if c["sport"] == "mma"}
-    records = mma_records(data_dir, mma_names)
-    levels = foot_levels(data_dir)
-
-    with open(OVERRIDES, encoding="utf-8") as f:
-        overrides = {int(k): v for k, v in json.load(f).items() if not k.startswith("_")}
-    info = {}
-    for c in v2:
-        pid = pid_of[c["id"]]
-        p = load("profiles", pid) or {}
-        hon = load("honours", pid) or []
-        mil = load("milestones", pid) or []
-        o = overrides.get(c["id"])
-        if o:  # hand corrections where TheSportsDB is incomplete (pipeline/overrides.json)
-            if o.get("name") != c["name"]:
-                sys.exit(f"overrides.json: card {c['id']} is {c['name']}, not {o.get('name')}")
-            p = {**p, **o.get("profile", {})}
-            have = {(h.get("strHonour"), h.get("strSeason")) for h in hon}
-            hon = hon + [h for h in o.get("honours", []) if (h["strHonour"], h["strSeason"]) not in have]
-            for k, v in o.get("record", {}).items():
-                records[pid][k] = max(records[pid][k], v)
-        info[c["id"]] = (pid, p, hon, mil)
-
-    by_sport = defaultdict(list)
-    for c in v2:
-        by_sport[c["sport"]].append(c)
-
-    out = {}
-    for sport, cs in by_sport.items():
-        rows = []
-        for c in cs:
-            pid, p, hon, mil = info[c["id"]]
-            hs, hrows = honours_score(sport, hon)
-            ms = sum(milestone_weight(m.get("strMilestone", "")) * recency(season_year(m.get("dateMilestone"))) for m in mil)
-            age = age_of(p)
-            wage = parse_wage(p.get("strWage"))
-            x = {"c": c, "p": p, "hon": hon, "mil": mil, "hrows": hrows, "age": age, "wage": wage, "rec": records.get(pid, Counter())}
-            recent_m = sum(1 for m in mil if (season_year(m.get("dateMilestone")) or 0) >= THIS_YEAR - 2)
-            # legacy = what the athlete has won; current = their level now. Each part is ranked within the sport.
-            if sport == "foot":
-                lvl = levels.get(norm(p.get("strTeam") or c["team"]), 0.5)
-                x["legacy"] = [(hs + 0.5 * ms, 1.0)]
-                x["current"] = [(math.log1p(wage), 0.45), (lvl, 0.15), (recent_honours(sport, hon) + 0.3 * recent_m, 0.40)]
-            elif sport == "basket":
-                x["legacy"] = [(hs + 0.6 * ms, 1.0)]
-                x["current"] = [(math.log1p(wage), 0.6), (recent_honours(sport, hon) + 0.3 * recent_m, 0.4)]
-            elif sport == "mma":
-                r = x["rec"]
-                x["legacy"] = [(hs + 2 * max(r["tw"], r["ppvw"]) + r["ppv"] + 0.5 * r["main"] + max(0, r["w"] - 0.7 * r["l"]) + 0.15 * (r["ko"] + r["sub"]), 1.0)]
-                # recent form on the same points scale as the record (a 7-0 run on prelims is not a title reign)
-                x["current_pts"] = 3 * r["rppvw"] + r["rmain"] + max(0, r["rw"] - 0.7 * r["rl"])
-                x["current"] = [(x["current_pts"], 1.0)]
-            else:
-                fame = len(p.get("strDescriptionEN") or "") + 400 * sum(1 for k in p if k.startswith("strFanart") and p[k])
-                x["legacy"] = [(hs, 1.0)]
-                x["current"] = [(recent_honours(sport, hon), 0.5), (fame, 0.5)]
-            rows.append(x)
-        # each part -> percentile in the sport; score = mostly the better of legacy / current, so a legend past their
-        # prime and a young star without trophies both rank where players expect them; small decline past 35
-        def ranked(key):
-            k = len(rows[0][key])
-            cols = [percentiles([r[key][j][0] for r in rows]) for j in range(k)]
-            return [sum(rows[i][key][j][1] * cols[j][i] for j in range(k)) for i in range(len(rows))]
-
-        # the record keeps its scale (8 Ballons d'Or is far above 1 league title): log of points / best of the sport
-        top = max(math.log1p(max(0, r["legacy"][0][0])) for r in rows) or 1
-        legacy = [math.log1p(max(0, r["legacy"][0][0])) / top for r in rows]
-        if "current_pts" in rows[0]:
-            ctop = max(math.log1p(r["current_pts"]) for r in rows) or 1
-            current = [math.log1p(max(0, r["current_pts"])) / ctop for r in rows]
-        else:
-            current = ranked("current")
-        for r, lg, cu in zip(rows, legacy, current):
-            r["L"], r["C"] = lg, cu
-            r["score"] = 0.7 * max(lg, cu) + 0.3 * min(lg, cu) - 0.004 * max(0, r["age"] - 35)
-        rows.sort(key=lambda r: -r["score"])
-        rows = place_fixed(rows, overrides)
-        rar = rarity_by_rank(len(rows))
-        n = len(rows)
-        for rank, (r, ra) in enumerate(zip(rows, rar)):
-            pct = 1 - rank / (n - 1)
-            note = round(curve(pct))
-            c, p = r["c"], r["p"]
-            hon_names = [h.get("strHonour", "") for h in r["hon"]]
-            mil_names = [m.get("strMilestone", "") for m in r["mil"]]
-            pos = c["pos"]
-            if sport == "foot":
-                g, prof = foot_profile(c, p, hon_names, mil_names)
-                if pos in ("Joueur", "Attaquant", "Milieu", "Défenseur") or not pos:
-                    pos = FOOT_POS_FR[g]
-            elif sport == "basket":
-                g, prof = basket_profile(c, p, hon_names, mil_names)
-                if pos in ("Joueur",) or not pos:
-                    pos = BASKET_POS_FR[g]
-            elif sport == "mma":
-                prof = mma_profile(c, p, r["rec"])
-            else:
-                prof = catch_profile(c, p, hon_names)
-            style = overrides.get(c["id"], {}).get("style")
-            if style:  # the athlete's known style, where the model reads it wrong (pipeline/overrides.json)
-                prof = [style["VIT"], style["TEC"], style["PUI"]]
-            stats = stats_from(note, SPREAD[ra], prof)
-            spec = "VIT" if stats["VIT"] >= stats["TEC"] and stats["VIT"] >= stats["PUI"] else "TEC" if stats["TEC"] >= stats["PUI"] else "PUI"
-            if ra == 0:
-                ability = None
-            elif ra == 4:
-                won_ballon = any(re.search(r"Ballon d Or|^FIFA The Best$", n) for n in hon_names)
-                name, text = BALLON if sport == "foot" and won_ballon else LEGENDE
-                ability = {"name": name, "text": text}
-            else:
-                name, text = ABILITIES[ra][spec]
-                ability = {"name": name, "text": text}
-            facts = []
-            if sport == "mma":
-                rec = r["rec"]
-                if rec["w"] + rec["l"]:
-                    facts.append(f"Bilan {rec['w']}-{rec['l']} (UFC/PFL/KSW)")
-                fin = [f"{rec['ko']} KO" if rec["ko"] else "", f"{rec['sub']} soumission{'s' if rec['sub'] > 1 else ''}" if rec["sub"] else ""]
-                if any(fin):
-                    facts.append(" · ".join(x for x in fin if x))
-                if rec["tw"]:
-                    facts.insert(0, f"{rec['tw']} victoire{'s' if rec['tw'] > 1 else ''} en combat pour le titre")
-                elif rec["ppvw"]:
-                    facts.insert(0, f"{rec['ppvw']} victoire{'s' if rec['ppvw'] > 1 else ''} en tête d'affiche")
-                facts = honour_facts(r["hrows"], 1) + facts
-            else:
-                facts = honour_facts(r["hrows"], 3)
-                if sport == "foot" and len(facts) < 3:
-                    lt = league_titles_fact(r["hrows"])
-                    if lt and lt not in facts:
-                        facts.append(lt)
-                if sport in ("foot", "basket") and len(facts) < 3:
-                    facts += milestone_facts(mil_names)[: 3 - len(facts)]
-                if sport in ("foot", "basket") and len(facts) < 3:
-                    mf = money_fact(r["wage"])
-                    if mf:
-                        facts.append(mf)
-            if len(facts) < 3:
-                bf = body_fact(p)
-                if bf:
-                    facts.append(f"{bf} · {r['age']} ans")
-            if c["id"] in overrides and overrides[c["id"]].get("facts"):
-                facts = overrides[c["id"]]["facts"]
-            out[c["id"]] = {**c, "pos": pos, "rarity": ra, "note": note, "cost": cost_of(note), "stats": stats, "ability": ability,
-                            "facts": facts[:3]}
-        print(sport, "top:", ", ".join(f"{r['c']['name']} {out[r['c']['id']]['note']}" for r in rows[:14]))
-
-    res = [out[c["id"]] for c in v2]
-    with open(V2, "w", encoding="utf-8") as f:
-        json.dump(res, f, ensure_ascii=False, indent=1)
-    print(len(res), "cartes ->", os.path.relpath(V2, ROOT))
-
-
-if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "sportsdb-dataset1", "data"))

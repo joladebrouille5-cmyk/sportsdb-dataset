@@ -8,16 +8,13 @@ import "./app.css";
 
 /** Shown for a screen whose component is not registered yet: title bar and a back button. */
 function Fallback({ screen }: { screen: Screen }) {
-  const canGoBack = useNav((s) => s.stack.length > 1);
   const go = useNav((s) => s.go);
   return (
     <div className="fallback">
       <header className="titlebar">
-        {canGoBack && (
-          <button type="button" className="titlebar-back" aria-label="Retour" onClick={() => go({ t: "pop" })}>
-            ‹
-          </button>
-        )}
+        <button type="button" className="titlebar-back" aria-label="Retour" onClick={() => go({ t: "pop" })}>
+          ‹
+        </button>
         <h1>{SCREEN_TITLES[screen.id]}</h1>
       </header>
     </div>
