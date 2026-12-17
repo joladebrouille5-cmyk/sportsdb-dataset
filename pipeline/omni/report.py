@@ -7,14 +7,44 @@ between the record (L) and the current level (C): where the formula hesitates, t
 """
 import argparse, os, sys
 from collections import Counter
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from omni import foot
+from omni import foot, images
 
 DATA = os.path.join(foot.ROOT, "..", "sportsdb-dataset1", "data")
 OUT = os.path.join(HERE, "report.md")
 RARITIES = ("Bronze", "Argent", "Or", "Élite")
+
+
+TARGETS = {"cards": images.CARD, "cards-hd": images.CARD_HD, "clubs": images.ICON, "leagues": images.ICON,
+           "sections": images.SECTION, "stades": images.STADIUM}  # px: the longest side, the width for stades
+
+
+def image_sizes(img_dir=foot.IMG):
+    """({folder: (files, MB)}, [(file, size)] of the pictures smaller than their target): read from the exports."""
+    sizes, small = {}, []
+    for folder, target in TARGETS.items():
+        path, total, names = os.path.join(img_dir, folder), 0, []
+        if os.path.isdir(path):
+            names = sorted(os.listdir(path))
+        for name in names:
+            total += os.path.getsize(os.path.join(path, name))
+            with Image.open(os.path.join(path, name)) as im:
+                if (im.width if folder == "stades" else max(im.size)) < target:
+                    small.append((f"{folder}/{name}", im.size, target))
+        sizes[folder] = (len(names), total / 1e6)
+    return sizes, small
+
+
+def render_images(sizes, small):
+    out = ["", "## Images", "", "| Dossier | Fichiers | Taille |", "|---|---|---|"]
+    out += [f"| {folder} | {n} | {mb:.1f} Mo |" for folder, (n, mb) in sizes.items()]
+    out += [f"| Total | {sum(n for n, _ in sizes.values())} | {sum(mb for _, mb in sizes.values()):.1f} Mo |", "",
+            f"{len(small)} images sont plus petites que leur cible (source plus petite, jamais agrandie) :", ""]
+    out += [f"- `{name}` : {w}×{h} px pour {target} px" for name, (w, h), target in small]
+    return out
 
 
 def render(catalog, rows, overrides):
@@ -39,6 +69,7 @@ def render(catalog, rows, overrides):
         mark = " *" if r["pid"] in overrides else ""
         out.append(f"| {r['name']} | {clubs[r['club']]['name']} | {r['age']} | {r['L']:.2f} | {r['C']:.2f} | "
                    f"{r['note']}{mark} |")
+    out += render_images(*image_sizes())
     return "\n".join(out) + "\n"
 
 

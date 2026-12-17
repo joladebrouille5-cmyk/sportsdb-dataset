@@ -59,22 +59,27 @@ def test_catalog(catalog):
 
 def test_catalog_contract(catalog):
     assert set(catalog) == {"version", "cards", "clubs", "leagues", "nations", "backdrops"}
-    assert catalog["backdrops"] == [] and isinstance(catalog["version"], str)
+    assert len(catalog["backdrops"]) == 12 and isinstance(catalog["version"], str)
     keys = {"id", "pid", "sport", "name", "short", "pos", "note", "rarity", "stats", "nation", "club", "league", "born",
-            "facts"}
+            "facts", "img", "imgHi"}
     cards = catalog["cards"]
     assert len({c["id"] for c in cards}) == len(cards)
     for c in cards:
         assert set(c) == keys and c["sport"] == "foot" and c["pos"] in CODES
         assert c["rarity"] == rarity(c["note"]) and 52 <= c["note"] <= 97
+        assert c["img"] == f"img/cards/{c['pid']}.webp"
+        assert c["imgHi"] == (f"img/cards-hd/{c['pid']}.avif" if c["rarity"] >= 2 else None)
         assert c["club"] in catalog["clubs"] and c["league"] in catalog["leagues"] and c["nation"] in catalog["nations"]
         assert all(isinstance(f, str) and f and f[0] == f[0].upper() and "$" not in f for f in c["facts"])
     assert {k: v["short"] for k, v in catalog["leagues"].items()} == {
         "4328": "Premier League", "4335": "Liga", "4332": "Serie A", "4331": "Bundesliga", "4334": "Ligue 1"}
     for k, club in catalog["clubs"].items():
-        assert set(club) == {"id", "name", "short", "league", "stadium"} and club["id"] == k
+        assert set(club) == {"id", "name", "short", "league", "stadium", "badge"} and club["id"] == k
+        assert club["badge"] == f"img/clubs/{k}.webp"
         shorts = [c["short"] for c in cards if c["club"] == k]
         assert shorts and len(shorts) == len(set(shorts))  # overrides keep the short names unique in a club
+    assert all(set(lg) == {"id", "name", "short", "logo"} and lg["logo"] == f"img/leagues/{k}.webp"
+               for k, lg in catalog["leagues"].items())
     assert catalog["nations"]["fr"] == "France"
 
 
