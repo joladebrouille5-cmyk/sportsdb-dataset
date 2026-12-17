@@ -1,22 +1,34 @@
-"""Football extraction for FC Omnisport: the 5 big leagues, players with a cutout photo.
+"""Football catalog for FC Omnisport: the 5 big leagues, players with a cutout photo -> public/data/foot.json.
 
-    python3 pipeline/omni/foot.py --data ../sportsdb-dataset1/data --fetch
+    python3 pipeline/omni/foot.py --data ../sportsdb-dataset1/data [--fetch]
+    python3 pipeline/omni/report.py            # review of the ratings -> pipeline/omni/report.md
 
-Players are mapped to their club by idTeam (strTeam holds unreliable aliases). Nationality comes
-from the cached TheSportsDB profile (facts.fetch), which squad files do not carry.
+Players are mapped to their club by idTeam (strTeam holds unreliable aliases). Nationality, wage and national team
+come from the cached TheSportsDB profile (facts.fetch), which squad files do not carry. Notes, stats and facts:
+rating.py and card_facts.py; hand corrections: overrides.json.
 """
-import argparse, json, os, sys
+import argparse, json, os, sys, unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import facts
 from sources import parse_height, parse_wage
-from omni import names, nations, positions
+from omni import card_facts, names, nations, positions, rating
+from omni.rating import note_curve, rarity  # noqa: F401 (part of this module's interface)
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, "public", "data", "foot.json")
+OVERRIDES = os.path.join(HERE, "overrides.json")
 
 LEAGUES = {  # TheSportsDB league id -> folder in sportsdb-dataset1/data/soccer
     "4328": "english-premier-league", "4335": "spanish-la-liga", "4332": "italian-serie-a",
     "4331": "german-bundesliga", "4334": "french-ligue-1",
+}
+LEAGUE_NAMES = {  # id -> (name, short name)
+    "4328": ("Premier League", "Premier League"), "4335": ("LaLiga", "Liga"), "4332": ("Serie A", "Serie A"),
+    "4331": ("Bundesliga", "Bundesliga"), "4334": ("Ligue 1", "Ligue 1"),
 }
 KINDS = ("profiles", "honours", "milestones")
 
@@ -92,10 +104,79 @@ def extract(data_dir, fetch_missing=False):
             "pid": pid, "name": a["strPlayer"], "short": short, "pos": positions.foot_pos(a.get("strPosition")),
             "club": a["idTeam"], "league": lid, "born": a.get("dateBorn") or prof.get("dateBorn"),
             "nation": prof.get("strNationality") or None, "height": parse_height(prof.get("strHeight")),
-            "wage": parse_wage(prof.get("strWage")), "cutout_url": a["strCutout"],
+            "wage": parse_wage(prof.get("strWage")), "wage_cur": _currency(prof.get("strWage")),
+            "intl": prof.get("strTeam2") or None, "cutout_url": a["strCutout"],
             "honours": facts.load("honours", pid) or [], "milestones": facts.load("milestones", pid) or [],
         })
     return out
+
+
+def _currency(wage):
+    w = (wage or "").strip()
+    return w[0] if w[:1] in ("£", "€", "$") else None
+
+
+def _nfc(text):
+    return unicodedata.normalize("NFC", text or "")
+
+
+def load_overrides(players, path=OVERRIDES):
+    """overrides.json, checked against the players: a wrong pid or name would silently correct nobody."""
+    with open(path, encoding="utf-8") as f:
+        overrides = json.load(f)
+    by_pid = {p["pid"]: p for p in players}
+    for pid, o in overrides.items():
+        p = by_pid.get(pid)
+        if p is None or _nfc(o.get("name")) != _nfc(p["name"]):  # some names in the data are decomposed (NFD)
+            sys.exit(f"overrides.json: {pid} is {p and p['name']}, not {o.get('name')}")
+        if not o.get("why") or set(o) - {"name", "note", "pos", "short", "why"} or o.get("pos", "G") not in positions.CODES:
+            sys.exit(f"overrides.json: {pid} ({p['name']}) needs a 'why' and only note, pos, short")
+    return overrides
+
+
+def build(data_dir, players=None):
+    """(catalog in the RawCatalog format, rated rows best first with L and C for the report)."""
+    players = extract(data_dir) if players is None else players
+    rows = rating.rank(players, load_overrides(players))
+    all_clubs = clubs(data_dir)
+    seen = set()
+    for r in rows:
+        r["facts"] = card_facts.facts(r)
+        if (r["club"], r["short"]) in seen:
+            sys.exit(f"overrides.json: short name {r['short']} twice at {all_clubs[r['club']]['name']}")
+        seen.add((r["club"], r["short"]))
+    cards = [{"id": "foot:" + r["pid"], "pid": r["pid"], "sport": "foot", "name": r["name"], "short": r["short"],
+              "pos": r["pos"], "note": r["note"], "rarity": r["rarity"], "stats": r["stats"],
+              "nation": nations.iso2(r["nation"]), "club": r["club"], "league": r["league"], "born": r["born"],
+              "facts": r["facts"]} for r in rows]
+    used = {r["club"] for r in rows}
+    catalog = {
+        "version": date.today().isoformat(),
+        "cards": cards,
+        "clubs": {k: {key: c[key] for key in ("id", "name", "short", "league", "stadium")}
+                  for k, c in sorted(all_clubs.items()) if k in used},
+        "leagues": {lid: {"id": lid, "name": name, "short": short} for lid, (name, short) in LEAGUE_NAMES.items()},
+        "nations": {code: nations.NAME_FR[code] for code in sorted({c["nation"] for c in cards})},
+        "backdrops": [],
+    }
+    return catalog, rows
+
+
+def write(catalog, path=OUT):
+    """One card and one club per line: readable diffs when the ratings move."""
+    def one(x):
+        return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+
+    def block(key, items):
+        return f'"{key}":{{\n' + ",\n".join(f"{one(k)}:{one(v)}" for k, v in items.items()) + "\n}"
+
+    parts = [f'"version":{one(catalog["version"])}',
+             '"cards":[\n' + ",\n".join(one(c) for c in catalog["cards"]) + "\n]",
+             block("clubs", catalog["clubs"]), block("leagues", catalog["leagues"]), block("nations", catalog["nations"]),
+             f'"backdrops":{one(catalog["backdrops"])}']
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("{" + ",\n".join(parts) + "}\n")
 
 
 def report(players):
@@ -113,4 +194,9 @@ if __name__ == "__main__":
     ap.add_argument("--data", required=True)
     ap.add_argument("--fetch", action="store_true")
     args = ap.parse_args()
-    sys.exit(0 if report(extract(args.data, args.fetch)) else 1)
+    players = extract(args.data, args.fetch)
+    ok = report(players)
+    catalog, _ = build(args.data, players)
+    write(catalog)
+    print(f"{len(catalog['cards'])} cartes -> {os.path.relpath(OUT, ROOT)}")
+    sys.exit(0 if ok else 1)

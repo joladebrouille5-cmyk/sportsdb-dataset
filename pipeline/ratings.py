@@ -83,18 +83,19 @@ def cost_of(note):
     return 1 if note <= 54 else 2 if note <= 64 else 3 if note <= 74 else 4 if note <= 83 else 5 if note <= 91 else 6
 
 
-def place_fixed(rows, overrides):
+def place_fixed(rows, overrides, note_at=curve, key=lambda r: r["c"]["id"]):
     """Cards whose note is set by hand in overrides.json take the rank that gives that note on the curve; the
-    rest keep their order. Rarity and cost then follow from the rank, so the rarity shares stay the same."""
-    fixed = [r for r in rows if overrides.get(r["c"]["id"], {}).get("note")]
+    rest keep their order. Rarity and cost then follow from the rank, so the rarity shares stay the same.
+    `note_at` is the curve (percentile -> note) and `key` the override id of a row (FC Omnisport passes its own)."""
+    fixed = [r for r in rows if overrides.get(key(r), {}).get("note")]
     if not fixed:
         return rows
     rest = iter([r for r in rows if r not in fixed])
     n = len(rows)
     at, last = {}, -1
-    for r in sorted(fixed, key=lambda r: -overrides[r["c"]["id"]]["note"]):
-        want = overrides[r["c"]["id"]]["note"]
-        rank = min(range(n), key=lambda k: (abs(curve(1 - k / (n - 1)) - want), k))
+    for r in sorted(fixed, key=lambda r: -overrides[key(r)]["note"]):
+        want = overrides[key(r)]["note"]
+        rank = min(range(n), key=lambda k: (abs(note_at(1 - k / (n - 1)) - want), k))
         # two cards cannot share a rank: the next one asking for the same note takes the rank just below
         rank = max(rank, last + 1)
         at[rank], last = r, rank
