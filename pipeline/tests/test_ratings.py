@@ -66,22 +66,6 @@ def test_many_hand_set_notes_stay_close_to_their_target():
     assert [wants[i] for i in order] == sorted(wants.values(), reverse=True)
 
 
-def test_overrides_file_is_well_formed():
-    with open(os.path.join(os.path.dirname(__file__), "..", "overrides.json"), encoding="utf-8") as f:
-        data = json.load(f)
-    with open(os.path.join(os.path.dirname(__file__), "..", "..", "public", "data", "cards.json"), encoding="utf-8") as f:
-        cards = {c["id"]: c for c in json.load(f)}
-    for key, o in data.items():
-        if key.startswith("_"):
-            continue
-        c = cards[int(key)]
-        assert c["name"] == o["name"] and o.get("why")
-        if "note" in o:
-            assert 45 <= o["note"] <= 97 and c["note"] == o["note"], (c["name"], c["note"], o["note"])
-        if "facts" in o:
-            assert c["facts"] == o["facts"] and 1 <= len(o["facts"]) <= 3
-
-
 def test_stats_keep_the_style_of_top_cards():
     # an ordinary card: note + 2, shifted by its profile, at most the spread either way
     assert stats_from(60, 13, [0.9, 0.5, 0.4]) == {"VIT": 75, "TEC": 58, "PUI": 53}

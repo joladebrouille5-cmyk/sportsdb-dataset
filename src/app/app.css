@@ -1,0 +1,47 @@
+/* Minimal shell styles; the visual system (tokens, materials) arrives with Task 7. */
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: #06120f;
+  color: #f4efe4;
+  font-family: "Archivo Variable", system-ui, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shell {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+}
+.screen {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: #06120f;
+  overflow: hidden;
+}
+
+.titlebar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+.titlebar h1 {
+  margin: 0;
+  font-family: "Big Shoulders Display", sans-serif;
+  font-weight: 900;
+  font-size: 28px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.titlebar-back {
+  min-width: 44px; min-height: 44px;
+  background: none; border: 0; color: inherit; font-size: 32px; line-height: 1; cursor: pointer;
+}
+
+.layers { position: absolute; inset: 0; pointer-events: none; }
+.layers > * { pointer-events: auto; }
+.layers-sheet { position: absolute; inset: 0; display: flex; align-items: flex-end; background: rgba(6, 18, 15, 0.6); }
+.layers-sheet > div { width: 100%; background: #06120f; }
+.layers-toast {
+  position: absolute; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px; background: #f4efe4; color: #06120f; text-align: center; pointer-events: none;
+}

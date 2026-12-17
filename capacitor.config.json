@@ -1,6 +1,14 @@
 {
   "appId": "com.multisport.tcg",
-  "appName": "Multi-Sport TCG",
+  "appName": "FC Omnisport",
   "webDir": "dist",
-  "android": { "backgroundColor": "#0b1222" }
+  "android": {
+    "backgroundColor": "#06120F"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }

@@ -18,7 +18,7 @@ Every number on a card comes from what the athlete actually did or is:
 
     python3 pipeline/facts.py                       # fetch (cached)
     python3 pipeline/ratings.py ../sportsdb-dataset1/data
-    python3 pipeline/merge_v2.py
+    (the old merge step is gone: foot.json comes from pipeline/omni)
 """
 import glob, json, math, os, re, sys, unicodedata
 from collections import Counter, defaultdict

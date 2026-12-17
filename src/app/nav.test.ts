@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { navReducer, type NavState } from "./nav";
+
+const at = (...ids: NavState["stack"]): NavState => ({ stack: ids, dir: 0 });
+
+describe("navReducer", () => {
+  it("push stacks a screen and slides forward", () => {
+    const st = navReducer(at({ id: "hub" }), { t: "push", s: { id: "store" } });
+    expect(st.stack.map((s) => s.id)).toEqual(["hub", "store"]);
+    expect(st.dir).toBe(1);
+  });
+
+  it("pop removes the top screen and slides back", () => {
+    const st = navReducer(at({ id: "hub" }, { id: "store" }), { t: "pop" });
+    expect(st.stack.map((s) => s.id)).toEqual(["hub"]);
+    expect(st.dir).toBe(-1);
+  });
+
+  it("pop never empties a one-screen stack", () => {
+    const start = at({ id: "hub" });
+    expect(navReducer(start, { t: "pop" })).toEqual(start);
+  });
+
+  it("pop does nothing from a match in progress", () => {
+    const start = at({ id: "hub" }, { id: "match" });
+    expect(navReducer(start, { t: "pop" })).toEqual(start);
+  });
+
+  it("replace swaps the top screen", () => {
+    const st = navReducer(at({ id: "boot" }), { t: "replace", s: { id: "hub" } });
+    expect(st.stack.map((s) => s.id)).toEqual(["hub"]);
+  });
+
+  it("tab resets the stack to the tab screen with dir 0", () => {
+    const st = navReducer(at({ id: "hub" }, { id: "card", cardId: "x" }), { t: "tab", tab: "store" });
+    expect(st.stack).toEqual([{ id: "store" }]);
+    expect(st.dir).toBe(0);
+  });
+});
