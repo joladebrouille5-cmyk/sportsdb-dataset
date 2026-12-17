@@ -3,9 +3,10 @@
     python3 pipeline/omni/foot.py --data ../sportsdb-dataset1/data [--fetch]
     python3 pipeline/omni/report.py            # review of the ratings -> pipeline/omni/report.md
 
-Players are mapped to their club by idTeam (strTeam holds unreliable aliases). Nationality, wage and national team
-come from the cached TheSportsDB profile (facts.fetch), which squad files do not carry. Notes, stats and facts:
-rating.py and card_facts.py; hand corrections: overrides.json.
+Players are mapped to their club by idTeam (strTeam holds unreliable aliases). Nationality, wage, national team and
+birthplace come from the cached TheSportsDB profile (facts.fetch), the arrival at the club from the cached former
+teams; squad files carry none of them. Notes, stats and facts: rating.py and card_facts.py; hand corrections:
+overrides.json (note, position, short name, facts the data gets wrong).
 """
 import argparse, json, os, sys, unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +31,8 @@ LEAGUE_NAMES = {  # id -> (name, short name)
     "4328": ("Premier League", "Premier League"), "4335": ("LaLiga", "Liga"), "4332": ("Serie A", "Serie A"),
     "4331": ("Bundesliga", "Bundesliga"), "4334": ("Ligue 1", "Ligue 1"),
 }
-KINDS = ("profiles", "honours", "milestones")
+KINDS = ("profiles", "honours", "milestones", "teams")  # teams: former teams, for the arrival at the club
+KEYS = {"name", "note", "pos", "short", "drop_facts", "why"}  # of an entry of overrides.json
 
 
 def _read(path):
@@ -105,7 +107,8 @@ def extract(data_dir, fetch_missing=False):
             "club": a["idTeam"], "league": lid, "born": a.get("dateBorn") or prof.get("dateBorn"),
             "nation": prof.get("strNationality") or None, "height": parse_height(prof.get("strHeight")),
             "wage": parse_wage(prof.get("strWage")), "wage_cur": _currency(prof.get("strWage")),
-            "intl": prof.get("strTeam2") or None, "cutout_url": a["strCutout"],
+            "intl": prof.get("strTeam2") or None, "birthplace": prof.get("strBirthLocation") or None,
+            "cutout_url": a["strCutout"], "teams": facts.load("teams", pid) or [],
             "honours": facts.load("honours", pid) or [], "milestones": facts.load("milestones", pid) or [],
         })
     return out
@@ -121,7 +124,8 @@ def _nfc(text):
 
 
 def load_overrides(players, path=OVERRIDES):
-    """overrides.json, checked against the players: a wrong pid or name would silently correct nobody."""
+    """overrides.json, checked against the players: a wrong pid or name would silently correct nobody.
+    {"<pid>": {"name", "note"?, "pos"?, "short"?, "drop_facts"?: [fact as the card prints it], "why"}}."""
     with open(path, encoding="utf-8") as f:
         overrides = json.load(f)
     by_pid = {p["pid"]: p for p in players}
@@ -129,19 +133,33 @@ def load_overrides(players, path=OVERRIDES):
         p = by_pid.get(pid)
         if p is None or _nfc(o.get("name")) != _nfc(p["name"]):  # some names in the data are decomposed (NFD)
             sys.exit(f"overrides.json: {pid} is {p and p['name']}, not {o.get('name')}")
-        if not o.get("why") or set(o) - {"name", "note", "pos", "short", "why"} or o.get("pos", "G") not in positions.CODES:
-            sys.exit(f"overrides.json: {pid} ({p['name']}) needs a 'why' and only note, pos, short")
+        if not o.get("why") or set(o) - KEYS or o.get("pos", "G") not in positions.CODES:
+            sys.exit(f"overrides.json: {pid} ({p['name']}) needs a 'why' and only note, pos, short, drop_facts")
+        drop = o.get("drop_facts", [])
+        if not isinstance(drop, list) or not all(isinstance(f, str) and f.strip() for f in drop):
+            sys.exit(f"overrides.json: {pid} ({p['name']}) drop_facts is a list of facts as the card prints them")
     return overrides
+
+
+def card_facts_of(r, overrides):
+    """The card's facts, without the ones overrides.json drops; a dropped fact the card does not have is a typo."""
+    drop = overrides.get(r["pid"], {}).get("drop_facts", [])
+    record, fallbacks = card_facts.candidates(r)
+    for d in drop:
+        if not any(card_facts.same_fact(d, f) for f in record + fallbacks):
+            sys.exit(f"overrides.json: {r['pid']} ({r['name']}) has no fact {d!r} to drop")
+    return card_facts.facts(r, drop)
 
 
 def build(data_dir, players=None):
     """(catalog in the RawCatalog format, rated rows best first with L and C for the report)."""
     players = extract(data_dir) if players is None else players
-    rows = rating.rank(players, load_overrides(players))
+    overrides = load_overrides(players)
+    rows = rating.rank(players, overrides)
     all_clubs = clubs(data_dir)
     seen = set()
     for r in rows:
-        r["facts"] = card_facts.facts(r)
+        r["facts"] = card_facts_of(r, overrides)
         if (r["club"], r["short"]) in seen:
             sys.exit(f"overrides.json: short name {r['short']} twice at {all_clubs[r['club']]['name']}")
         seen.add((r["club"], r["short"]))

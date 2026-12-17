@@ -5,11 +5,13 @@ The score is the football formula of pipeline/ratings.py (main), ranked within t
   C = the current level, a weighted mean of percentiles: wage (log) 0.45, strength of the club (median wage of
       its squad) 0.15, recent record (honours of the last 3 seasons + 0.3 x milestones of the last 2) 0.40;
       a wage missing from the data is missing, not a zero (ruling R19): C is then the mean of the parts that are
-      known, their weights re-normalised, and wage percentiles are taken among the known wages only;
+      known, their weights re-normalised, and wage percentiles are taken among the known wages only; this needs a
+      record on file (ruling R21): with neither a wage nor any honour or milestone, the wage counts as the bottom
+      percentile, so an academy player does not rise on the strength of his club alone;
   score = 0.7 max(L, C) + 0.3 min(L, C) - 0.004 per year past 35.
 The rank gives the note on NOTE_POINTS and the note the rarity. overrides.json corrects the outliers by hand:
-{"<pid>": {"name", "note"?, "pos"?, "short"?, "why"}}; a set note makes the player take the first rank of that note
-while the others keep their order (ratings.place_fixed), so the rarity shares do not move.
+{"<pid>": {"name", "note"?, "pos"?, "short"?, "drop_facts"?, "why"}}; a set note makes the player take the first
+rank of that note while the others keep their order (ratings.place_fixed), so the rarity shares do not move.
 Stats [ATT, CRE, DEF] follow the position (ruling R18): its main stat is note + 2, the others fall with its profile,
 so a striker does not defend like a centre-back; awards that name a strength (top scorer...) raise that stat.
 """
@@ -106,6 +108,8 @@ def score(players):
     cols = (known_percentiles([math.log1p(r["eur"]) if r["eur"] > 0 else None for r in rows]),
             known_percentiles([strength.get(r["club"]) for r in rows]), known_percentiles([r["recent"] for r in rows]))
     for r, *parts in zip(rows, *cols):
+        if parts[0] is None and not (r["honours"] or r["milestones"]):
+            parts[0] = 0.0  # ruling R21: no wage and no record, nothing says the missing wage is not the lowest
         known = [(w, p) for w, p in zip(C_WEIGHTS, parts) if p is not None]  # the record is always known
         r["L"] = math.log1p(max(0.0, r["legacy"])) / top
         r["C"] = sum(w * p for w, p in known) / sum(w for w, _ in known)

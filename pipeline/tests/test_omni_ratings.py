@@ -3,7 +3,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from omni import card_facts, rating
-from omni.foot import build, load_overrides, note_curve, rarity
+from omni.foot import build, card_facts_of, load_overrides, note_curve, rarity
 from omni.positions import CODES
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
@@ -54,6 +54,7 @@ def test_catalog(catalog):
     # Mohamed Salah plays for Trabzonspor in the 2026-27 data: Lamine Yamal takes his place in this check
     assert {"Kylian Mbappé", "Erling Haaland", "Lamine Yamal", "Harry Kane"} <= top
     assert all(c["id"] == "foot:" + c["pid"] and 1 <= len(c["facts"]) <= 3 for c in cards)
+    assert sum(len(c["facts"]) < 2 for c in cards) <= 0.01 * len(cards)  # R4: one fact only when the profile is empty
 
 
 def test_catalog_contract(catalog):
@@ -84,9 +85,11 @@ def test_overrides_are_applied(catalog):
     assert overrides
     for pid, o in overrides.items():
         c = cards[pid]
-        assert set(o) <= {"name", "note", "pos", "short", "why"} and o["why"] and nfc(o["name"]) == nfc(c["name"])
+        assert set(o) <= {"name", "note", "pos", "short", "drop_facts", "why"} and o["why"]
+        assert nfc(o["name"]) == nfc(c["name"])
         assert c["note"] == o.get("note", c["note"]) and c["pos"] == o.get("pos", c["pos"])
         assert c["short"] == o.get("short", c["short"])
+        assert not [f for f in c["facts"] if any(card_facts.same_fact(f, d) for d in o.get("drop_facts", []))]
 
 
 def test_override_names_match_in_any_unicode_form(tmp_path):
@@ -131,6 +134,17 @@ def test_a_missing_wage_is_missing_data_not_a_zero():
     assert no_wage["C"] == pytest.approx((0.15 * 0.5 + 0.40 * 0.5) / 0.55)  # club and record, re-weighted
     order = [r["pid"] for r in sorted(rows, key=lambda r: -r["score"])]
     assert order.index("16") < order.index("0") < order.index("5")  # below the best paid, above the low earners
+
+
+def test_no_wage_and_no_record_is_the_bottom_wage():
+    """Ruling R21 (amends R19): leaving a missing wage out needs a record on file. With neither a wage nor a record,
+    the wage counts as the bottom percentile, so an academy player does not rise on the strength of his club."""
+    squad = [player(pid=str(k), wage=1e6 * k, wage_cur="€") for k in range(1, 21)]
+    old_title = player(pid="r", honours=[hon("French Ligue 2", "2014-2015")])
+    rows = {r["pid"]: r for r in rating.score(squad + [player(pid="0"), old_title])}
+    assert rows["0"]["C"] == pytest.approx(0.45 * 0 + 0.15 * 0.5 + 0.40 * 0.5)  # club and record at mid-table
+    assert rows["r"]["C"] == pytest.approx((0.15 * 0.5 + 0.40 * 0.5) / 0.55)  # a record on file: R19 still applies
+    assert rows["0"]["score"] <= min(rows[str(k)]["score"] for k in range(1, 21))
 
 
 def test_hand_set_notes_take_their_place():
@@ -204,16 +218,70 @@ def test_facts_of_a_squad_player():
     p = player(wage=4_680_000, wage_cur="£", height=185.0, nation="Wales", intl="Wales",
                honours=[hon("English FA Cup", "2022-2023"), hon("English FA Community Shield", "2023")],
                milestones=[{"strMilestone": "English Premier League Player Of The Match"}] * 2)
-    assert card_facts.facts(p) == ["2× homme du match", "FA Cup 2023", "International gallois"]
+    assert card_facts.facts(p) == ["FA Cup 2023", "International gallois", "Salaire 4,7 M£/an"]
     q = player(wage=4_680_000, wage_cur="£", height=185.0, nation="Wales")
     assert card_facts.facts(q) == ["Salaire 4,7 M£/an", "1,85 m"]
 
 
 def test_facts_of_an_unknown_youngster():
     assert card_facts.facts(player(wage=280_000, wage_cur="€", height=181.0, intl="France U20")) == [
+        "International U20", "1,81 m"]
+    assert card_facts.facts(player(wage=280_000, wage_cur="€", intl="France U20")) == [
         "International U20", "Salaire 280\u00a0000 €/an"]
     assert card_facts.facts(player(height=194.0)) == ["1,94 m", "Né en 1998"]
     assert card_facts.facts(player()) == ["Né en 1998"]
+
+
+def test_facts_fall_back_on_the_arrival_and_the_birthplace():
+    """Ruling R4: a little-known player's card tells his arrival at the club, his birthplace and his height before a
+    player-of-the-match award (no competition named) and his wage, which many cards shared as a default of the data."""
+    teams = [{"idFormerTeam": "9", "strMoveType": "Permanent", "strJoined": "2019", "strDeparted": "2023"},
+             {"idFormerTeam": "1", "strMoveType": "Permanent", "strJoined": "2023", "strDeparted": ""}]
+    match = [{"strMilestone": "French Ligue 1 Player Of The Match"}]
+    p = player(wage=730_000, wage_cur="€", height=181.0, birthplace="Lyon, France", teams=teams, milestones=match)
+    assert card_facts.facts(p) == ["Au club depuis 2023", "Né à Lyon"]
+    londoner = player(birthplace="London, England", milestones=match)
+    assert card_facts.facts(londoner) == ["Né à Londres", "Homme du match"]
+    assert card_facts.facts(player(wage=730_000, wage_cur="€", height=181.0, birthplace="Lyon, France",
+                                   milestones=match)) == ["Né à Lyon", "1,81 m"]
+    assert card_facts.facts(player(wage=730_000, wage_cur="€", milestones=match)) == [
+        "Homme du match", "Salaire 730\u00a0000 €/an"]
+    academy = [{"idFormerTeam": "1", "strMoveType": "Youth", "strJoined": "2015", "strDeparted": ""},
+               {"idFormerTeam": "1", "strMoveType": "Permanent", "strJoined": "2025", "strDeparted": ""}]
+    assert card_facts.facts(player(teams=academy)) == ["Formé au club", "Né en 1998"]
+    signed = [{"idFormerTeam": "1", "strMoveType": "Loan", "strJoined": "2023", "strDeparted": "2024"},
+              {"idFormerTeam": "1", "strMoveType": "Permanent", "strJoined": "2024", "strDeparted": ""}]
+    assert card_facts.facts(player(teams=signed))[0] == "Au club depuis 2023"  # from the loan that led to the deal
+    left = [{"idFormerTeam": "1", "strMoveType": "Loan", "strJoined": "2019", "strDeparted": "2020"}]
+    assert card_facts.facts(player(teams=left)) == ["Né en 1998"]  # a stint that ended says nothing of today
+
+
+def test_birthplaces_read_in_french():
+    def born_in(place):
+        return card_facts.facts(player(birthplace=place))[0]
+    assert born_in("München, Germany") == "Né à Munich" and born_in("Roma, Italy") == "Né à Rome"
+    assert born_in("Valencia, Spain") == "Né à Valence" and born_in("Valencia, Venezuela") == "Né à Valencia"
+    assert born_in("Le Havre, France") == "Né au Havre" and born_in("Les Abymes, Guadeloupe") == "Né aux Abymes"
+    assert born_in("Boecillo (Valladolid), Spain") == "Né à Boecillo"
+    for place in ("Senegal", "Northern Ireland", "Kanagawa, Japan", ", Spain", None):  # a country, a region, nothing
+        assert born_in(place) == "Né en 1998"
+
+
+def test_overrides_drop_a_fact_the_data_gets_wrong(tmp_path):
+    p = player(honours=[hon("Croatian Prva Liga", "2017-2018"), hon("English FA Cup", "2024-2025")],
+               birthplace="Itanhaém, Brazil")
+    path = tmp_path / "overrides.json"
+    entry = {"name": "Jean Test", "drop_facts": ["Champion de Croatie 2018"], "why": "test"}
+    path.write_text(json.dumps({"1": entry}), encoding="utf-8")
+    overrides = load_overrides([p], path)
+    assert card_facts_of(p, overrides) == ["FA Cup 2025", "Né à Itanhaém"]  # the next fact in line takes its place
+    with pytest.raises(SystemExit):  # a dropped fact the card does not have is a typo, not a silent no-op
+        card_facts_of(player(), overrides)
+    # a wage is typed with a plain space, the card prints a no-break space
+    assert card_facts.facts(player(wage=46_000, wage_cur="€"), ["salaire 46 000 €/an"]) == ["Né en 1998"]
+    path.write_text(json.dumps({"1": {**entry, "drop_facts": "Champion de Croatie 2018"}}), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        load_overrides([p], path)
 
 
 def test_every_honour_on_file_reads_in_french():

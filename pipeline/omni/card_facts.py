@@ -1,11 +1,14 @@
 """1 to 3 short facts in French for the back of a football card, all read from the player's real record.
 
 Order: the titles and awards that weigh (honour weight >= 2: Ballon d'Or, World Cup, Champions League, top-5 league
-titles...), the exploits (player of the match, hat-tricks), the other trophies, the national team, a wage of a
-million or more, the super cups. A player with fewer than 2 of those gets his youth caps, his wage, his height and
-then his birth year, so that every card tells at least one true thing and a little-known one tells two.
+titles...), the exploits (hat-tricks, player of the month), the other trophies, the national team, a wage of a
+million or more, the super cups. A card with fewer than 2 of those is filled, in this order, with his youth caps, his
+arrival at the club, his birthplace, his height, his player-of-the-match awards (no competition named, so they come
+late), a smaller wage (many look like a default of the data) and then his birth year, which the card shows anyway:
+every card tells at least one true thing and nearly all tell two.
+overrides.json can drop a fact the data gets wrong ("drop_facts"); the next one in line takes its place.
 """
-import os, re, sys
+import os, re, sys, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ratings import honour_rule, milestone_facts, plural_fr
@@ -164,6 +167,44 @@ ADJ_FR = {  # nation code -> "International <adjective>"
     "qa": "qatarien", "lb": "libanais", "sy": "syrien",
 }
 SUPER_CUP = 0.5  # honours that weigh less (super cups, shields) come after the wage
+# Birthplaces in French: the cities the data names in another language (key "City, Country" where the name is
+# shared), and its few spelling slips. The other names are already the French ones.
+CITY_FR = {
+    "A Coruña": "La Corogne", "Barcelona": "Barcelone", "Cartagena": "Carthagène", "Córdoba, Spain": "Cordoue",
+    "Donostia-San Sebastián": "Saint-Sébastien", "Gernika": "Guernica", "Girona": "Gérone", "Granada": "Grenade",
+    "Las Palmas de Gran Canaria": "Las Palmas", "LHospitalet": "L'Hospitalet", "Lleida": "Lérida", "Madid": "Madrid",
+    "Málaga": "Malaga", "Murcia": "Murcie", "Palma de Mallorca": "Palma de Majorque", "Pamplona": "Pampelune",
+    "Santiago de Compostela": "Saint-Jacques-de-Compostelle", "Sevilla": "Séville", "Seville": "Séville",
+    "seville": "Séville", "Toledo, Spain": "Tolède", "Valencia, Spain": "Valence", "València": "Valence",
+    "Vitoria-Gasteiz": "Vitoria", "Zaragoza": "Saragosse",
+    "Aachen": "Aix-la-Chapelle", "Augsburg": "Augsbourg", "Braunschweig": "Brunswick", "Bremen": "Brême",
+    "Frankfurt": "Francfort", "Frankfurt am Main": "Francfort", "Freiburg im Breisgau": "Fribourg-en-Brisgau",
+    "Hamburg": "Hambourg", "Hannover": "Hanovre", "Koblenz": "Coblence", "Köln": "Cologne", "Mainz": "Mayence",
+    "München": "Munich", "Nürnberg": "Nuremberg", "Regensburg": "Ratisbonne", "Saarbrücken": "Sarrebruck",
+    "Trier": "Trèves",
+    "Aosta": "Aoste", "Bergamo": "Bergame", "Bologna": "Bologne", "Como": "Côme", "Genoa": "Gênes", "Genova": "Gênes",
+    "Livorno": "Livourne", "Mantova": "Mantoue", "Milano": "Milan", "Modena": "Modène", "Napoli": "Naples",
+    "Novara": "Novare", "Padova": "Padoue", "Palermo": "Palerme", "Parma": "Parme", "Piacenza": "Plaisance",
+    "Pisa": "Pise", "Ravenna": "Ravenne", "Reggio Calabria": "Reggio de Calabre", "Reggio Emilia": "Reggio d'Émilie",
+    "Roma": "Rome", "Torino": "Turin", "Treviso": "Trévise", "Vercelli": "Verceil", "Verona": "Vérone",
+    "London": "Londres", "Edinburgh": "Édimbourg", "Den Haag": "La Haye", "Aalst": "Alost", "Antwerpen": "Anvers",
+    "Brugge": "Bruges", "Brussel": "Bruxelles", "Brussels": "Bruxelles", "Leuven": "Louvain", "Ostend": "Ostende",
+    "Sambrevile": "Sambreville", "Sint-Truiden": "Saint-Trond", "Ukkel": "Uccle", "Lisboa": "Lisbonne",
+    "Basel": "Bâle", "Bern": "Berne", "Biel/Bienne": "Bienne", "Geneva": "Genève", "Genf": "Genève",
+    "Luzern": "Lucerne", "Solothurn": "Soleure", "Zürich": "Zurich", "Vienna": "Vienne", "Wien": "Vienne",
+    "Salzburg": "Salzbourg", "Copenhagen": "Copenhague", "Kopenhagen": "Copenhague", "København": "Copenhague",
+    "Gothenburg": "Göteborg", "Warsaw": "Varsovie", "Warszawa": "Varsovie", "Plzeň": "Pilsen", "Athens": "Athènes",
+    "Chania": "La Canée", "Piräus": "Le Pirée", "Thessaloniki": "Thessalonique", "Bucharest": "Bucarest",
+    "St. Petersburg": "Saint-Pétersbourg", "Belgrad": "Belgrade", "Prishtinë": "Pristina", "Tbilisi": "Tbilissi",
+    "Tiflis": "Tbilissi", "Yerevan": "Erevan",
+    "Marseillle": "Marseille", "Saint Denis": "Saint-Denis", "Villeneuve-Saint-George": "Villeneuve-Saint-Georges",
+    "Baghdad": "Bagdad", "Beni Melal": "Béni Mellal", "Cairo": "Le Caire", "Guernsey": "Guernesey",
+    "Jeddah": "Djeddah", "Kuwait City": "Koweït", "La Docta": "Córdoba", "Marrakesh": "Marrakech",
+    "Montreal": "Montréal", "New York City": "New York", "Santo Domingo, Dominican Republic": "Saint-Domingue",
+    "Toshkent": "Tachkent", "Yaounde": "Yaoundé",
+}
+# First parts of a birthplace that are a region, a misspelt country or two towns run together, not a city
+NOT_A_CITY = {"Bedfordshire", "Belguim", "Ibaraki", "Imo", "Kanagawa", "Kogi State", "Lome Dapaong", "Monufia"}
 
 
 def honour_label(name):
@@ -211,7 +252,44 @@ def _caps(p):
     return (f"International {ADJ_FR.get(code, 'A')}" if code else None), None
 
 
-def facts(p):
+def _arrival(p):
+    """'Au club depuis 2023', or 'Formé au club' when the club's academy is on his list too. Read from the former
+    teams (TheSportsDB player_teams) by club id: the stint at his club that has not ended, from the loan that led to
+    it if there was one. The profile's dateSigned is not used: it dates an older transfer (2 of 83 checked match)."""
+    at = [t for t in p.get("teams") or [] if t.get("idFormerTeam") == p["club"]]
+    senior = [t for t in at if t.get("strMoveType") != "Youth"]
+    start = min((_years(t)[0] for t in senior if not (t.get("strDeparted") or "").strip() and _years(t)), default=None)
+    if start is None:
+        return None
+    if len(senior) < len(at):
+        return "Formé au club"
+    for joined, left in sorted((y for y in map(_years, senior) if len(y) == 2), reverse=True):
+        if joined < start <= left:  # a loan (or a first stint) that ran into the current one
+            start = joined
+    return f"Au club depuis {start}"
+
+
+def _years(stint):
+    """[joined, departed] of a former-teams entry, as far as they are years."""
+    return [int(y) for y in (stint.get("strJoined"), stint.get("strDeparted")) if re.fullmatch(r"\d{4}", y or "")]
+
+
+def _birthplace(p):
+    """'Né à Lyon' from 'Lyon, France', in French ('Né à Londres', 'Né au Havre'); None for a country or a region."""
+    parts = [x.strip() for x in (p.get("birthplace") or "").split(",")]
+    city = re.sub(r"\s*\(.*\)$", "", parts[0])
+    if not city or city in NOT_A_CITY or iso2(city):
+        return None
+    city = CITY_FR.get(f"{city}, {parts[-1]}", CITY_FR.get(city, city))
+    for article, prep in (("Le ", "au "), ("Les ", "aux ")):
+        if city.startswith(article):
+            return "Né " + prep + city[len(article):]
+    return "Né à " + city
+
+
+def candidates(p):
+    """(record, fallbacks): every fact of the card, best first. The record gives up to 3 facts; the fallbacks fill a
+    card that has fewer than 2."""
     rows = [(honour_rule("foot", h.get("strHonour", ""))[0], honour_label(h.get("strHonour", "")),
              end_year(h.get("strSeason"))) for h in p["honours"]]
     for m in p["milestones"]:
@@ -220,17 +298,38 @@ def facts(p):
             rows.append((w, label, end_year(m.get("dateMilestone"))))
     rows = [r for r in rows if r[1]]
     feats = milestone_facts([m.get("strMilestone", "") for m in p["milestones"] if "U23" not in m.get("strMilestone", "")])
+    match = [f for f in feats if "homme du match" in f.lower()]  # no competition named: a weak fact
     senior, youth = _caps(p)
     wage = _wage(p)
     big_wage = wage if p["wage"] >= 1e6 else None
-    out = (_lines([r for r in rows if r[0] >= 2]) + feats + _lines([r for r in rows if SUPER_CUP <= r[0] < 2])
-           + [senior, big_wage] + _lines([r for r in rows if r[0] < SUPER_CUP]))
-    out = [f for f in out if f][:3]
+    record = (_lines([r for r in rows if r[0] >= 2]) + [f for f in feats if f not in match]
+              + _lines([r for r in rows if SUPER_CUP <= r[0] < 2]) + [senior, big_wage]
+              + _lines([r for r in rows if r[0] < SUPER_CUP]))
     height = f"{p['height'] / 100:.2f} m".replace(".", ",") if p.get("height") else None
     born = f"Né en {p['born'][:4]}" if p.get("born") else None
-    for f in (youth, None if big_wage else wage, height, born):
+    fallbacks = [youth, _arrival(p), _birthplace(p), height] + match + [None if big_wage else wage, born]
+    return [_cap(f) for f in record if f], [_cap(f) for f in fallbacks if f]
+
+
+def _cap(fact):
+    return fact[0].upper() + fact[1:]
+
+
+def same_fact(a, b):
+    """A fact typed in overrides.json matches the card's whatever its case and spaces (wages use a no-break space)."""
+    def norm(t):
+        return " ".join(unicodedata.normalize("NFC", t).split()).casefold()  # split() takes the no-break space too
+    return norm(a) == norm(b)
+
+
+def facts(p, drop=()):
+    """The card's facts: up to 3 from the record, then the fallbacks until there are 2; `drop` removes facts the data
+    gets wrong (overrides.json "drop_facts")."""
+    record, fallbacks = candidates(p)
+    record, fallbacks = ([f for f in fs if not any(same_fact(f, d) for d in drop)] for fs in (record, fallbacks))
+    out = record[:3]
+    for f in fallbacks:
         if len(out) >= 2:
             break
-        if f:
-            out.append(f)
-    return [f[0].upper() + f[1:] for f in out]
+        out.append(f)
+    return out
