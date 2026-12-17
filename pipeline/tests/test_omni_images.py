@@ -93,3 +93,14 @@ def test_backdrops_json_matches_the_catalog(catalog):
         picks = json.load(f)
     assert [f"img/stades/{k}.webp" for k in range(1, 13)] == catalog["backdrops"]
     assert len(picks) == 12 and all(p["reason"] and p["source"].startswith("https://") for p in picks)
+
+
+def test_report_lists_only_the_cases_that_matter():
+    from omni import report
+    sizes = {"cards": (3, 1.0), "cards-hd": (2, 1.0), "sections": (1, 0.1)}
+    small = [("cards/1.webp", (257, 300), 360), ("cards-hd/2.avif", (400, 500), 720), ("cards-hd/3.avif", (400, 500), 720),
+             ("sections/f1.webp", (346, 500), 720)]
+    text = "\n".join(report.render_images(sizes, small))
+    assert "`cards/1.webp`" in text and "`sections/f1.webp`" in text
+    assert "cards-hd/2.avif" not in text and "cards-hd/3.avif" not in text
+    assert "cards-hd : 2" in text and "700 px" in text and "--force" in text

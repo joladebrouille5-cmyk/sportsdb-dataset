@@ -96,6 +96,8 @@ def _job(spec):
     """spec: (kind, url, dests: [(dest, quality)], targets, force) -> (url, dests, source size or None, error)."""
     kind, url, dests, target, force = spec
     try:
+        # Resume is keyed on file existence only: a changed source URL or changed crop/quality/size constants do
+        # not refresh an export. Re-run with force (--force) after a data update or a settings change.
         if not force and all(os.path.exists(d) for d, _ in dests):
             return url, dests, None, None
         im = load(url)

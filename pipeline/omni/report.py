@@ -42,8 +42,14 @@ def render_images(sizes, small):
     out = ["", "## Images", "", "| Dossier | Fichiers | Taille |", "|---|---|---|"]
     out += [f"| {folder} | {n} | {mb:.1f} Mo |" for folder, (n, mb) in sizes.items()]
     out += [f"| Total | {sum(n for n, _ in sizes.values())} | {sum(mb for _, mb in sizes.values()):.1f} Mo |", "",
-            f"{len(small)} images sont plus petites que leur cible (source plus petite, jamais agrandie) :", ""]
-    out += [f"- `{name}` : {w}×{h} px pour {target} px" for name, (w, h), target in small]
+            "Sources plus petites que leur cible (jamais agrandies ; les sources font au plus 700 px de haut) :", ""]
+    by_folder = Counter(name.split("/")[0] for name, _, _ in small)
+    out += [f"- {folder} : {by_folder[folder]} sur {n}" for folder, (n, _) in sizes.items() if by_folder[folder]]
+    out += ["", "Cas isolés (cartes hors HD et sections) :", ""]
+    out += [f"- `{name}` : {w}×{h} px pour {target} px" for name, (w, h), target in small
+            if name.split("/")[0] in ("cards", "sections")]
+    out += ["", "Relancer avec `--force` après une mise à jour des données ou un changement des réglages d'export "
+            "(sans lui, un fichier déjà exporté est gardé tel quel)."]
     return out
 
 
