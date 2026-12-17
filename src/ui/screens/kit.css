@@ -6,12 +6,13 @@
   height: 100%;
 }
 
+/* Between the TopBar and the NavBar, which keep clear of the phone's bars themselves (app.css, .screen). */
 .kit-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--sp-16) var(--sp-32);
+  padding: 0 calc(var(--sp-16) + var(--safe-right)) var(--sp-32) calc(var(--sp-16) + var(--safe-left));
 }
 
 .kit-section {
@@ -125,6 +126,15 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
+}
+
+/* The specimens are pieces of a screen away from the phone's bars: no insets inside them. */
+.kit-frame,
+.kit-navbar {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
 }
 
 /* Frames: a slice of screen, a backdrop and what sits on it, inside a hairline. */

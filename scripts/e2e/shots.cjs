@@ -2,19 +2,15 @@
 //
 //   NODE_PATH=$(npm root -g):$PWD/node_modules node scripts/e2e/shots.cjs <scénario|all>
 //
-// Starts its own Vite dev server, captures each `shot()` of the scenario at 360×640 and 412×915 (density 2) into
-// SHOTS_DIR, and fails (exit code 1) when an element goes past the width of the screen, a text is cut without an
+// Starts its own Vite dev server, captures each `shot()` of the scenario on the two phones of harness.cjs (360×640,
+// and 412×915 drawn under a status bar and a gesture bar), density 2, into SHOTS_DIR, and fails (exit code 1) when
+// an element is hidden by a box that does not mean to hide it or goes off the screen, a text is cut without an
 // intended ellipsis, a text is under 11 px, or the console reports an error.
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { OUT_DIR, actions, openPage, openScenario, startServer } = require("./harness.cjs");
+const { OUT_DIR, PHONES, actions, openPage, openScenario, startServer } = require("./harness.cjs");
 const SCENARIOS = require("./scenarios.cjs");
-
-const VIEWPORTS = [
-  { width: 360, height: 640 },
-  { width: 412, height: 915 },
-];
 
 /* --- Page checks ----------------------------------------------------------------------------------------------
  * Each check runs in the page at every capture and returns its problems, in French. To add one, write a function
@@ -23,10 +19,11 @@ const VIEWPORTS = [
 
 /** Installed in every page before its scripts run. */
 function pageHelpers() {
-  const describe = (el) => {
+  /** An element as a line of a report: tag, id, two classes, and the start of its text unless `withText` is false. */
+  const describe = (el, withText = true) => {
     const id = el.id ? `#${el.id}` : "";
     const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
-    const text = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    const text = withText ? (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40) : "";
     return `<${el.tagName.toLowerCase()}${id}${cls.map((c) => `.${c}`).join("")}>${text ? ` « ${text} »` : ""}`;
   };
   /** Rendered, with a size, not transparent (an ancestor at opacity 0 hides it too). */
@@ -53,30 +50,50 @@ function pageHelpers() {
     }
     return false;
   };
-  /** The nearest ancestor that clips its content, if any. */
-  const clipper = (el) => {
-    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
-      const cs = getComputedStyle(a);
-      if (cs.overflowX !== "visible" || cs.clipPath !== "none" || /paint|strict|content/.test(cs.contain)) return a;
-    }
-    return null;
+  /** Whether a box hides what runs past its edges on the "x" or the "y" axis. */
+  const clips = (box, axis) => {
+    const cs = getComputedStyle(box);
+    const overflow = axis === "x" ? cs.overflowX : cs.overflowY;
+    return overflow !== "visible" || cs.clipPath !== "none" || /paint|strict|content/.test(cs.contain);
   };
-  window.__shots = { describe, shown, visuallyHidden, holdsText, clipper };
+  /**
+   * Whether a box that clips means to hide what runs past it on that axis: a box marked data-bleed (the band a photo
+   * travels in, the window a digit rolls through), or a scroll area in the direction it scrolls, sideways only when
+   * marked data-scroll-x. Any other clipping box (the shell, a screen, a backdrop, a frame) hides by accident.
+   */
+  const hidesOnPurpose = (box, axis) => {
+    if (box.hasAttribute("data-bleed")) return true;
+    const cs = getComputedStyle(box);
+    if (axis === "y") return /auto|scroll/.test(cs.overflowY);
+    return /auto|scroll/.test(cs.overflowX) && box.hasAttribute("data-scroll-x");
+  };
+  window.__shots = { describe, shown, visuallyHidden, holdsText, clips, hidesOnPurpose };
 }
 
 /**
- * Nothing reaches past the left or right edge of the screen, unless an ancestor on screen clips it; and no scroll
- * area scrolls sideways (a vertical list grows a horizontal scroll when its content is too wide), except one marked
- * data-scroll-x on purpose.
+ * Nothing is hidden by accident: an element that runs past the nearest box clipping it on a side, or past the screen
+ * when none does, fails unless that box hides it on purpose (data-bleed, or a scroll area; see hidesOnPurpose).
+ * Neither the page nor any scroll area scrolls sideways, except one marked data-scroll-x.
  */
 function overflowCheck() {
-  const { describe, shown, clipper } = window.__shots;
-  const width = document.documentElement.clientWidth;
+  const { describe, shown, clips, hidesOnPurpose } = window.__shots;
+  const root = document.documentElement;
+  const screen = { left: 0, top: 0, right: root.clientWidth, bottom: root.clientHeight };
   const out = [];
-  if (document.documentElement.scrollWidth > width + 1) {
-    out.push(`la page défile en largeur (${document.documentElement.scrollWidth} px pour ${width} px)`);
+  if (root.scrollWidth > screen.right + 1) {
+    out.push(`la page défile en largeur (${root.scrollWidth} px pour ${screen.right} px)`);
   }
-  const reported = new Set();
+  if (root.scrollHeight > screen.bottom + 1) {
+    out.push(`la page défile en hauteur (${root.scrollHeight} px pour ${screen.bottom} px)`);
+  }
+  // Each side: its axis, its name in a report, and how far an element's box r goes past a box b on it.
+  const sides = [
+    ["x", "à gauche", (r, b) => b.left - r.left],
+    ["x", "à droite", (r, b) => r.right - b.right],
+    ["y", "en haut", (r, b) => b.top - r.top],
+    ["y", "en bas", (r, b) => r.bottom - b.bottom],
+  ];
+  const reported = [];
   for (const el of document.body.querySelectorAll("*")) {
     if (!shown(el)) continue;
     if (/auto|scroll/.test(getComputedStyle(el).overflowX) && !el.hasAttribute("data-scroll-x")) {
@@ -84,24 +101,32 @@ function overflowCheck() {
         out.push(`${describe(el)} défile en largeur (${el.scrollWidth} px pour ${el.clientWidth} px)`);
       }
     }
-    const r = el.getBoundingClientRect();
-    if (r.left >= -1 && r.right <= width + 1) continue;
-    const clip = clipper(el);
-    if (clip) {
-      const c = clip.getBoundingClientRect();
-      if (c.left >= -1 && c.right <= width + 1) continue;
-    }
     // One line for the outermost element only.
-    if ([...reported].some((p) => p.contains(el))) continue;
-    reported.add(el);
-    out.push(`${describe(el)} dépasse l'écran (de ${Math.round(r.left)} à ${Math.round(r.right)} px sur ${width})`);
+    if (reported.some((p) => p.contains(el))) continue;
+    const r = el.getBoundingClientRect();
+    for (const [axis, where, past] of sides) {
+      // The nearest box that clips this side, else the screen itself.
+      let box = el.parentElement;
+      while (box && box !== root && !clips(box, axis)) box = box.parentElement;
+      if (box === root) box = null;
+      const px = past(r, box ? box.getBoundingClientRect() : screen);
+      if (px <= 1 || (box && hidesOnPurpose(box, axis))) continue;
+      reported.push(el);
+      out.push(
+        box
+          ? `${describe(el)} est coupé ${where} par ${describe(box, false)} (${Math.round(px)} px cachés)`
+          : `${describe(el)} sort de l'écran ${where} (${Math.round(px)} px)`,
+      );
+      break;
+    }
   }
   return out;
 }
 
 /**
- * No text wider than its box, unless the box ends it with an ellipsis on purpose; and no box of text wider than the
- * box that holds it (a label running into its neighbour).
+ * No text wider than its box, unless the box ends it with an ellipsis on purpose (a name too long for its place);
+ * and no box of text wider than the box that holds it (a label running into its neighbour). A button's label is
+ * never cut on purpose: its ellipsis only keeps an unforeseen phone readable, and fails here.
  */
 function cutTextCheck() {
   const { describe, shown, visuallyHidden, holdsText } = window.__shots;
@@ -110,7 +135,8 @@ function cutTextCheck() {
     if (!holdsText(el) || !shown(el) || visuallyHidden(el)) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "inline" || cs.display === "contents") continue;
-    if (el.scrollWidth > el.clientWidth + 1 && !(cs.textOverflow === "ellipsis" && cs.overflowX !== "visible")) {
+    const ellipsis = cs.textOverflow === "ellipsis" && cs.overflowX !== "visible" && !el.closest(".btn");
+    if (el.scrollWidth > el.clientWidth + 1 && !ellipsis) {
       out.push(`${describe(el)} est coupé (${el.scrollWidth} px de texte pour ${el.clientWidth} px)`);
       continue;
     }
@@ -143,10 +169,10 @@ const CHECKS = [overflowCheck, cutTextCheck, textSizeCheck];
 
 /* --- Run ------------------------------------------------------------------------------------------------------ */
 
-async function capture(browser, url, name, viewport) {
+async function capture(browser, url, name, phone) {
   const scenario = SCENARIOS[name];
-  const size = `${viewport.width}x${viewport.height}`;
-  const { context, page, problems } = await openPage(browser, viewport);
+  const size = `${phone.width}x${phone.height}`;
+  const { context, page, problems } = await openPage(browser, phone);
   await page.addInitScript(pageHelpers);
   const files = [];
   try {
@@ -183,9 +209,9 @@ async function main() {
   let failed = false;
   try {
     for (const name of names) {
-      for (const viewport of VIEWPORTS) {
-        const { files, problems } = await capture(browser, server.url, name, viewport);
-        console.log(`${name} ${viewport.width}×${viewport.height} : ${files.length} captures`);
+      for (const phone of PHONES) {
+        const { files, problems } = await capture(browser, server.url, name, phone);
+        console.log(`${name} ${phone.width}×${phone.height} : ${files.length} captures`);
         for (const f of files) console.log(`  ${f}`);
         for (const p of problems) console.log(`  ÉCHEC ${p}`);
         failed ||= problems.length > 0 || files.length === 0;

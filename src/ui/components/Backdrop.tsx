@@ -28,7 +28,8 @@ export function Backdrop({ src, children }: { src: string; children?: ReactNode 
 
   return (
     <div className="backdrop">
-      <div className="backdrop-band" style={{ maxHeight: `${bandMax}px` }} aria-hidden="true">
+      {/* The photo is wider than the band and travels: the band hides its edges on purpose (data-bleed). */}
+      <div className="backdrop-band" data-bleed="" style={{ maxHeight: `${bandMax}px` }} aria-hidden="true">
         <div className="backdrop-travel" style={{ aspectRatio: `${size.w} / ${size.h}` }}>
           {/* A new photo fades in from the ink once it has loaded. */}
           <img

@@ -1,4 +1,5 @@
-// Video of a scenario on a 412×915 phone (density 2), to watch the motion.
+// Video of a scenario on the tall phone of harness.cjs (412×915, density 2, under its system bars), to watch the
+// motion.
 //
 //   NODE_PATH=$(npm root -g):$PWD/node_modules node scripts/e2e/video.cjs <scénario>
 //
@@ -10,10 +11,10 @@ const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { OUT_DIR, actions, openPage, openScenario, startServer } = require("./harness.cjs");
+const { OUT_DIR, PHONES, actions, openPage, openScenario, startServer } = require("./harness.cjs");
 const SCENARIOS = require("./scenarios.cjs");
 
-const VIEWPORT = { width: 412, height: 915 };
+const PHONE = PHONES[1];
 const FPS = 30;
 /** How long each shot() of the scenario is held on screen. */
 const SHOT_PAUSE = 1200;
@@ -73,12 +74,12 @@ async function main() {
     process.exit(2);
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const file = path.join(OUT_DIR, `${name}-${VIEWPORT.width}x${VIEWPORT.height}.mp4`);
+  const file = path.join(OUT_DIR, `${name}-${PHONE.width}x${PHONE.height}.mp4`);
   const server = await startServer();
   const browser = await chromium.launch();
   let problems = [];
   try {
-    const opened = await openPage(browser, VIEWPORT);
+    const opened = await openPage(browser, PHONE);
     problems = opened.problems;
     const { page } = opened;
     await openScenario(page, server.url, SCENARIOS[name]);

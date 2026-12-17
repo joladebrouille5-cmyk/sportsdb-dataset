@@ -26,6 +26,8 @@
 /*
  * The camera: the photo at the band's height and at least 108 % of its width, centred, so that the travel never
  * shows an edge; it travels and pushes in slowly. On a phone the height sets the size (Backdrop.tsx caps it).
+ * Raised by 4 px: the blur fades the photo's own top edge, which would draw a dark line along the top of the
+ * screen, under the status bar; it stays above the band, out of sight.
  */
 .backdrop-travel {
   position: absolute;
@@ -33,17 +35,17 @@
   left: 50%;
   height: 100%;
   min-width: 108%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -4px);
   transform-origin: 50% 35%;
   animation: backdrop-travel 20s ease-in-out infinite alternate;
 }
 
 @keyframes backdrop-travel {
   from {
-    transform: translateX(-53%) scale(1);
+    transform: translate(-53%, -4px) scale(1);
   }
   to {
-    transform: translateX(-47%) scale(1.04);
+    transform: translate(-47%, -4px) scale(1.04);
   }
 }
 
@@ -140,6 +142,7 @@
   transition: background-color var(--dur-fast), filter var(--dur-fast), box-shadow var(--dur-fast);
 }
 
+/* One line; its ellipsis only keeps an unforeseen phone readable: the capture check fails on a cut label. */
 .btn-label {
   min-width: 0;
   font-family: var(--font-display);
@@ -262,7 +265,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-12);
-  padding: var(--sp-24) var(--sp-12) var(--sp-16) var(--sp-24);
+  padding: var(--sp-24) calc(var(--sp-12) + var(--safe-right)) var(--sp-16) calc(var(--sp-24) + var(--safe-left));
   touch-action: none;
   cursor: grab;
 }
@@ -316,22 +319,25 @@
 .sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--sp-24) calc(var(--sp-24) + var(--safe-bottom));
+  padding: 0 calc(var(--sp-24) + var(--safe-right)) calc(var(--sp-24) + var(--safe-bottom))
+    calc(var(--sp-24) + var(--safe-left));
 }
 
 /* --- TopBar -------------------------------------------------------------------------------------------------- */
 
+/* At the top of the screen, under the status bar: the bar's own row starts below it (app.css, .screen). */
 .topbar {
   position: relative;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  min-height: 60px;
-  padding: var(--sp-8) var(--sp-16);
+  min-height: calc(60px + var(--safe-top));
+  padding: calc(var(--sp-8) + var(--safe-top)) calc(var(--sp-16) + var(--safe-right)) var(--sp-8)
+    calc(var(--sp-16) + var(--safe-left));
 }
 .topbar--back {
-  padding-left: var(--sp-4);
+  padding-left: calc(var(--sp-4) + var(--safe-left));
 }
 
 .topbar-back {
@@ -384,12 +390,17 @@
 
 /* --- NavBar -------------------------------------------------------------------------------------------------- */
 
+/*
+ * On the physical bottom of the screen: the glass runs under the gesture bar, the tabs stand above it (app.css).
+ * Never squeezed by the screen's content, which would push the tabs under the gesture bar.
+ */
 .navbar {
   position: relative;
+  flex: none;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   height: calc(var(--nav-h) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   border-top: 1px solid var(--line);
 }
 
@@ -397,8 +408,8 @@
 .navbar-mark {
   position: absolute;
   top: -1px;
-  left: 0;
-  width: 20%;
+  left: var(--safe-left);
+  width: calc((100% - var(--safe-left) - var(--safe-right)) / 5);
   height: 3px;
   display: flex;
   justify-content: center;

@@ -10,6 +10,15 @@ const ROOT = path.resolve(__dirname, "../..");
 /** Where captures and videos go: SHOTS_DIR, or a folder in the system's temporary directory. */
 const OUT_DIR = path.resolve(process.env.SHOTS_DIR || path.join(os.tmpdir(), "fc-omnisport-shots"));
 
+/**
+ * The phones the scripts emulate, in CSS pixels: a small one without system bars in the way, and a tall one that
+ * draws the app edge to edge under a 32 px status bar and a 24 px gesture bar, as Android 15 does.
+ */
+const PHONES = [
+  { width: 360, height: 640 },
+  { width: 412, height: 915, insets: { top: 32, bottom: 24 } },
+];
+
 function freePort() {
   return new Promise((resolve, reject) => {
     const probe = net.createServer();
@@ -80,18 +89,36 @@ async function startServer() {
 }
 
 /**
- * A phone-like page (touch, density 2, French). Console errors and uncaught exceptions are collected in
+ * Runs in the page before its scripts: a phone's system bars, given to the app as a phone gives them, through the
+ * --safe-* insets on <html> (src/ui/styles/tokens.css reads env(safe-area-inset-*) into the same properties).
+ */
+function setInsets(insets) {
+  const apply = () => {
+    const style = document.documentElement.style;
+    for (const [side, px] of Object.entries(insets)) style.setProperty(`--safe-${side}`, `${px}px`);
+  };
+  if (document.documentElement) return apply();
+  new MutationObserver((_, watch) => {
+    if (!document.documentElement) return;
+    watch.disconnect();
+    apply();
+  }).observe(document, { childList: true });
+}
+
+/**
+ * A page on one of PHONES (touch, density 2, French). Console errors and uncaught exceptions are collected in
  * `problems`; `extra` is merged into the browser context options (video recording).
  */
-async function openPage(browser, viewport, extra = {}) {
+async function openPage(browser, { width, height, insets }, extra = {}) {
   const context = await browser.newContext({
-    viewport,
+    viewport: { width, height },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
     locale: "fr-FR",
     ...extra,
   });
+  if (insets) await context.addInitScript(setInsets, insets);
   const page = await context.newPage();
   const problems = [];
   page.on("console", (m) => {
@@ -179,4 +206,4 @@ function actions(page, { smooth }) {
   };
 }
 
-module.exports = { OUT_DIR, startServer, openPage, openScenario, settle, actions };
+module.exports = { OUT_DIR, PHONES, startServer, openPage, openScenario, settle, actions };

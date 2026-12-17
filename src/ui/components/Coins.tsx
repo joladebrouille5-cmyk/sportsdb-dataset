@@ -146,9 +146,10 @@ function Wheel({ place, digit, present, up, enter, reduce }: WheelProps) {
     };
   }, [place, digit, present, up, reduce, position, opacity]);
 
+  // Both clip on purpose (data-bleed): the room its digit while it opens or closes, the window the rest of the strip.
   return (
-    <span ref={room} className="coins-room">
-      <motion.span className="coins-wheel" style={{ opacity }}>
+    <span ref={room} className="coins-room" data-bleed="">
+      <motion.span className="coins-wheel" data-bleed="" style={{ opacity }}>
         <motion.span className="coins-strip" style={{ y }}>
           {STRIP.map((d, r) => (
             <span key={r}>{d}</span>

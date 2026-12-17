@@ -6,10 +6,21 @@
   overflow: hidden;
 }
 
-/* Each screen keeps clear of the phone's bars and cut-outs. */
+/*
+ * Edge to edge, the way a phone game is drawn: a screen covers the whole display, under the status bar, the
+ * gesture bar and the cut-outs, and its backdrop photo runs under the status bar. Each piece keeps clear of them
+ * itself, with the --safe-* insets (tokens.css):
+ *   - the TopBar adds --safe-top to its top padding;
+ *   - the NavBar stands on the physical bottom, calc(var(--nav-h) + var(--safe-bottom)) high, its tabs above
+ *     --safe-bottom;
+ *   - a screen's own content pads by --safe-top when it has no TopBar, and keeps calc(var(--nav-h) +
+ *     var(--safe-bottom)) free at the bottom when the NavBar shows, else --safe-bottom;
+ *   - content pads by --safe-left and --safe-right.
+ * The fallback screen, the toast and the sheets follow the same rules.
+ */
 .screen {
   position: absolute;
-  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  inset: 0;
   overflow: hidden;
   background: var(--ink);
 }
@@ -21,11 +32,11 @@
   pointer-events: none;
 }
 
-/* Above the navigation bar of the main screens, clear of the phone's own. */
+/* Above the navigation bar of the main screens, clear of the phone's own bars and cut-outs. */
 .layers-toast {
   position: absolute;
-  left: var(--sp-16);
-  right: var(--sp-16);
+  left: calc(var(--sp-16) + var(--safe-left));
+  right: calc(var(--sp-16) + var(--safe-right));
   bottom: calc(var(--nav-h) + var(--sp-16) + var(--safe-bottom));
   padding: var(--sp-12) var(--sp-16);
   background: var(--ivory);
