@@ -6,7 +6,7 @@ _ROWS = [
     ('gb-eng', 'Angleterre', ['England']),
     ('gb-sct', 'Écosse', ['Scotland']),
     ('gb-wls', 'Pays de Galles', ['Wales']),
-    ('gb-nir', 'Irlande du Nord', ['Northern Ireland']),
+    ('gb-nir', 'Irlande du Nord', ['Northern Ireland', 'N.Ireland']),
     ('gb', 'Royaume-Uni', ['United Kingdom', 'UK', 'Great Britain']),
     ('es', 'Espagne', ['Spain']),
     ('de', 'Allemagne', ['Germany']),

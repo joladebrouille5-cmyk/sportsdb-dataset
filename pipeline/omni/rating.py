@@ -4,6 +4,8 @@ The score is the football formula of pipeline/ratings.py (main), ranked within t
   L = log of the record (weighted honours + 0.5 x milestones, older ones weigh less) over the best record;
   C = the current level, a weighted mean of percentiles: wage (log) 0.45, strength of the club (median wage of
       its squad) 0.15, recent record (honours of the last 3 seasons + 0.3 x milestones of the last 2) 0.40;
+      a wage missing from the data is missing, not a zero (ruling R19): C is then the mean of the parts that are
+      known, their weights re-normalised, and wage percentiles are taken among the known wages only;
   score = 0.7 max(L, C) + 0.3 min(L, C) - 0.004 per year past 35.
 The rank gives the note on NOTE_POINTS and the note the rarity. overrides.json corrects the outliers by hand:
 {"<pid>": {"name", "note"?, "pos"?, "short"?, "why"}}; a set note makes the player take the first rank of that note
@@ -32,6 +34,7 @@ SCORER = re.compile(r"Golden Shoe|Golden Boot|Gerd Muller|Torjagerkanone|Capocan
 PLAYMAKER = re.compile(r"Playmaker|Assists", re.I)
 STOPPER = re.compile(r"Golden Glove|Yashin|Goalkeeper of the|Defender of the", re.I)
 BOOST, BOOST_MAX = 0.05, 0.15  # weight added per award of the kind, at most
+C_WEIGHTS = (0.45, 0.15, 0.40)  # wage, club strength, recent record
 
 
 def note_at(p):
@@ -66,6 +69,12 @@ def stats(note, prof):
     return [max(30, min(99, round(top * (0.40 + 0.60 * w)))) for w in prof]
 
 
+def known_percentiles(values):
+    """Percentile of each value among the known ones; None (missing) stays None."""
+    pct = iter(percentiles([v for v in values if v is not None]))
+    return [None if v is None else next(pct) for v in values]
+
+
 @contextmanager
 def _season():
     """ratings.py counts recency and ages from today's year: pin it to the season of the data."""
@@ -94,11 +103,12 @@ def score(players):
             squads[r["club"]].append(r["eur"])
     strength = {club: statistics.median(w) for club, w in squads.items()}
     top = max(math.log1p(max(0.0, r["legacy"])) for r in rows) or 1
-    cols = (percentiles([math.log1p(r["eur"]) for r in rows]), percentiles([strength.get(r["club"], 0) for r in rows]),
-            percentiles([r["recent"] for r in rows]))
-    for r, wage, club, recent in zip(rows, *cols):
+    cols = (known_percentiles([math.log1p(r["eur"]) if r["eur"] > 0 else None for r in rows]),
+            known_percentiles([strength.get(r["club"]) for r in rows]), known_percentiles([r["recent"] for r in rows]))
+    for r, *parts in zip(rows, *cols):
+        known = [(w, p) for w, p in zip(C_WEIGHTS, parts) if p is not None]  # the record is always known
         r["L"] = math.log1p(max(0.0, r["legacy"])) / top
-        r["C"] = 0.45 * wage + 0.15 * club + 0.40 * recent
+        r["C"] = sum(w * p for w, p in known) / sum(w for w, _ in known)
         r["score"] = 0.7 * max(r["L"], r["C"]) + 0.3 * min(r["L"], r["C"]) - 0.004 * max(0, r["age"] - 35)
     return rows
 

@@ -32,10 +32,22 @@ def test_short_names():
     assert short_name("Rodrygo", set()) == "Rodrygo"
 
 
+def test_short_names_keep_the_particles_of_the_surname():
+    assert short_name("Micky van de Ven", set()) == "Van de Ven"
+    assert short_name("Marc-André ter Stegen", set()) == "Ter Stegen"
+    assert short_name("Erik ten Hag", set()) == "Ten Hag"
+    assert short_name("Eliesse Ben Seghir", set()) == "Ben Seghir"
+    assert short_name("Abdelhamid Aït Boudlal", set()) == "Aït Boudlal"
+    assert short_name("Giovani Lo Celso", set()) == "Lo Celso"
+    # the first word is the given name, never a particle
+    assert short_name("Ben White", set()) == "White" and short_name("El Bilal Toure", set()) == "Toure"
+
+
 def test_nations():
     assert iso2("France") == "fr" and iso2("England") == "gb-eng"
     assert iso2("Ivory Coast") == iso2("Côte d'Ivoire") == "ci"
     assert iso2("DR Congo") == "cd" and iso2("Korea Republic") == "kr"
+    assert iso2("N.Ireland") == iso2("Northern Ireland") == "gb-nir"
     assert NAME_FR["gb-eng"] == "Angleterre"
 
 

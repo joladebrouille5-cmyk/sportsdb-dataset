@@ -1,7 +1,7 @@
 """Short display names for mini-cards and match commentary."""
 
-PARTICLES = {"van", "von", "de", "da", "di", "do", "dos", "das", "del", "della", "der", "den", "ter", "le", "la",
-             "el", "al", "dal", "dall'", "mac", "mc"}
+PARTICLES = {"van", "von", "de", "da", "di", "do", "dos", "das", "del", "della", "der", "den", "ten", "ter", "le", "la",
+             "lo", "el", "al", "ben", "aït", "ait", "dal", "dall'", "mac", "mc"}
 SUFFIXES = {"jr", "jr.", "junior", "júnior", "filho", "neto", "sr", "sr."}
 
 
@@ -9,7 +9,7 @@ def _surname(words):
     i = len(words) - 1
     if words[i].lower() in SUFFIXES and i > 0:
         i -= 1  # keep "Vinícius Júnior" together
-    while i > 0 and words[i - 1].lower() in PARTICLES:
+    while i > 1 and words[i - 1].lower() in PARTICLES:  # the first word is the given name ("Ben White")
         i -= 1
     return " ".join(words[i:])
 

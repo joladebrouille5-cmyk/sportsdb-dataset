@@ -121,6 +121,18 @@ def test_score_mixes_the_record_and_the_current_level():
     assert rows[0]["score"] > rows[1]["score"] > rows[3]["score"]
 
 
+def test_a_missing_wage_is_missing_data_not_a_zero():
+    """Ruling R19: C is the mean of the parts that are known. A player with no wage on file but the same strong recent
+    record as his teammates ranks among them, not in the bottom percentiles."""
+    record = [hon("English Premier League", "2025-2026"), hon("English FA Cup", "2024-2025")]
+    squad = [player(pid=str(k), wage=1e6 * k, wage_cur="€", honours=record) for k in range(1, 21)]
+    rows = rating.score(squad + [player(pid="0", honours=record)])
+    no_wage = rows[-1]
+    assert no_wage["C"] == pytest.approx((0.15 * 0.5 + 0.40 * 0.5) / 0.55)  # club and record, re-weighted
+    order = [r["pid"] for r in sorted(rows, key=lambda r: -r["score"])]
+    assert order.index("16") < order.index("0") < order.index("5")  # below the best paid, above the low earners
+
+
 def test_hand_set_notes_take_their_place():
     players = [player(pid=str(i), wage=1e4 * (1000 - i), wage_cur="€") for i in range(1000)]
     rows = rating.rank(players, {"800": {"note": 88, "pos": "BU"}, "3": {"note": 70}})
