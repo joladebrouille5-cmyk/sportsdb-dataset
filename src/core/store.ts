@@ -1,0 +1,87 @@
+import { App } from "@capacitor/app";
+import { create } from "zustand";
+import { useNav, type NavAction } from "../app/nav";
+import { loadCatalog, type Catalog } from "../data/catalog";
+import { migrate, newSave, type Save } from "./save";
+import { saveStorage } from "./storage";
+
+export interface GameState {
+  save: Save;
+  catalog: Catalog | null;
+  ready: boolean;
+  /** Raw text of a save that could not be read, kept so it stays exportable. */
+  brokenSave: string | null;
+  update(fn: (s: Save) => Save): void;
+  flush(): Promise<void>;
+}
+
+declare global {
+  interface Window {
+    /** Dev only: hooks for the Playwright scripts. */
+    __fc?: { getSave(): Save; setSave(s: unknown): void; go(a: NavAction): void };
+  }
+}
+
+const WRITE_DELAY_MS = 400;
+const RETRY_DELAY_MS = 2000;
+
+const storage = saveStorage();
+let timer: ReturnType<typeof setTimeout> | undefined;
+let failing = false;
+
+function schedule(delay: number): void {
+  clearTimeout(timer);
+  timer = setTimeout(() => void useGame.getState().flush(), delay);
+}
+
+export const useGame = create<GameState>((set, get) => ({
+  save: newSave(Date.now()),
+  catalog: null,
+  ready: false,
+  brokenSave: null,
+  update: (fn) => {
+    set((st) => ({ save: fn(st.save) }));
+    schedule(WRITE_DELAY_MS);
+  },
+  flush: async () => {
+    clearTimeout(timer);
+    try {
+      await storage.write(JSON.stringify(get().save));
+      failing = false;
+    } catch (e) {
+      // One warning per streak of failures; the state is kept and the write is retried.
+      if (!failing) console.warn("Écriture de la sauvegarde impossible, nouvel essai.", e);
+      failing = true;
+      schedule(RETRY_DELAY_MS);
+    }
+  },
+}));
+
+void App.addListener("pause", () => void useGame.getState().flush()).catch(() => {});
+
+export async function initGame(): Promise<void> {
+  const text = await storage.read();
+  if (text === null) {
+    useGame.setState({ save: newSave(Date.now()) });
+  } else {
+    try {
+      useGame.setState({ save: migrate(JSON.parse(text)) });
+    } catch {
+      useGame.setState({ brokenSave: text, save: newSave(Date.now()) });
+      await saveStorage("fc-save-broken").write(text).catch(() => {});
+    }
+  }
+  const catalog = await loadCatalog();
+  useGame.setState({ catalog, ready: true });
+}
+
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  window.__fc = {
+    getSave: () => useGame.getState().save,
+    setSave: (s) => {
+      useGame.setState({ save: migrate(s) });
+      void useGame.getState().flush();
+    },
+    go: useNav.getState().go,
+  };
+}
