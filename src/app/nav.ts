@@ -28,9 +28,13 @@ export function navReducer(st: NavState, a: NavAction): NavState {
   }
 }
 
-/** What the Android back button does: never leaves a match, minimises at the root, else pops. */
-export function backAction(stack: Screen[]): "pop" | "minimise" | "nothing" {
+/**
+ * What the Android back button does: never leaves a match (nor closes anything during one), closes an open sheet
+ * before anything else, minimises at the root, else pops.
+ */
+export function backAction(stack: Screen[], sheetOpen = false): "close-sheet" | "pop" | "minimise" | "nothing" {
   if (stack[stack.length - 1]?.id === "match") return "nothing";
+  if (sheetOpen) return "close-sheet";
   return stack.length > 1 ? "pop" : "minimise";
 }
 

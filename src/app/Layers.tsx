@@ -1,19 +1,21 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { create } from "zustand";
+import { spring, useReducedMotion } from "../fx/motion";
+import { Sheet } from "../ui/components/Sheet";
 
 interface LayersState {
   toast: { id: number; text: string } | null;
-  sheet: ReactNode | null;
+  sheet: { title: string; content: ReactNode } | null;
   showToast(text: string): void;
-  openSheet(content: ReactNode): void;
+  openSheet(title: string, content: ReactNode): void;
   closeSheet(): void;
 }
 
 let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Global layers: short messages and sheets, above every screen. */
+/** Global layers: short messages and a sheet any screen can open, above every screen. */
 export const useLayers = create<LayersState>((set) => ({
   toast: null,
   sheet: null,
@@ -23,39 +25,31 @@ export const useLayers = create<LayersState>((set) => ({
     set({ toast: { id, text } });
     toastTimer = setTimeout(() => set((s) => (s.toast?.id === id ? { toast: null } : s)), 2200);
   },
-  openSheet: (content) => set({ sheet: content }),
+  openSheet: (title, content) => set({ sheet: { title, content } }),
   closeSheet: () => set({ sheet: null }),
 }));
 
 export function Layers() {
-  const { toast, sheet, closeSheet } = useLayers();
+  const toast = useLayers((s) => s.toast);
+  const sheet = useLayers((s) => s.sheet);
+  const closeSheet = useLayers((s) => s.closeSheet);
   const reduce = useReducedMotion();
-  const t = reduce ? 0 : 0.2;
   return (
     <div className="layers">
+      {/* While it closes, the sheet keeps showing the title and content it had. */}
+      <Sheet open={sheet !== null} onClose={closeSheet} title={sheet?.title ?? ""}>
+        {sheet?.content}
+      </Sheet>
       <AnimatePresence>
-        {sheet && (
-          <motion.div
-            key="sheet"
-            className="layers-sheet"
-            initial={{ opacity: 0, y: reduce ? 0 : 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reduce ? 0 : 40 }}
-            transition={{ duration: t }}
-            onClick={closeSheet}
-          >
-            <div onClick={(e) => e.stopPropagation()}>{sheet}</div>
-          </motion.div>
-        )}
         {toast && (
           <motion.div
             key={toast.id}
-            className="layers-toast"
+            className="layers-toast cut"
             role="status"
-            initial={{ opacity: 0, y: reduce ? 0 : 12 }}
+            initial={{ opacity: 0, y: reduce ? 0 : 16 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: t }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.18 } }}
+            transition={reduce ? { duration: 0 } : spring.ui}
           >
             {toast.text}
           </motion.div>

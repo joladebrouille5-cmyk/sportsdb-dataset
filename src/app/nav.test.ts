@@ -51,4 +51,16 @@ describe("backAction", () => {
   it("pops on a two-screen stack", () => {
     expect(backAction([{ id: "hub" }, { id: "store" }])).toBe("pop");
   });
+
+  it("closes an open sheet before popping the screen", () => {
+    expect(backAction([{ id: "hub" }, { id: "store" }], true)).toBe("close-sheet");
+  });
+
+  it("closes an open sheet at the root instead of minimising", () => {
+    expect(backAction([{ id: "hub" }], true)).toBe("close-sheet");
+  });
+
+  it("still does nothing during a match when a sheet is open", () => {
+    expect(backAction([{ id: "hub" }, { id: "match" }], true)).toBe("nothing");
+  });
 });

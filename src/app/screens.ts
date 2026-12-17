@@ -1,9 +1,12 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import type { Screen } from "./nav";
 
 /** Screen registry: each screen task registers its component here. A missing entry shows the fallback. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const SCREENS: Partial<Record<Screen["id"], ComponentType<any>>> = {};
+export const SCREENS: Partial<Record<Screen["id"], ComponentType<any>>> = {
+  // The review screen of the visual system: development only (opened by ?kit), left out of the release build.
+  ...(import.meta.env.DEV ? { kit: lazy(() => import("../ui/screens/Kit").then((m) => ({ default: m.Kit }))) } : {}),
+};
 
 /** French title shown in the title bar of a screen without a component yet. */
 export const SCREEN_TITLES: Record<Screen["id"], string> = {

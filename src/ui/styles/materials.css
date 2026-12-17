@@ -1,0 +1,109 @@
+/*
+ * Materials, not flat colours (spec 9.1): brushed gold, smoked glass, matte ink with grain. Shapes are cut on the
+ * bias like broadcast graphics (spec 15.2): no rounded corners in the game.
+ */
+
+:root {
+  /* Fine horizontal streaks of brushed metal: noise stretched along x, grey, opaque. */
+  --tex-brushed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncG type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncB type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  /*
+   * Film grain: white specks whose opacity follows the noise above its middle, laid over with plain alpha
+   * (cheaper to composite than a blend mode over a moving photo).
+   */
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.4 0 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* --- Shapes -------------------------------------------------------------------------------------------------- */
+
+/* Top left and bottom right corners cut: the tag of a TV graphic. Size from --cut. */
+.cut {
+  clip-path: polygon(
+    var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)
+  );
+}
+
+/* Both top corners cut: the shape of a card's frame. */
+.cut-top {
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%, 0 var(--cut));
+}
+
+/*
+ * A 1 px line that follows the .cut shape, drawn by ::before in --line-color, on a positioned element. The inner
+ * contour sits 1 px inside, and 0.41 px further on the diagonals (√2 − 1), so the line keeps its width there.
+ */
+.cut-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--line-color, var(--line));
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut),
+    var(--cut) 0,
+    calc(var(--cut) + 0.41px) 1px, 1px calc(var(--cut) + 0.41px), 1px calc(100% - 1px),
+    calc(100% - var(--cut) - 0.41px) calc(100% - 1px), calc(100% - 1px) calc(100% - var(--cut) - 0.41px),
+    calc(100% - 1px) 1px, calc(var(--cut) + 0.41px) 1px
+  );
+}
+
+/* The sport's marker before a title: a short bar leaning like the cuts. */
+.tick {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 0.78em;
+  background: var(--sport);
+  clip-path: polygon(45% 0, 100% 0, 55% 100%, 0 100%);
+}
+
+/* --- Materials ----------------------------------------------------------------------------------------------- */
+
+/* Brushed gold: the main action of a screen and the rarities. Light from above, a bevel at the edges. */
+.mat-gold {
+  background-color: var(--gold-2);
+  background-image: var(--tex-brushed), linear-gradient(170deg, var(--gold-1) 0%, var(--gold-2) 44%, var(--gold-3) 100%);
+  background-size: 320px 320px, 100% 100%;
+  background-blend-mode: soft-light, normal;
+  box-shadow:
+    inset 0 1px 0 rgb(255 251 235 / 0.7),
+    inset 0 -2px 0 rgb(92 62 14 / 0.35);
+  color: var(--ink);
+}
+
+/* Smoked glass: bars and secondary controls over the scene. */
+.mat-glass {
+  background: rgb(11 28 23 / 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+}
+
+/* Matte ink: sheets and panels. Add .grain for the texture. */
+.mat-ink {
+  background: var(--ink-2);
+}
+
+/* Film grain on a surface, under its content (::after); the surface must be positioned. */
+.grain {
+  isolation: isolate;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tex-grain) 0 0 / 200px 200px;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* Gold text, for ratings only (spec 9.4). */
+.note-gold {
+  background-image: var(--tex-brushed), linear-gradient(180deg, var(--gold-1) 6%, var(--gold-2) 48%, var(--gold-3) 96%);
+  background-size: 320px 320px, 100% 100%;
+  background-blend-mode: soft-light, normal;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}

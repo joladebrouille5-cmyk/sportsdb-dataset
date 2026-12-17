@@ -1,0 +1,106 @@
+// Video of a scenario on a 412×915 phone (density 2), to watch the motion.
+//
+//   NODE_PATH=$(npm root -g):$PWD/node_modules node scripts/e2e/video.cjs <scénario>
+//
+// Starts its own Vite dev server and plays the scenario with gliding scrolls and a pause at each shot(). The page is
+// filmed through Chrome's screencast, which gives every frame the page paints at 412×915 (a screenshot loop at
+// density 2 manages half the frame rate), and encoded by the system's ffmpeg into SHOTS_DIR/<scénario>-412x915.mp4
+// (H.264, 30 images/s, high quality; one row of ink added at the bottom, as H.264 wants an even height).
+const { spawn, spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const { OUT_DIR, actions, openPage, openScenario, startServer } = require("./harness.cjs");
+const SCENARIOS = require("./scenarios.cjs");
+
+const VIEWPORT = { width: 412, height: 915 };
+const FPS = 30;
+/** How long each shot() of the scenario is held on screen. */
+const SHOT_PAUSE = 1200;
+
+/** Films the page until the returned function is called; frames are laid on a steady 30 images/s clock. */
+async function film(page, file) {
+  const ffmpeg = spawn(
+    "ffmpeg",
+    ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-",
+      "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2:0:0:color=0x06120F",
+      "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", file],
+    { stdio: ["pipe", "ignore", "pipe"] },
+  );
+  let log = "";
+  ffmpeg.stderr.on("data", (d) => (log += d));
+  ffmpeg.stdin.on("error", () => {}); // ffmpeg gone: its exit code tells why
+  const done = new Promise((resolve, reject) => {
+    ffmpeg.on("error", reject);
+    ffmpeg.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg s'est arrêté (${code}) :\n${log}`))));
+  });
+  done.catch(() => {}); // reported when the film stops
+
+  // Chrome sends an image when the page changes; the last one is repeated until the clock reaches the next.
+  const cdp = await page.context().newCDPSession(page);
+  let last = null;
+  let start = null;
+  let written = 0;
+  const writeUntil = (seconds) => {
+    for (const target = Math.round(seconds * FPS); written < target; written++) ffmpeg.stdin.write(last);
+  };
+  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+    start ??= metadata.timestamp;
+    if (last) writeUntil(metadata.timestamp - start);
+    last = Buffer.from(data, "base64");
+  });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 95 });
+  const began = Date.now();
+
+  return async () => {
+    await cdp.send("Page.stopScreencast");
+    if (last) writeUntil((Date.now() - began) / 1000 + 0.5);
+    ffmpeg.stdin.end();
+    await done;
+    return written / FPS;
+  };
+}
+
+async function main() {
+  const name = process.argv[2];
+  if (!name || !SCENARIOS[name]) {
+    console.error(`Usage : node scripts/e2e/video.cjs <${Object.keys(SCENARIOS).join("|")}>`);
+    process.exit(2);
+  }
+  if (spawnSync("ffmpeg", ["-version"]).error) {
+    console.error("ffmpeg est introuvable : il encode la vidéo (paquet ffmpeg du système).");
+    process.exit(2);
+  }
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const file = path.join(OUT_DIR, `${name}-${VIEWPORT.width}x${VIEWPORT.height}.mp4`);
+  const server = await startServer();
+  const browser = await chromium.launch();
+  let problems = [];
+  try {
+    const opened = await openPage(browser, VIEWPORT);
+    problems = opened.problems;
+    const { page } = opened;
+    await openScenario(page, server.url, SCENARIOS[name]);
+    const stop = await film(page, file);
+    try {
+      const gestures = actions(page, { smooth: true });
+      await SCENARIOS[name].run({ ...gestures, shot: () => gestures.wait(SHOT_PAUSE) });
+    } catch (e) {
+      problems.push(`le scénario s'est interrompu : ${String(e.message).split("\n")[0]}`);
+    }
+    const seconds = await stop();
+    console.log(`${file} (${seconds.toFixed(1)} s)`);
+    await opened.context.close();
+  } finally {
+    await browser.close();
+    await server.stop();
+  }
+  for (const p of new Set(problems)) console.log(`  ÉCHEC ${p}`);
+  process.exit(problems.length > 0 ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e.stack || String(e));
+  process.exit(1);
+});

@@ -1,8 +1,12 @@
+// The visual system first: tokens, then element defaults and fonts, then materials.
+import "./ui/styles/tokens.css";
+import "./ui/styles/base.css";
+import "./ui/styles/materials.css";
 import { App as CapApp } from "@capacitor/app";
 import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { createRoot } from "react-dom/client";
-import "./app/fonts.css";
 import { App } from "./app/App";
+import { useNav } from "./app/nav";
 import type { Settings } from "./core/save";
 import { initGame, useGame } from "./core/store";
 import { sound } from "./fx/sound";
@@ -19,6 +23,11 @@ applyVolumes(useGame.getState().save.settings);
 useGame.subscribe((st, prev) => {
   if (st.save.settings !== prev.save.settings) applyVolumes(st.save.settings);
 });
+
+// Development: ?kit opens on the review screen of the visual system.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("kit")) {
+  useNav.getState().go({ t: "replace", s: { id: "kit" } });
+}
 
 // Not awaited: the first render does not wait for the save or the catalog.
 initGame().catch((e) => console.warn("Chargement du jeu impossible.", e));
