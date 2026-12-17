@@ -156,3 +156,29 @@ Task 3: fix round 1/5 (2 addressed, 0 open — report.md trimmed to counts, resu
 Task 3: minor (deferred): report.py hardcodes « au plus 700 px de haut » instead of computing it
 Task 3: note: re-reviewer flagged the fix commit's trailer (implementer's own model) against its own environment's reminder — not an issue: implementers sign with their own model (Task 1 ruling)
 Task 3: complete (commits 0b45384..3f64853, review clean after fix round 1)
+Task 4: dispatched (base f000412, implementer)
+Task 4: implementer stopped by the usage limit mid-work (uncommitted tree kept); resumed after the reset
+Controller check (data, before T5): foot.json matches the T5 interfaces (2 456 cards, 266 G, 0 missing club/nation/league); 1 club under 16 cards (Le Mans 133848, 5 cards) → R2 applies
+Task 1: minor (deferred, confirmed in data): club short fallback gives Le Mans « LE  » (trailing space) and duplicates MON (Monaco, Monza) and PAR (Paris FC, Parma) — must be fixed before the match screens show shorts (T20) or in the final wave
+Task 4: implementer DONE_WITH_CONCERNS 46cc5a3 (vitest 6, pytest 49, build OK, cap sync OK); concerns: facts.py and ratings.py main read the deleted cards.json; fonts via src/app/fonts.css; not run on a device
+Task 4: 46cc5a3 pushed (no keys, builds or password in the diff)
+Ruling: the dead pipeline entry points are T4's to clean (the task deleted their inputs): delete facts.main, ratings.main + V2/OVERRIDES, the old pipeline/overrides.json; keep all helpers; README/docs left to T26/T18 — why: a CLI that crashes on a missing file is a defect this task introduced — cost if wrong: one small extra commit
+Task 4: pre-review fix dispatched (resume implementer): dead entry points + headless smoke run
+Task 1/4: minor (deferred): ratings.py keeps helpers only the deleted main used (mma_records, foot_levels, *_profile…) — prune or reuse when other sports come back
+Task 4: pre-review fix DONE f67f44c (pytest 49, vitest 6, build OK, cap sync OK; headless smoke 390×844: collection fallback, no console or page errors; fallback back control now always shown, pop is a no-op at the root) — pushed
+Task 4: review dispatched  on f000412..f67f44c (package without images, lockfile body and deleted-file contents)
+Task 4: review — spec ✅, quality Approved-with-1-Important: (1) back button minimises during a match when the match is the only screen (listener checks length before the match guard)
+Task 4: ⚠️ resolved by controller: cap sync confirmed by the regenerated gradle files; test evidence is in the report (fix round re-runs them); safe areas — .screen insets use env(safe-area-inset-*) (app.css:21), so screens respect the bars; only the sheet content lacks the bottom inset (Minor 2 below); no emulator here, T7 shots.cjs measures overflow and T26 runs on device
+Task 4: minor (deferred → carry to T7): clipPath polygon stays applied at rest (App.tsx:673): clips focus rings and shadows at the edges, one compositing layer per screen; animate to none at the end
+Task 4: minor (deferred → carry to T7 and the first task that opens a sheet): .shell safe-area padding is dead (screens use their own inset); .layers-sheet > div has no bottom safe-area padding, sheet content can sit under the system nav bar
+Task 4: minor (deferred → carry to the first task that opens a sheet): the Android back button does not close an open Layers sheet
+Task 4: minor (deferred): Layers.tsx calls useLayers() without a selector (re-renders on any store change)
+Task 4: minor (deferred): replace with the same screen id does not animate (key = stack length + id)
+Task 4: minor (deferred): stale comments: pipeline/scoring.py:42 points to deleted src/game/cards.ts; pipeline/ratings.py:32 mentions deleted DESIGN-V2
+Task 4: minor (deferred): Layers.tsx has no test (toast replacement and expiry, fake timers)
+Task 4: fix round 1/5 dispatched (resume implementer): finding 1; FIX_BASE f67f44c
+Task 4: fix round 1 implementer DONE 6c6d6b7 (vitest src/app 9 passed, RED 3 failed first; build OK) — pushed
+Task 4: re-review dispatched  on f67f44c..6c6d6b7
+Task 4: fix round 1/5 (1 addressed, 0 open — back button now does nothing during a match whatever the stack: pure backAction(stack) in nav.ts, 3 tests; commits f67f44c..6c6d6b7)
+Task 4: note: re-reviewer flagged the fix commit's trailer (implementer's own model) — not an issue (Task 1 ruling)
+Task 4: complete (commits f000412..6c6d6b7, review clean after fix round 1)
