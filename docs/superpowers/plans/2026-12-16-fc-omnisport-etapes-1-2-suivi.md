@@ -182,3 +182,13 @@ Task 4: re-review dispatched  on f67f44c..6c6d6b7
 Task 4: fix round 1/5 (1 addressed, 0 open — back button now does nothing during a match whatever the stack: pure backAction(stack) in nav.ts, 3 tests; commits f67f44c..6c6d6b7)
 Task 4: note: re-reviewer flagged the fix commit's trailer (implementer's own model) — not an issue (Task 1 ruling)
 Task 4: complete (commits f000412..6c6d6b7, review clean after fix round 1)
+Ruling: T5 index lists (byClub, byPos, byRarity) sort by note desc, ties by name (localeCompare fr) — why: stable order for every later screen — cost if wrong: one comparator change
+Ruling: T5 STAT_LABELS for the 6 other sports come from the spec's table (4.1), F1 uses the driver labels — why: Record<Sport, …> needs all 7 and the spec names them — cost if wrong: labels edited when those sports arrive
+Task 5: dispatched (base b1ee5c1, implementer) with R2
+Task 5: implementer DONE 384d034 (vitest src/data 11, full 20, build OK); notes: /// <reference types="node" /> in catalog.test.ts (tsc -b lacked node types), catalog.ts re-exports the types — pushed
+Task 5: review dispatched  on b1ee5c1..384d034
+Task 5: review — spec ✅, quality Approved, 0 Critical/Important
+Task 5: ⚠️ resolved by controller: `npx vitest run src/data` → 11 passed; real data has 1 club of 96 under 16 cards (98,96 % ≥ 95 %), minimum 5 (Le Mans)
+Task 5: minor (deferred): catalog.test.ts unstubs the fetch global at the end of each test instead of afterEach (a failed assertion leaks the stub)
+Task 5: minor (deferred): no test for a duplicate card id or a non-ok response without status; `!` on byPos.get("G") gives an unclear failure
+Task 5: complete (commits b1ee5c1..384d034, review clean)
