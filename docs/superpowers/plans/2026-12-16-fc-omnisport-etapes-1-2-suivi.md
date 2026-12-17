@@ -192,3 +192,19 @@ Task 5: ⚠️ resolved by controller: `npx vitest run src/data` → 11 passed; 
 Task 5: minor (deferred): catalog.test.ts unstubs the fetch global at the end of each test instead of afterEach (a failed assertion leaks the stub)
 Task 5: minor (deferred): no test for a duplicate card id or a non-ok response without status; `!` on byPos.get("G") gives an unclear failure
 Task 5: complete (commits b1ee5c1..384d034, review clean)
+Ruling: T6 migrate throws SaveError for a non-object, a missing/non-numeric v or v > SAVE_VERSION; otherwise keeps known fields only, each wrong field → newSave default (coins 1 000), ranges clamped — why: "inutilisable" needs a line and a bad field must never cost the player more than that field — cost if wrong: migrate rule tweak
+Ruling: T6 default settings sfx 0.8, ambience 0.5, haptics on, reduceMotion off, speed 1 — why: the plan gives none — cost if wrong: defaults edited in T24 settings
+Ruling: T6 unreadable save also written once under "fc-save-broken" (saveStorage(key = "fc-save")) — why: otherwise the new game's first write erases the only copy before the player can export it — cost if wrong: one optional parameter
+Ruling: T6 initGame rejects when the catalog fails (save already loaded); a failed write retries after 2 s with one console.warn, never console.error — why: capture scripts fail on console errors; the boot screen (T24) shows the error — cost if wrong: small store change
+Task 6: dispatched (base 40629fa, implementer)
+Task 6: implementer DONE 247d4b5 (vitest 38 passed, 17 in src/core; tsc and build clean); notes: store debounce test with mocks, dev hook also guarded by typeof window; export = base64 of "<fnv1a hex>\n<json>" — pushed
+Task 6: review dispatched  on 40629fa..247d4b5
+Task 6: review — spec ✅, quality Approved, 0 Critical/Important
+Task 6: ⚠️ resolved by controller: `npx vitest run src/core` → 18 passed (4 files); useNav (nav.ts:37) and loadCatalog (catalog.ts:44) exported
+Task 6: note: extra deterministic tests beyond the brief's list (shuffle, hashSeed, int bounds, msUntilNextDay, more weekKey cases) — kept
+Task 6: minor (deferred): store retry/warn-once/flush/initGame (broken save, catalog rejection), importSave bad JSON or checksum, non-finite v — untested
+Task 6: minor (deferred): repairOwned writes out[id] on a plain object, an id "__proto__" would be lost (ids are controlled)
+Task 6: minor (deferred): a failed write's 2 s retry replaces a newer 400 ms timer (newer change saved up to 2 s later); writes not serialized (overlapping async flushes could finish out of order)
+Task 6: minor (deferred): web build has no visibilitychange flush (pause is native only); the pause-listener .catch swallows a registration failure
+Task 6: minor (deferred): a rejected storage.read() makes initGame reject without the broken-save backup
+Task 6: complete (commits 40629fa..247d4b5, review clean)
