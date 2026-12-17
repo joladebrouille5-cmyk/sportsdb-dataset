@@ -98,6 +98,7 @@ Visual reference validated by the user (pack opening, cards; minus the full-body
 - Ruling R20: the T2 top-40 test names Lamine Yamal instead of Mohamed Salah — the December 2026 data has Salah at Trabzonspor, outside the 5 leagues — none.
 - Ruling R21 (amends R19): R19's re-normalisation applies only to a player with a record (any honours or milestones on file); with neither a wage nor a record the wage counts as the bottom percentile, as before R19 — after R19, 109 such players (academy and fringe) rose to 56–71 and 40 became Argent (Real Madrid, Arsenal, Chelsea academy players at 70–71) on club strength alone, with no evidence of level — a few genuine unpaid prospects stay Bronze if wrong.
 - Ruling R22: no general weekly-wage heuristic; the data's weekly-looking wages are handled one by one: Kean already by override, Zaïre-Emery left (2 notes off), De Ketelaere (73, £48,348) gets a note override with the reason « salaire hebdomadaire dans les données » — only 3 of 2 320 paid players look weekly, the other low wages are real youth wages — none.
+- Ruling R23: card HD images are ~500 px, not 720 (TheSportsDB cutouts are at most 500 px and nothing is upscaled); `imgHi` stays (AVIF of the full source, sharper than the 360 WebP) and every UI task sizes images from their natural pixels × 1.25 in device pixels (R8, R9): a large bust box is at most ~625 device px tall (≈ 225 CSS px at DPR 2.75); section visuals are ≤ 500 px (tennis 181×487) — T9, T10, T15, T17 dispatches carry this — smaller large-card busts than the spec imagined if wrong.
 
 ## Tasks
 Task 1: dispatched (base ac483df, implementer)
@@ -138,3 +139,20 @@ Task 2: minor (deferred): card_facts `_arrival` says « Formé au club » for an
 Task 2: minor (deferred): facts.py main loops over RATINGS_KINDS, so only foot.py --fetch fills the new "teams" cache
 Task 2: minor (deferred): card_facts CITY_FR is a static list (~110 cities); other foreign city names print as the data writes them
 Task 2: complete (commits 6d753d2..a5cc469, review clean after fix round 1)
+Task 3: dispatched (base 0b45384, implementer)
+Task 3: implementer DONE_WITH_CONCERNS e223556 (49 passed); HD sources max 500 px (755 « 720 px » AVIF are ~500 px); 1 card 257×300; sections ≤ 500 px (tennis 181×487); 56 MB new folders
+Task 3: backdrop #2 checked by controller: the shipped stades/2.webp is the Stadium of Light at sunset, match on (picks.png tile 2 showed an older pick, the empty Etihad); kept
+Task 3: review dispatched  on 0b45384..e223556 (package without images and foot.json)
+Task 3: review — spec ✅, quality Approved with 2 Important: (1) report.md commits a 780-line list of 762 undersized images (noisy diff every run); (2) export resume keyed on file existence only (stale exports if a source URL or a setting changes, unless --force)
+Task 3: ⚠️ resolved by controller: backdrops viewed (picks.png: 11 of 12 tiles match backdrops.json; #2 checked on the shipped file) — interior match views, no watermark; foot.json content is covered by the T2/T3 tests
+Task 3: minor (deferred): images.download caches any bytes without checking they decode as an image
+Task 3: minor (deferred): the PNG-repair test asserts only that some exception occurs, not the path load() repairs; repair skipped if the failure comes at .load()/.convert()
+Task 3: minor (deferred): _job returns an unused size; test_images does not check HD RGBA nor pin the backdrops beyond width 1280
+Task 3: minor (deferred): 25 HD files are 539–651 × 700 px (R23's "about 500" is approximate: UI caps from each file's real size)
+Task 3: minor (deferred): foot.py writes foot.json before the images are made (a failed image leaves a catalogue pointing at a missing file; run exits 1)
+Task 3: fix round 1/5 dispatched (resume implementer): findings 1-2; FIX_BASE e223556
+Task 3: fix round 1 implementer DONE 3f64853 (50 passed)
+Task 3: fix round 1/5 (2 addressed, 0 open — report.md trimmed to counts, resume caveat documented in help/comment/report; commits e223556..3f64853)
+Task 3: minor (deferred): report.py hardcodes « au plus 700 px de haut » instead of computing it
+Task 3: note: re-reviewer flagged the fix commit's trailer (implementer's own model) against its own environment's reminder — not an issue: implementers sign with their own model (Task 1 ruling)
+Task 3: complete (commits 0b45384..3f64853, review clean after fix round 1)
