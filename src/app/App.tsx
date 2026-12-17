@@ -2,7 +2,7 @@ import { App as CapApp } from "@capacitor/app";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect } from "react";
 import { Layers } from "./Layers";
-import { useNav, type Screen } from "./nav";
+import { backAction, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
 import "./app.css";
 
@@ -36,9 +36,9 @@ export function App() {
   // Android back button: pop, or minimise at the root; never leaves a running match.
   useEffect(() => {
     const handle = CapApp.addListener("backButton", () => {
-      const { stack: st } = useNav.getState();
-      if (st.length > 1) go({ t: "pop" });
-      else void CapApp.minimizeApp();
+      const action = backAction(useNav.getState().stack);
+      if (action === "pop") go({ t: "pop" });
+      else if (action === "minimise") void CapApp.minimizeApp();
     });
     return () => void handle.then((h) => h.remove());
   }, [go]);

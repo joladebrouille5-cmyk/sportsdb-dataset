@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { navReducer, type NavState } from "./nav";
+import { backAction, navReducer, type NavState } from "./nav";
 
 const at = (...ids: NavState["stack"]): NavState => ({ stack: ids, dir: 0 });
 
@@ -35,5 +35,20 @@ describe("navReducer", () => {
     const st = navReducer(at({ id: "hub" }, { id: "card", cardId: "x" }), { t: "tab", tab: "store" });
     expect(st.stack).toEqual([{ id: "store" }]);
     expect(st.dir).toBe(0);
+  });
+});
+
+describe("backAction", () => {
+  it("does nothing during a match, even alone on the stack", () => {
+    expect(backAction([{ id: "match" }])).toBe("nothing");
+    expect(backAction([{ id: "hub" }, { id: "match" }])).toBe("nothing");
+  });
+
+  it("minimises on a one-screen stack", () => {
+    expect(backAction([{ id: "hub" }])).toBe("minimise");
+  });
+
+  it("pops on a two-screen stack", () => {
+    expect(backAction([{ id: "hub" }, { id: "store" }])).toBe("pop");
   });
 });
