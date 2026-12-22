@@ -7,6 +7,35 @@ async function setSave(page, fields) {
   await page.evaluate((f) => window.__fc.setSave({ ...window.__fc.getSave(), ...f }), fields);
 }
 
+/**
+ * What a card shows while `during` runs, frame by frame and without repeats: « recto Kane », « verso Kane », or
+ * « verso vide » for a side that is turned to the eye with nothing on it.
+ */
+async function sidesShown(page, selector, during) {
+  await page.evaluate((selector) => {
+    const seen = (window.__sides = []);
+    const look = () => {
+      if (window.__sides !== seen) return;
+      const card = document.querySelector(selector);
+      const facing = new DOMMatrix(getComputedStyle(card.querySelector(".card-turn")).transform).m11;
+      const shown = [...card.querySelectorAll(".card-side")].flatMap((side, i) => {
+        if (getComputedStyle(side).visibility !== "visible" || (i === 0 ? facing : -facing) <= 0) return [];
+        return `${i === 0 ? "recto" : "verso"} ${side.querySelector(".card-name")?.textContent ?? "vide"}`;
+      });
+      const now = shown.join(" et ") || "rien";
+      if (seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, selector);
+  await during();
+  return page.evaluate(() => {
+    const seen = window.__sides;
+    window.__sides = null;
+    return seen;
+  });
+}
+
 module.exports = {
   // The review screen of the visual system: every base component in each of its states.
   kit: {
@@ -82,6 +111,15 @@ module.exports = {
 
       await scrollTo("#kit-minis");
       await shot("mini-cartes");
+
+      // A turned card that receives another player shows his front at once, and so does the first one coming back.
+      await scrollTo("#kit-suite");
+      await tap("#kit-suite .card");
+      for (const change of ["verso Kane, recto Aubameyang", "recto Aubameyang, recto Kane"]) {
+        const sides = await sidesShown(page, "#kit-suite .card", () => tap("#kit-suite .btn"));
+        if (sides.join(", ") !== change) throw new Error(`joueur suivant : vu « ${sides.join(", ")} », attendu « ${change} »`);
+      }
+      await shot("joueur-suivant");
     },
   },
 };

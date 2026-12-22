@@ -263,3 +263,11 @@
 .kit-cards--76 {
   grid-template-columns: repeat(4, 76px);
 }
+/* One card that changes player, and what changes it. */
+.kit-paged {
+  display: grid;
+  grid-template-columns: 160px auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-16);
+}

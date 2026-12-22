@@ -322,14 +322,19 @@ function Turn({ flipped, front, back }: { flipped: boolean; front: ReactNode; ba
   );
 }
 
+/** The turn of a card nobody has tapped yet. */
+const NEVER_TURNED = { id: "", flipped: false };
+
 /**
  * A player's card. It takes the width of the box that holds it and keeps its proportions (100 × 146); its material
  * says its rarity. See card.css for how it is drawn.
  */
 export const CardView = memo(function CardView({ card, size, tilt = false, flippable = false }: CardViewProps) {
-  // Kept with the id of the card, so that another one shown in its place starts on its front.
-  const [turned, setTurned] = useState({ id: "", flipped: false });
+  // Kept with the id of the card: another one shown in its place starts on its front, and so does the first one if it
+  // comes back, since a change of card forgets the turn.
+  const [turned, setTurned] = useState(NEVER_TURNED);
   const known = turned.id === card.id;
+  if (!known && turned !== NEVER_TURNED) setTurned(NEVER_TURNED);
   const flipped = known && turned.flipped;
   const lean = useRef<HTMLDivElement>(null);
   useTilt(lean, { max: 12, enabled: tilt });
@@ -354,7 +359,8 @@ export const CardView = memo(function CardView({ card, size, tilt = false, flipp
     >
       {tilt || flippable ? (
         <div ref={lean} className="card-lean">
-          {flippable ? <Turn flipped={flipped} front={front} back={back} /> : front}
+          {/* Another card is another object: it does not inherit the angle of the one before. */}
+          {flippable ? <Turn key={card.id} flipped={flipped} front={front} back={back} /> : front}
         </div>
       ) : (
         front

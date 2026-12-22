@@ -42,6 +42,8 @@ const SMALL = [
   "foot:34196608", "foot:34194308", "foot:34154871",
 ];
 const MEDIUM = ["foot:34196608", "foot:34175829", "foot:34154871", "foot:34145514"];
+/** Two players shown in turn by the same card. */
+const PAGED = ["foot:34146220", "foot:34154871"];
 
 /** The packs as the spec prices them (spec 8). */
 const PACKS = {
@@ -64,6 +66,7 @@ function KitScreen({ catalog }: { catalog: Catalog }) {
   const [tab, setTab] = useState<TabId>("collection");
   const [sheet, setSheet] = useState(false);
   const [wallet, setWallet] = useState(2650);
+  const [paged, setPaged] = useState(0);
   const backdrops = catalog.backdrops;
   const star = catalog.byRarity.get(3)?.[0] ?? catalog.cards[0]!;
   const card = (id: string) => catalog.byId.get(id)!;
@@ -293,6 +296,15 @@ function KitScreen({ catalog }: { catalog: Catalog }) {
                 <MiniCard card={card("foot:34146220")} pos="G" fit={0.8} onPress={noop} />
               </div>
             </Specimen>
+          </Section>
+
+          <Section id="kit-suite" title="Joueur suivant">
+            <div className="kit-paged">
+              <CardView card={card(PAGED[paged]!)} size="m" flippable />
+              <Button kind="secondary" onPress={() => setPaged((n) => (n + 1) % PAGED.length)}>
+                Suivant
+              </Button>
+            </div>
           </Section>
         </div>
         <NavBar current={tab} onSelect={setTab} />
