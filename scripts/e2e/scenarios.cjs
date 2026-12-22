@@ -3,6 +3,8 @@
 // video for video.cjs. The gestures (scrollTo, tap, drag, hold, wait) come from harness.cjs.
 
 /** The save as the app holds it, with some fields replaced. */
+const { actions } = require("./harness.cjs");
+
 async function setSave(page, fields) {
   await page.evaluate((f) => window.__fc.setSave({ ...window.__fc.getSave(), ...f }), fields);
 }
@@ -278,9 +280,14 @@ module.exports = {
   etape1: {
     url: "?kit",
     ready: "[data-kit-ready]",
-    prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
+    async prepare(page) {
+      await setSave(page, { owned: clubOf200(), coins: 3200 });
+      // The video opens on the cards: what is above them on the Kit is workshop material.
+      await actions(page, { smooth: false }).scrollTo("#kit-cartes .card:nth-child(1)", 40);
+    },
     async run({ page, shot, scrollTo, tap, wait }) {
-      for (let n = 1; n <= 4; n++) {
+      await wait(900);
+      for (let n = 2; n <= 4; n++) {
         await scrollTo(`#kit-cartes .card:nth-child(${n})`, 40);
         await wait(300);
       }
