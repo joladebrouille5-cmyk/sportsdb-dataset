@@ -95,9 +95,12 @@ function Stat({ label, value, delay }: { label: string; value: number; delay: nu
   const reduce = useReducedMotion();
   const entered = useScreenEntered();
   useEffect(() => {
+    // Held here: stopping the count calls draw once more, after React has let go of the refs.
+    const text = figure.current!;
+    const bar = fill.current!;
     const draw = (v: number) => {
-      figure.current!.textContent = String(Math.round(v));
-      fill.current!.style.transform = `scaleX(${v / 99})`;
+      text.textContent = String(Math.round(v));
+      bar.style.transform = `scaleX(${v / 99})`;
     };
     if (reduce) {
       draw(value);

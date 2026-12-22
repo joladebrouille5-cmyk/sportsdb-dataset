@@ -460,7 +460,8 @@
   line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
-  color: var(--metal);
+  /* Gold is kept for ratings: the rarity's metal is on the edge and the rules. */
+  color: var(--ivory-2);
 }
 
 /* A card of the club before it is drawn: the plain plate of its material. */

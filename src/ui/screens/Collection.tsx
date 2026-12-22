@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { create } from "zustand";
 import { useLayers } from "../../app/Layers";
 import { useNav } from "../../app/nav";
-import { useScreenEntered } from "../../app/Stage";
+import { useScreenEntered, useScreenLeft } from "../../app/Stage";
 import type { Save } from "../../core/save";
 import { useGame } from "../../core/store";
 import { RARITY_NAMES, type Card, type Catalog, type Rarity } from "../../data/catalog";
@@ -212,10 +212,12 @@ function Tools({ catalog }: { catalog: Catalog }) {
     showSearch(on);
   };
   // The Android back button closes the search before it leaves the screen.
+  // Not while a card is coming in over this screen: Retour then turns the card back.
   const entered = useScreenEntered();
+  const gone = useScreenLeft();
   useEffect(() => {
-    if (searching && entered) return closeOnBack(() => showSearch(false));
-  }, [searching, entered]);
+    if (searching && entered && !gone) return closeOnBack(() => showSearch(false));
+  }, [searching, entered, gone]);
 
   return (
     <div className="col-tools">

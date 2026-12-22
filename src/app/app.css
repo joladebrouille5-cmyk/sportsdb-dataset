@@ -30,13 +30,14 @@
 .screen[data-phase="waiting"] {
   pointer-events: none;
 }
-.screen:not([data-phase="there"]) {
+.screen:not([data-phase="there"], [data-phase="under"]) {
   will-change: transform, opacity;
 }
 .screen[data-phase="waiting"] .backdrop-photo {
   transition: none;
 }
-.screen[data-leaving] {
+.screen[data-phase="under"],
+.screen[data-phase="leaving"] {
   pointer-events: none;
 }
 

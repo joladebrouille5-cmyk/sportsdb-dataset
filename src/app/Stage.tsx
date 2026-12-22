@@ -1,5 +1,16 @@
 import { motion, useAnimationControls } from "motion/react";
 import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  entered,
+  entering,
+  initStage,
+  left,
+  navigate,
+  type Dir,
+  type Layer,
+  type Shown,
+  type StageState,
+} from "./stageState";
 
 /*
  * The screens and the way from one to the next. The screen being left stays in full view while the next one is
@@ -13,81 +24,88 @@ const PICTURES_MS = 250;
 const WIPE_FROM = "polygon(0% 0%, 0% 0%, -30% 100%, -30% 100%)";
 const WIPE_TO = "polygon(0% 0%, 130% 0%, 100% 100%, -30% 100%)";
 
-const Entered = createContext(true);
+/** Where a screen stands: the phases of the one asked for, and the two ways of being another. */
+type Role = StageState<unknown>["phase"] | "under" | "leaving";
+
+const Role = createContext<Role>("there");
 
 /** False while the screen is being built out of sight: its own entrance starts when this turns true. */
 export function useScreenEntered(): boolean {
-  return useContext(Entered);
+  return useContext(Role) !== "waiting";
 }
 
-export interface Layer<S> {
-  key: string;
-  screen: S;
+/** True once another screen has been asked for over or in place of this one. */
+export function useScreenLeft(): boolean {
+  const role = useContext(Role);
+  return role === "under" || role === "leaving";
+}
+
+/** Follows the navigation: `state` says which screens are in the page (stageState.ts). */
+export function useStage<S>(layer: Layer<S>, dir: Dir) {
+  const [state, setState] = useState(() => initStage(layer));
+  const next = navigate(state, layer, dir);
+  // Adjusted while rendering, so that no frame is painted with the screens of before.
+  if (next !== state) setState(next);
+  return [next, setState] as const;
 }
 
 export interface StageProps<S> {
-  layer: Layer<S>;
-  /** 1 forward, -1 back, 0 another tab. */
-  dir: 1 | -1 | 0;
+  stage: ReturnType<typeof useStage<S>>;
   /** Seconds of the entrance; 0 under reduced motion. */
   duration: number;
   render: (screen: S) => ReactNode;
-  /** The screen on view changes: called as the new one starts to enter. */
-  onEnter: (layer: Layer<S>) => void;
 }
 
-/** Shows `layer`, keeping the one before it underneath until the new one has entered. */
-export function Stage<S>({ layer, dir, duration, render, onEnter }: StageProps<S>) {
-  const [settled, setSettled] = useState(layer);
-  const under = settled.key === layer.key ? null : settled;
-  // In this order, and keyed: the screen that becomes the one underneath keeps its state.
-  return [under, layer].map(
-    (l) =>
-      l && (
-        <Screen
-          key={l.key}
-          leaving={l === under}
-          first={l.key === settled.key}
-          dir={dir}
-          duration={duration}
-          onEnter={() => onEnter(l)}
-          onEntered={() => setSettled(l)}
-        >
-          {render(l.screen)}
-        </Screen>
-      ),
+export function Stage<S>({ stage: [state, setState], duration, render }: StageProps<S>) {
+  const { under, top, phase, leaving } = state;
+  const screen = (l: Shown<S>, role: Role) => (
+    // Keyed by its number: a screen keeps its state as it changes role.
+    <Screen
+      key={l.n}
+      role={role}
+      dir={l.dir}
+      duration={duration}
+      onEntering={() => setState((s) => entering(s, l.n))}
+      onEntered={() => setState((s) => entered(s, l.n))}
+      onLeft={() => setState((s) => left(s, l.n))}
+    >
+      {render(l.screen)}
+    </Screen>
   );
+  // From the bottom up.
+  return [under && screen(under, "under"), screen(top, phase), leaving && screen(leaving, "leaving")];
 }
 
 interface ScreenProps {
   children: ReactNode;
-  leaving: boolean;
-  /** Already on view when it is mounted: nothing to wait for. */
-  first: boolean;
-  dir: 1 | -1 | 0;
+  role: Role;
+  dir: Dir;
   duration: number;
-  onEnter: () => void;
+  onEntering: () => void;
   onEntered: () => void;
+  onLeft: () => void;
 }
 
-function Screen({ children, leaving, first, dir, duration, onEnter, onEntered }: ScreenProps) {
+function Screen({ children, role, dir, duration, onEntering, onEntered, onLeft }: ScreenProps) {
   const ref = useRef<HTMLElement>(null);
   const controls = useAnimationControls();
   const [mounted, setMounted] = useState(false);
-  const [phase, setPhase] = useState<"waiting" | "entering" | "there">(first ? "there" : "waiting");
-  const latest = useRef({ dir, duration, onEnter, onEntered });
+  /** On view when it was mounted: nothing to set before the first paint. */
+  const [first] = useState(role === "there");
+  const latest = useRef({ duration, onEntering, onEntered, onLeft });
   useLayoutEffect(() => {
-    latest.current = { dir, duration, onEnter, onEntered };
+    latest.current = { duration, onEntering, onEntered, onLeft };
   });
 
   // Set by hand: React 18 does not know the attribute.
+  const off = role === "under" || role === "leaving";
   useLayoutEffect(() => {
-    ref.current!.inert = leaving;
-  }, [leaving]);
+    ref.current!.inert = off;
+  }, [off]);
 
   // Once its content is there: the pictures it holds, then one painted frame.
   useEffect(() => {
-    if (!mounted || phase !== "waiting") return;
+    if (!mounted || role !== "waiting") return;
     let gone = false;
     const frame = () => new Promise((done) => requestAnimationFrame(done));
     const ready = async () => {
@@ -100,55 +118,58 @@ function Screen({ children, leaving, first, dir, duration, onEnter, onEntered }:
       ]);
       await frame();
       await frame();
-      if (!gone) setPhase("entering");
+      if (!gone) latest.current.onEntering();
     };
     void ready();
     return () => {
       gone = true;
     };
-  }, [mounted, phase]);
+  }, [mounted, role]);
 
   useLayoutEffect(() => {
-    if (phase !== "entering") return;
-    const { dir, duration, onEnter, onEntered } = latest.current;
-    onEnter();
+    if (role === "waiting") return;
+    // In place, or covered while it was still coming: whole, unclipped (focus rings, shadows), no layer of its own.
+    if (role === "there" || role === "under") {
+      controls.stop();
+      controls.set({ opacity: 1, x: 0, clipPath: "none" });
+      return;
+    }
+    const { duration, onEntered, onLeft } = latest.current;
+    const done = role === "entering" ? onEntered : onLeft;
     let gone = false;
     const run = async () => {
       if (duration > 0) {
-        controls.set(dir === 0 ? { opacity: 1, clipPath: WIPE_FROM } : { opacity: 0.001, x: 24 * dir });
-        await controls.start(
-          dir === 0 ? { clipPath: WIPE_TO } : { opacity: 1, x: 0 },
-          { duration, ease: "easeOut" },
-        );
+        const away = dir === 0 ? { clipPath: WIPE_FROM } : { opacity: 0, x: 24 * dir };
+        if (role === "entering") {
+          controls.set(dir === 0 ? { opacity: 1, clipPath: WIPE_FROM } : { opacity: 0.001, x: 24 * dir });
+        }
+        // Leaving is the entrance played back, from wherever it had got to.
+        const to = role === "leaving" ? away : dir === 0 ? { clipPath: WIPE_TO } : { opacity: 1, x: 0 };
+        await controls.start(to, { duration, ease: "easeOut" });
       }
-      if (gone) return;
-      // At rest nothing is clipped (focus rings, shadows) and the screen keeps no layer of its own.
-      controls.set({ opacity: 1, x: 0, clipPath: "none" });
-      setPhase("there");
-      onEntered();
+      if (!gone) done();
     };
     void run();
     return () => {
       gone = true;
     };
-  }, [phase, controls]);
+  }, [role, dir, controls]);
 
   return (
     <motion.main
       ref={ref}
       className="screen"
-      data-phase={phase}
-      data-leaving={leaving || undefined}
+      data-phase={role}
       initial={first ? false : { opacity: 0.001 }}
       animate={controls}
     >
-      <Entered.Provider value={phase !== "waiting"}>
+      <Role.Provider value={role}>
         <Suspense fallback={null}>
           {children}
           {/* Mounted with the content, once its code has come. */}
           <Mounted onMounted={() => setMounted(true)} />
         </Suspense>
-      </Entered.Provider>
+      </Role.Provider>
     </motion.main>
   );
 }

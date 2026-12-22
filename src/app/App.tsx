@@ -1,6 +1,6 @@
 import { App as CapApp } from "@capacitor/app";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useReducedMotion } from "../fx/motion";
 import { closeTopSheet, hasOpenSheet } from "../ui/components/Sheet";
 import { NavBar } from "../ui/components/NavBar";
@@ -8,7 +8,8 @@ import { TopBar } from "../ui/components/TopBar";
 import { Layers } from "./Layers";
 import { backAction, tabOf, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
-import { Stage } from "./Stage";
+import { Stage, useStage } from "./Stage";
+import { barTab, onView } from "./stageState";
 import "./app.css";
 
 /** Shown for a screen whose component is not registered yet: its title and a back button. */
@@ -30,10 +31,9 @@ export function App() {
   const reduce = useReducedMotion();
   const top = stack[stack.length - 1]!;
   const layer = { key: `${stack.length}:${top.id}`, screen: top };
-  // The screen on view, which is the one being left until the next is ready to enter: the bar follows it, except
-  // from tab to tab, where its marker answers the finger at once.
-  const [seen, setSeen] = useState(layer);
-  const tab = tabOf(top) && tabOf(seen.screen) ? tabOf(top) : tabOf(seen.screen);
+  const stage = useStage(layer, dir);
+  // The bar follows the screen on view, which is the one being left until the next is ready to enter.
+  const tab = barTab(top, onView(stage[0]).screen);
 
   // CSS animations and transitions read the same setting from <html> (src/ui/styles/base.css).
   useEffect(() => {
@@ -57,13 +57,7 @@ export function App() {
     // The in-game setting (or the phone's) turns off every transform and layout animation of motion/react.
     <MotionConfig reducedMotion={reduce ? "always" : "never"}>
       <div className="shell">
-        <Stage
-          layer={layer}
-          dir={dir}
-          duration={d}
-          render={(screen) => <ScreenView screen={screen} />}
-          onEnter={setSeen}
-        />
+        <Stage stage={stage} duration={d} render={(screen) => <ScreenView screen={screen} />} />
         {/* One bar for all the tabs, so that its marker slides; it sinks out of the way of a pushed screen. */}
         <AnimatePresence initial={false}>
           {tab && (

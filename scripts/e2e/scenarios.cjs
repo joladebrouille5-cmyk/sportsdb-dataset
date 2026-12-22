@@ -190,6 +190,88 @@ module.exports = {
     },
   },
 
+  // Going elsewhere while a screen is still coming in: what is on view, what is under it, and the bar. Every screen
+  // of the game goes through this.
+  navigation: {
+    url: "",
+    ready: "[data-collection-ready]",
+    prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
+    async run({ page, shot, wait }) {
+      /** The screens in the page, from the bottom up, and whether the bar of the tabs is in place. */
+      const view = () =>
+        page.evaluate(() => ({
+          screens: [...document.querySelectorAll("main.screen")].map((m) => ({
+            title: m.querySelector("h1")?.textContent ?? "",
+            phase: m.dataset.phase,
+          })),
+          bar: (() => {
+            const bar = document.querySelector(".shell-nav");
+            return Boolean(bar && Math.abs(bar.getBoundingClientRect().bottom - window.innerHeight) < 2);
+          })(),
+        }));
+      const names = (v) => v.screens.map((s) => (s.title.startsWith("Carte") ? "Carte" : s.title)).join(" + ");
+      const expect = (v, screens, bar, when) => {
+        if (names(v) !== screens || (bar !== null && v.bar !== bar)) {
+          throw new Error(`${when} : « ${names(v)} », barre ${v.bar ? "là" : "absente"} (attendu « ${screens} »)`);
+        }
+      };
+      const tab = (id) => page.evaluate((t) => window.__fc.go({ t: "tab", tab: t }), id);
+      const entering = () => page.waitForSelector('main[data-phase="entering"]', { state: "attached", polling: "raf" });
+      const openCard = () => page.locator(".col-cell").nth(1).dispatchEvent("click");
+
+      // Back while a card comes in, by its own button then by the phone's: it leaves as it came.
+      for (const [delay, how] of [[100, "bouton"], [200, "téléphone"]]) {
+        await openCard();
+        await entering();
+        await wait(delay);
+        if (how === "bouton") await page.locator('main[data-phase="entering"] .topbar-back').dispatchEvent("click");
+        else await page.evaluate(() => window.__fc.go({ t: "pop" }));
+        const when = `retour (${how}) à ${delay} ms`;
+        expect(await view(), "Collection + Carte", null, `${when}, tout de suite`);
+        await wait(900);
+        expect(await view(), "Collection", true, when);
+        await shot(`retour-${delay}`);
+      }
+
+      // Back as soon as the card is in, while its figures are still running up.
+      await openCard();
+      await page.waitForSelector('main[data-phase="there"] .det-stats', { state: "attached", polling: "raf" });
+      await page.locator(".det-stats").locator("xpath=ancestor::main").locator(".topbar-back").dispatchEvent("click");
+      await wait(900);
+      expect(await view(), "Collection", true, "retour pendant que les notes défilent");
+
+      // Two tabs in quick succession: the one that was coming in stays under the next.
+      await tab("store");
+      await entering();
+      await wait(100);
+      await tab("hub");
+      const two = await view();
+      if (!names(two).startsWith("Boutique")) throw new Error(`deux onglets : « ${names(two)} » au lieu de la boutique dessous`);
+      await wait(900);
+      expect(await view(), "Accueil", true, "deux onglets");
+
+      // A tab then a card: the card is built over the tab, not over the screen left before it.
+      await tab("collection");
+      await entering();
+      await openCard();
+      expect(await view(), "Collection + Carte", null, "onglet puis carte, tout de suite");
+      await wait(900);
+      expect(await view(), "Carte", false, "onglet puis carte");
+      await shot("onglet-puis-carte");
+
+      // The tab pressed again while the bar is sinking out of the way of a card.
+      await page.evaluate(() => window.__fc.go({ t: "pop" }));
+      await wait(900);
+      await openCard();
+      await entering();
+      await wait(100);
+      await tab("collection");
+      await wait(900);
+      expect(await view(), "Collection", true, "onglet touché pendant que la barre descend");
+      await shot("barre-revenue");
+    },
+  },
+
   // The review screen of the visual system: every base component in each of its states.
   kit: {
     url: "?kit",
