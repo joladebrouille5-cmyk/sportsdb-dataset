@@ -1,6 +1,7 @@
 /*
- * Materials, not flat colours (spec 9.1): brushed gold, smoked glass, matte ink with grain. Shapes are cut on the
- * bias like broadcast graphics (spec 15.2): no rounded corners in the game.
+ * Materials, not flat colours (spec 9.1): brushed gold, the bronze, silver, obsidian and gold leaf of the cards,
+ * smoked glass, matte ink with grain. Shapes are cut on the bias like broadcast graphics (spec 15.2): no rounded
+ * corners in the game.
  */
 
 :root {
@@ -69,6 +70,65 @@
     inset 0 1px 0 rgb(255 251 235 / 0.7),
     inset 0 -2px 0 rgb(92 62 14 / 0.35);
   color: var(--ink);
+}
+
+/*
+ * The textures of the next four are written in their rule: a drawing kept in a custom property is parsed again for
+ * every element that uses it, and a grid holds dozens of cards.
+ *
+ * Bronze: deep and red, polished, with straight hairline scratches on the bias (one drawing, 100 × 146).
+ */
+.mat-bronze {
+  background-color: var(--bronze-2);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Cpath d='M74 39.9l161-100.7M-19 34.3l24-14.8M9 171.6l93-58.3M6 109.6l24-14.8M13 40.8l161-100.7M30 185.7l93-58.3M3 138.5l38-23.8M11 69.7l59-37.1M-20 25.5l59-37.1M22 153.4l93-58.3M-4 43.3l24-14.8M93 136.6l161-100.7M30 112.3l161-100.7M-26 83.4l59-37.1M-32 23.9l59-37.1M11 151.6l161-100.7M41 5.2l161-100.7M93 63.5l24-14.8M29 40.4l161-100.7M3 147.2l24-14.8M98 24.3l93-58.3M-47 78l93-58.3M77 91.7l38-23.8M-28 94l161-100.7M14 158.5l59-37.1M-43 66.5l93-58.3M3 128.4l38-23.8M52 152.3l38-23.8M-3 123l93-58.3M46 28.3l161-100.7M-8 153.8l59-37.1M-32 104.5l93-58.3M74 129.5l93-58.3M-51 79.6l93-58.3' stroke='%23fff' stroke-opacity='0.32' stroke-width='0.16'/%3E%3Cpath d='M-15 139.7l161-100.7M69 23.1l38-23.8M93 99.6l93-58.3M-17 104.1l38-23.8M-14 129.5l38-23.8M72 12.3l161-100.7M39 123.6l93-58.3M27 67.5l161-100.7M-3 113.4l38-23.8M20 35.4l38-23.8M59 102l93-58.3M15 65.3l161-100.7M38 141.7l38-23.8M74 55.8l59-37.1M40 168l161-100.7M15 120.1l93-58.3M69 22.8l93-58.3M7 151.9l93-58.3M72 47.9l24-14.8M-37 52.3l59-37.1M29 165.5l93-58.3M20 107.6l93-58.3M44 29.2l38-23.8M-23 98.1l161-100.7M13 12.2l38-23.8M72 129.5l38-23.8M73 65.3l93-58.3M-51 78.8l93-58.3M37 178.5l161-100.7M74 28l24-14.8M-47 40.2l93-58.3M83 49.6l161-100.7M-11 44.5l24-14.8M19 117.1l24-14.8M64 25.2l59-37.1M-35 23.3l38-23.8M-4 158.2l24-14.8M74 45.8l93-58.3M0 28.2l38-23.8M35 161.1l38-23.8' stroke='%23fff' stroke-opacity='0.19' stroke-width='0.26'/%3E%3Cpath d='M43 19.7l38-23.8M92 143.1l161-100.7M27 120.8l93-58.3M56 38.6l93-58.3M-24 24.9l93-58.3M8 159.3l161-100.7M36 78.5l59-37.1M9 31.8l38-23.8M91 8.1l93-58.3M12 84.3l161-100.7M59 145.5l93-58.3M98 57.4l24-14.8M71 101.4l93-58.3M63 42.6l24-14.8M25 3.3l38-23.8M63 133.4l161-100.7M49 79.2l59-37.1M61 162.1l161-100.7M45 108.9l38-23.8M-34 94l38-23.8M40 74.8l161-100.7M81 140.5l59-37.1M24 112.1l93-58.3M8 58.7l59-37.1M43 127.8l38-23.8M-30 109.5l93-58.3M-34 48.8l93-58.3M77 70.1l59-37.1M-26 70.7l161-100.7M68 38.8l93-58.3M-65 58.6l93-58.3M81 58.5l38-23.8M-3 47.8l93-58.3M69 156.3l59-37.1M25 120.4l38-23.8M79 23.3l93-58.3M28 145.9l59-37.1' stroke='%23fff' stroke-opacity='0.11' stroke-width='0.34'/%3E%3Cpath d='M62 142.8l24-14.8M20 132.4l161-100.7M-14 90.4l59-37.1M10 102l93-58.3M32 24.9l38-23.8M31 180.6l161-100.7M91 78.9l59-37.1M-40 97.3l161-100.7M-35 29.9l161-100.7M8 158.5l161-100.7M59 62.8l38-23.8M14 27.2l24-14.8M88 135.1l59-37.1M64 86.3l93-58.3M81 12.5l93-58.3M2 152.4l38-23.8M100 27.7l59-37.1M8 175.8l161-100.7M25 101.7l59-37.1M31 124.8l59-37.1M78 32.1l38-23.8M82 120l161-100.7M46 79.5l93-58.3M16 33.9l24-14.8M26 118.9l59-37.1M34 49.6l161-100.7M8 3l38-23.8M42 135.8l38-23.8M89 42.8l38-23.8M-12 42.7l161-100.7M58 89.7l161-100.7M-3 64.2l93-58.3M63 113.5l161-100.7M71 44.7l161-100.7M15 16.7l161-100.7M66 74.8l93-58.3M8 47.7l93-58.3M69 100.6l161-100.7M-21 92.9l59-37.1M2 15.3l38-23.8' stroke='%23000' stroke-opacity='0.32' stroke-width='0.14'/%3E%3Cpath d='M44 70.8l93-58.3M52 156.1l59-37.1M-19 136.8l93-58.3M47 32.4l161-100.7M39 128.4l93-58.3M61 50.9l93-58.3M-19 37.6l161-100.7M36 29.6l38-23.8M31 123.9l161-100.7M18 68.5l24-14.8M4 13.4l59-37.1M80 56.9l59-37.1M64 3l93-58.3M-10 140.6l93-58.3M-32 90.1l161-100.7M-52 38.9l59-37.1M21 148.3l93-58.3M99 35.7l24-14.8M-25 103.6l38-23.8M63 76.3l38-23.8M-51 83.1l161-100.7M-13 151l161-100.7M14 70l38-23.8M63 130.4l93-58.3M81 55.1l161-100.7M-47 71.4l161-100.7M100 134.7l161-100.7M76 85.6l161-100.7M-19 81.5l93-58.3M52 128.3l24-14.8M43 69.4l24-14.8M28 16.1l24-14.8M52 91.6l24-14.8M15 50.3l24-14.8' stroke='%23000' stroke-opacity='0.19' stroke-width='0.24'/%3E%3Cpath d='M43 142.2l38-23.8M63 66.2l24-14.8M-2 43.6l59-37.1M5 129.4l93-58.3M76 21.5l161-100.7M-32 25.1l59-37.1M98 98.8l59-37.1M35 74.4l59-37.1M-22 47l93-58.3M40 162.1l38-23.8M14 114.2l38-23.8M72 15.2l59-37.1M37 64.2l38-23.8M-13 31.3l59-37.1M58 141.6l93-58.3M54 80.6l59-37.1M40 26l38-23.8M24 126.8l161-100.7M-30 96.5l59-37.1M95 109.2l59-37.1M-30 123.8l59-37.1M40 170.7l161-100.7M86 78.8l93-58.3M52 35.6l38-23.8M-25 111.6l59-37.1M51 0.3l24-14.8M46 94l38-23.8M47 29.8l93-58.3M2 149.1l161-100.7M81 36.3l161-100.7M-23 37.7l93-58.3M14 41.2l93-58.3M0 140.6l24-14.8M-11 84.2l38-23.8M6 10.4l24-14.8M20 91.6l93-58.3M30 21.6l59-37.1M98 70l38-23.8M78 19l38-23.8' stroke='%23000' stroke-opacity='0.11' stroke-width='0.34'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--bronze-1) 36%, var(--bronze-2)), var(--bronze-2) 36%,
+      color-mix(in oklab, var(--bronze-1) 7%, var(--bronze-2))
+    );
+  background-size: 100% 100%;
+  background-blend-mode: soft-light, normal;
+  color: var(--ink);
+}
+
+/* Brushed silver: upright streaks, cold and pale. */
+.mat-silver {
+  background-color: var(--silver-2);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .004' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncG type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncB type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"),
+    linear-gradient(170deg, var(--silver-1), var(--silver-2) 50%, color-mix(in oklab, var(--silver-2) 55%, var(--silver-3)));
+  background-size: 320px 320px, 100% 100%;
+  background-blend-mode: soft-light, normal;
+  color: var(--ink);
+}
+
+/*
+ * Obsidian: polished black glass, seen by what it reflects and by how it breaks. Its drawing, in the proportions of a
+ * card (100 × 146): two shells struck from the edges, their ripples and bright ridges, and a pane of light at the foot.
+ */
+.mat-obsidian {
+  background-color: var(--obsidian-2);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='.95' y1='0' x2='.2' y2='.95'%3E%3Cstop stop-color='%23fff' stop-opacity='0.4'/%3E%3Cstop offset='0.35' stop-color='%23fff' stop-opacity='0.15'/%3E%3Cstop offset='0.75' stop-color='%23fff' stop-opacity='0.03'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='.9' y2='.9'%3E%3Cstop stop-color='%23fff' stop-opacity='0.02'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0.2'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='0' y1='0' x2='1' y2='.25'%3E%3Cstop stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='0.62' stop-color='%23fff' stop-opacity='0.03'/%3E%3Cstop offset='0.63' stop-color='%23fff' stop-opacity='0.1'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0.02'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M50 0C48 24 57 46 75 62C84 70 92 75 100 78V0z'/%3E%3Cpath fill='url(%23b)' d='M0 47C12 51 20 61 20 72C20 84 13 92.5 0 96z'/%3E%3Cpath fill='url(%23c)' d='M0 116h100v30H0z'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='.4'%3E%3Cpath stroke-opacity='0.16' d='M55 -2.8C53 21.2 62 43.2 80 59.2C89 67.2 97 72.2 105 75.2'/%3E%3Cpath stroke-opacity='0.12' d='M60.5 -5.8C58.5 18.2 67.5 40.2 85.5 56.2C94.5 64.2 102.5 69.2 110.5 72.2'/%3E%3Cpath stroke-opacity='0.08' d='M67 -9.4C65 14.6 74 36.6 92 52.6C101 60.6 109 65.7 117 68.7'/%3E%3Cpath stroke-opacity='0.14' d='M-4 47C8 51 16 61 16 72C16 84 9 92.5 -4 96'/%3E%3Cpath stroke-opacity='0.09' d='M-8.5 47C3.5 51 11.5 61 11.5 72C11.5 84 4.5 92.5 -8.5 96'/%3E%3Cpath stroke-opacity='.65' d='M50 0C48 24 57 46 75 62C84 70 92 75 100 78'/%3E%3Cpath stroke-opacity='.45' d='M0 47C12 51 20 61 20 72C20 84 13 92.5 0 96'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(168deg, var(--obsidian-1), var(--obsidian-2) 40%, var(--obsidian-3));
+  background-size: 100% 100%;
+  color: var(--ivory);
+}
+
+/* Gold leaf: beaten foil, creased, that catches the light unevenly. Laid through a mask, never as a whole surface. */
+.mat-leaf {
+  background-color: var(--leaf-2);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='.045' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1.12' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='54'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E"),
+    linear-gradient(
+      121deg,
+      color-mix(in oklab, var(--leaf-1) 78%, var(--leaf-2)), var(--leaf-2) 9%, color-mix(in oklab, var(--leaf-2) 35%, var(--leaf-3)) 19%,
+      var(--leaf-2) 28%, var(--leaf-1) 35%, var(--leaf-2) 42%, var(--leaf-3) 55%, var(--leaf-2) 65%, var(--leaf-1) 73%,
+      var(--leaf-2) 80%, var(--leaf-3) 91%, var(--leaf-2)
+    );
+  background-size: 220px 220px, 100% 100%;
+  background-blend-mode: soft-light, normal;
 }
 
 /* Smoked glass: bars and secondary controls over the scene. */

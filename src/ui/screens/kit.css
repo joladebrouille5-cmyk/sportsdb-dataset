@@ -237,3 +237,29 @@
 .kit-offer-buy {
   width: 100%;
 }
+
+/* Cards at the widths the screens give them: three columns, two, or the slots of the pitch. */
+.kit-cards {
+  display: grid;
+  justify-content: center;
+  gap: var(--sp-8);
+  width: 100%;
+}
+.kit-cards--l {
+  grid-template-columns: 280px;
+  gap: var(--sp-24);
+}
+.kit-cards--s {
+  grid-template-columns: repeat(3, 1fr);
+}
+.kit-cards--m {
+  grid-template-columns: repeat(2, 160px);
+  margin-top: var(--sp-24);
+}
+.kit-cards--64 {
+  grid-template-columns: repeat(5, 64px);
+  gap: 2px;
+}
+.kit-cards--76 {
+  grid-template-columns: repeat(4, 76px);
+}

@@ -13,7 +13,7 @@ module.exports = {
     url: "?kit",
     ready: "[data-kit-ready]",
     prepare: (page) => setSave(page, { coins: 12450 }),
-    async run({ shot, scrollTo, tap, drag, hold, wait }) {
+    async run({ page, shot, scrollTo, tap, drag, hold, wait }) {
       await shot("haut");
 
       await scrollTo("#kit-boutons");
@@ -53,6 +53,35 @@ module.exports = {
       await scrollTo("#kit-fonds");
       await tap("#kit-fonds .kit-row .btn:last-child");
       await shot("fonds");
+
+      // The four materials, then the Élite leaning towards each of two corners, and turned over.
+      const large = (n) => `#kit-cartes .card:nth-child(${n})`;
+      for (const [i, name] of ["bronze", "argent", "or", "elite"].entries()) {
+        await scrollTo(large(i + 1), 16);
+        await shot(`carte-${name}`);
+      }
+      const box = await page.locator(large(4)).boundingBox();
+      const lean = async (x, y) => {
+        await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 20 });
+        await wait(600);
+      };
+      await lean(0.9, 0.12);
+      await shot("carte-inclinee-droite");
+      await lean(0.1, 0.85);
+      await shot("carte-inclinee-gauche");
+      await tap(large(4));
+      await shot("carte-dos");
+      await tap(large(4));
+
+      await scrollTo("#kit-grille");
+      await shot("grille");
+      await scrollTo("#kit-grille .kit-cards--m");
+      await tap("#kit-grille .kit-cards--m .card:nth-child(2)");
+      await tap("#kit-grille .kit-cards--m .card:nth-child(3)");
+      await shot("cartes-moyennes");
+
+      await scrollTo("#kit-minis");
+      await shot("mini-cartes");
     },
   },
 };

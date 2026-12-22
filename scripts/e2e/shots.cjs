@@ -5,7 +5,8 @@
 // Starts its own Vite dev server, captures each `shot()` of the scenario on the two phones of harness.cjs (360×640,
 // and 412×915 drawn under a status bar and a gesture bar), density 2, into SHOTS_DIR, and fails (exit code 1) when
 // an element is hidden by a box that does not mean to hide it or goes off the screen, a text is cut without an
-// intended ellipsis, a text is under 11 px, or the console reports an error.
+// intended ellipsis, a text is under 11 px, an image is shown at more than 1.25 times its size, or the console
+// reports an error.
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
@@ -57,17 +58,26 @@ function pageHelpers() {
     return overflow !== "visible" || cs.clipPath !== "none" || /paint|strict|content/.test(cs.contain);
   };
   /**
+   * Whether a box ends its text with an ellipsis on purpose (a name too long for its place). Never in a button or on
+   * a card: a label or a player's name is always read whole.
+   */
+  const ellipsis = (box) => {
+    const cs = getComputedStyle(box);
+    return cs.textOverflow === "ellipsis" && cs.overflowX !== "visible" && !box.closest(".btn, .card");
+  };
+  /**
    * Whether a box that clips means to hide what runs past it on that axis: a box marked data-bleed (the band a photo
-   * travels in, the window a digit rolls through), or a scroll area in the direction it scrolls, sideways only when
-   * marked data-scroll-x. Any other clipping box (the shell, a screen, a backdrop, a frame) hides by accident.
+   * travels in, the window a digit rolls through), a scroll area in the direction it scrolls, sideways only when
+   * marked data-scroll-x, or a line that ends with an ellipsis. Any other clipping box (the shell, a screen, a
+   * backdrop, a frame) hides by accident.
    */
   const hidesOnPurpose = (box, axis) => {
     if (box.hasAttribute("data-bleed")) return true;
     const cs = getComputedStyle(box);
     if (axis === "y") return /auto|scroll/.test(cs.overflowY);
-    return /auto|scroll/.test(cs.overflowX) && box.hasAttribute("data-scroll-x");
+    return ellipsis(box) || (/auto|scroll/.test(cs.overflowX) && box.hasAttribute("data-scroll-x"));
   };
-  window.__shots = { describe, shown, visuallyHidden, holdsText, clips, hidesOnPurpose };
+  window.__shots = { describe, shown, visuallyHidden, holdsText, clips, ellipsis, hidesOnPurpose };
 }
 
 /**
@@ -125,18 +135,18 @@ function overflowCheck() {
 
 /**
  * No text wider than its box, unless the box ends it with an ellipsis on purpose (a name too long for its place);
- * and no box of text wider than the box that holds it (a label running into its neighbour). A button's label is
- * never cut on purpose: its ellipsis only keeps an unforeseen phone readable, and fails here.
+ * and no box of text wider than the box that holds it (a label running into its neighbour). A button's label and a
+ * player's name on a card are never cut on purpose: an ellipsis there only keeps an unforeseen phone readable, and
+ * fails here.
  */
 function cutTextCheck() {
-  const { describe, shown, visuallyHidden, holdsText } = window.__shots;
+  const { describe, shown, visuallyHidden, holdsText, ellipsis } = window.__shots;
   const out = [];
   for (const el of document.body.querySelectorAll("*")) {
     if (!holdsText(el) || !shown(el) || visuallyHidden(el)) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "inline" || cs.display === "contents") continue;
-    const ellipsis = cs.textOverflow === "ellipsis" && cs.overflowX !== "visible" && !el.closest(".btn");
-    if (el.scrollWidth > el.clientWidth + 1 && !ellipsis) {
+    if (el.scrollWidth > el.clientWidth + 1 && !ellipsis(el)) {
       out.push(`${describe(el)} est coupé (${el.scrollWidth} px de texte pour ${el.clientWidth} px)`);
       continue;
     }
@@ -165,7 +175,47 @@ function textSizeCheck() {
   return out;
 }
 
-const CHECKS = [overflowCheck, cutTextCheck, textSizeCheck];
+/**
+ * No image is shown at more than 1.25 times its own pixels, counted in the pixels of the screen (spec 9.4): the size
+ * that is drawn, which object-fit may make larger or smaller than the box, with the transforms of the moment. Drawings
+ * (SVG) have no pixels to run out of.
+ */
+function imageScaleCheck() {
+  const { shown } = window.__shots;
+  const out = [];
+  for (const img of document.images) {
+    const url = img.currentSrc || img.src;
+    if (!shown(img) || /\.svg([?#]|$)|^data:image\/svg/i.test(url)) continue;
+    const name = `l'image ${decodeURIComponent(url).split("/").slice(-2).join("/")}`;
+    const { naturalWidth, naturalHeight } = img;
+    if (!img.complete || naturalWidth === 0) {
+      if (img.loading !== "lazy") out.push(`${name} ne s'est pas chargée`);
+      continue;
+    }
+    const cs = getComputedStyle(img);
+    const r = img.getBoundingClientRect();
+    const px = (v) => parseFloat(v) || 0;
+    // The content box, enlarged or reduced by the transforms around it.
+    const width = (img.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight)) * (r.width / img.offsetWidth);
+    const height = (img.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom)) * (r.height / img.offsetHeight);
+    const x = width / naturalWidth;
+    const y = height / naturalHeight;
+    const css = {
+      contain: Math.min(x, y),
+      cover: Math.max(x, y),
+      none: Math.max(r.width / img.offsetWidth, r.height / img.offsetHeight),
+      "scale-down": Math.min(x, y, 1),
+    }[cs.objectFit];
+    const scale = (css ?? Math.max(x, y)) * window.devicePixelRatio;
+    if (scale > 1.25) {
+      const f = (n) => n.toFixed(2).replace(".", ",");
+      out.push(`${name} est affichée à ${f(scale)} fois sa taille (1,25 au plus ; ${naturalWidth}×${naturalHeight} px)`);
+    }
+  }
+  return out;
+}
+
+const CHECKS = [overflowCheck, cutTextCheck, textSizeCheck, imageScaleCheck];
 
 /* --- Run ------------------------------------------------------------------------------------------------------ */
 

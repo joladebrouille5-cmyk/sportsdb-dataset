@@ -5,9 +5,11 @@ import { useGame } from "../../core/store";
 import { RARITY_NAMES, STAT_LABELS, type Catalog } from "../../data/catalog";
 import { Backdrop } from "../components/Backdrop";
 import { Button } from "../components/Button";
+import { CardView } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
 import { Coins } from "../components/Coins";
 import { Flag } from "../components/Flag";
+import { MiniCard } from "../components/MiniCard";
 import { NavBar } from "../components/NavBar";
 import { Sheet } from "../components/Sheet";
 import { TopBar } from "../components/TopBar";
@@ -28,6 +30,18 @@ const FLAG_SIZES = [12, 16, 24, 36];
 // Arsenal, Real Madrid, Bayern Munich, Inter Milan, Paris Saint-Germain, Lens, Juventus, Borussia Dortmund.
 const CLUBS = ["133604", "133738", "133664", "133681", "133714", "133822", "133676", "133650"];
 const BADGE_SIZES = [24, 32, 48, 64];
+
+/** One player per material: Alex Freeman, Ransford-Yeboah Königsdörffer (the longest name), Aubameyang, Kane. */
+const LARGE = ["foot:34196608", "foot:34194308", "foot:34154871", "foot:34146220"];
+/**
+ * A goalkeeper (Courtois), the longest names (Nicolussi Caviglia, Alexander-Arnold, Maitland-Niles), a portrait that
+ * leans (Hudson-Odoi), a white crest (Grabara) and the four materials side by side.
+ */
+const SMALL = [
+  "foot:34145514", "foot:34175829", "foot:34161593", "foot:34145444", "foot:34170137", "foot:34173679",
+  "foot:34196608", "foot:34194308", "foot:34154871",
+];
+const MEDIUM = ["foot:34196608", "foot:34175829", "foot:34154871", "foot:34145514"];
 
 /** The packs as the spec prices them (spec 8). */
 const PACKS = {
@@ -52,6 +66,7 @@ function KitScreen({ catalog }: { catalog: Catalog }) {
   const [wallet, setWallet] = useState(2650);
   const backdrops = catalog.backdrops;
   const star = catalog.byRarity.get(3)?.[0] ?? catalog.cards[0]!;
+  const card = (id: string) => catalog.byId.get(id)!;
 
   return (
     <Backdrop src={backdrops[photo]!}>
@@ -236,6 +251,47 @@ function KitScreen({ catalog }: { catalog: Catalog }) {
               <Button kind="secondary" onPress={() => setPhoto((p) => (p + 1) % backdrops.length)}>
                 Suivant
               </Button>
+            </Specimen>
+          </Section>
+
+          <Section id="kit-cartes" title="Cartes">
+            <div className="kit-cards kit-cards--l">
+              {LARGE.map((id) => (
+                <CardView key={id} card={card(id)} size="l" tilt flippable />
+              ))}
+            </div>
+          </Section>
+
+          <Section id="kit-grille" title="Cartes en grille">
+            <div className="kit-cards kit-cards--s">
+              {SMALL.map((id) => (
+                <CardView key={id} card={card(id)} size="s" flippable />
+              ))}
+            </div>
+            <div className="kit-cards kit-cards--m">
+              {MEDIUM.map((id) => (
+                <CardView key={id} card={card(id)} size="m" flippable />
+              ))}
+            </div>
+          </Section>
+
+          <Section id="kit-minis" title="Mini-cartes">
+            <Specimen label="Sur 64 px">
+              <div className="kit-cards kit-cards--64">
+                <MiniCard card={card("foot:34145514")} onPress={noop} />
+                <MiniCard card={card("foot:34196608")} onPress={noop} />
+                <MiniCard card={card("foot:34175829")} onPress={noop} />
+                <MiniCard card={card("foot:34194308")} onPress={noop} />
+                <MiniCard card={card("foot:34146220")} onPress={noop} />
+              </div>
+            </Specimen>
+            <Specimen label="Sur 76 px, et hors poste">
+              <div className="kit-cards kit-cards--76">
+                <MiniCard card={card("foot:34154871")} onPress={noop} />
+                <MiniCard card={card("foot:34145444")} pos="MDC" fit={0.9} onPress={noop} />
+                <MiniCard card={card("foot:34154871")} pos="DC" fit={0.8} onPress={noop} />
+                <MiniCard card={card("foot:34146220")} pos="G" fit={0.8} onPress={noop} />
+              </div>
             </Specimen>
           </Section>
         </div>

@@ -18,6 +18,21 @@
   --gold-2: #e9c46a;
   --gold-3: #b8862f;
 
+  /* The other materials of the cards, each as light, body and shade like the gold: bronze, silver, the black
+     volcanic glass of the Élite and the gold leaf laid on it, deeper and redder than --gold. Never for text. */
+  --bronze-1: #f7b987;
+  --bronze-2: #bf723e;
+  --bronze-3: #46200d;
+  --silver-1: #f8fafa;
+  --silver-2: #bfc9cd;
+  --silver-3: #77868d;
+  --obsidian-1: #172026;
+  --obsidian-2: #0b1013;
+  --obsidian-3: #040607;
+  --leaf-1: #ffe9ad;
+  --leaf-2: #dba43a;
+  --leaf-3: #8a5814;
+
   /* The « Direct » marker of live moments: 3.9:1, for shapes and large type, not running text. */
   --live: #c8442f;
 
