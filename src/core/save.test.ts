@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { contrast, type ClubProfile } from "../club/crest";
 import { SAVE_VERSION, SaveError, exportSave, importSave, migrate, newSave } from "./save";
+
+const CLUB: ClubProfile = {
+  name: "Racing Albi",
+  short: "ALB",
+  crest: { shape: "rond", pattern: "rayures", c1: "#c8102e", c2: "#121212", c3: "#f7f5f0", mono: "RA", stars: 2 },
+  founded: 1766000000000,
+};
 
 describe("save", () => {
   it("migrate(newSave(0)) rend la même sauvegarde", () => {
@@ -34,5 +42,34 @@ describe("save", () => {
     const bad = t.slice(0, i) + (t[i] === "A" ? "B" : "A") + t.slice(i + 1);
     expect(() => importSave(bad)).toThrow(SaveError);
     expect(() => importSave("%%%")).toThrow(SaveError);
+  });
+  it("un club neuf n'existe pas, et un club fondé survit à l'aller-retour", () => {
+    expect(newSave(0).club).toBeNull();
+    const s = { ...newSave(5), club: CLUB };
+    expect(importSave(exportSave(s))).toEqual(s);
+  });
+  it("répare un blason abîmé champ par champ", () => {
+    const crest = { shape: "triangle", pattern: "pois", c1: "#1d4ed8", c2: "bleu", c3: 12, mono: "", stars: 9 };
+    const s = migrate({ ...newSave(5), club: { ...CLUB, short: "x", crest, founded: "hier" } });
+    expect(s.club).toEqual({
+      name: CLUB.name,
+      short: "ALB",
+      crest: { shape: "ecu", pattern: "uni", c1: "#1d4ed8", c2: "#f7f5f0", c3: "#f7f5f0", mono: "RA", stars: 0 },
+      founded: 5,
+    });
+    expect(migrate({ ...newSave(5), club: { name: "Racing Albi" } }).club?.crest.shape).toBe("ecu");
+  });
+  it("répare les couleurs qui se confondent", () => {
+    const crest = { ...CLUB.crest, c1: "#f7f5f0", c2: "#f7f5f0", c3: "#f7f5f0" };
+    const repaired = migrate({ ...newSave(5), club: { ...CLUB, crest } }).club!.crest;
+    expect(repaired.c2).not.toBe(repaired.c1);
+    expect(contrast(repaired.c3, repaired.c1)).toBeGreaterThanOrEqual(3);
+  });
+  it("oublie un club sans nom, sans perdre le reste", () => {
+    for (const club of [undefined, 3, {}, { ...CLUB, name: "   " }, { ...CLUB, name: 8 }]) {
+      const s = migrate({ ...newSave(5), coins: 77, club });
+      expect(s.club).toBeNull();
+      expect(s.coins).toBe(77);
+    }
   });
 });

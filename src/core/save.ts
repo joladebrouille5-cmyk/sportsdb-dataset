@@ -1,3 +1,8 @@
+import {
+  cleanClubName, CREST_COLORS, CREST_PATTERNS, CREST_SHAPES, legible, MAX_NAME, monogram, shortName,
+  type ClubProfile, type Crest,
+} from "../club/crest";
+
 export const SAVE_VERSION = 1;
 
 export class SaveError extends Error {
@@ -15,6 +20,8 @@ export interface Save {
   owned: Record<string, { at: number; seen: boolean }>;
   settings: Settings;
   stats: { matches: number; wins: number; goals: number };
+  /** Null until the player has founded one. */
+  club: ClubProfile | null;
 }
 
 export function newSave(now: number): Save {
@@ -25,6 +32,7 @@ export function newSave(now: number): Save {
     owned: {},
     settings: { sfx: 0.8, ambience: 0.5, haptics: true, reduceMotion: false, speed: 1 },
     stats: { matches: 0, wins: 0, goals: 0 },
+    club: null,
   };
 }
 
@@ -45,6 +53,35 @@ function repairOwned(x: unknown): Save["owned"] {
   return out;
 }
 
+const oneOf = <T>(x: unknown, all: readonly T[], dflt: T): T => (all.includes(x as T) ? (x as T) : dflt);
+
+function repairCrest(x: unknown, name: string): Crest {
+  const c = isObj(x) ? x : {};
+  const mono = typeof c.mono === "string" ? [...c.mono].slice(0, 3).join("") : "";
+  return legible({
+    shape: oneOf(c.shape, CREST_SHAPES, "ecu"),
+    pattern: oneOf(c.pattern, CREST_PATTERNS, "uni"),
+    c1: oneOf(c.c1, CREST_COLORS, "#0b4f30"),
+    c2: oneOf(c.c2, CREST_COLORS, "#f7f5f0"),
+    c3: oneOf(c.c3, CREST_COLORS, "#f7f5f0"),
+    mono: mono || monogram(name),
+    stars: oneOf(c.stars, [0, 1, 2, 3] as const, 0),
+  });
+}
+
+/** A club without a name is no club: the player founds it again. */
+function repairClub(x: unknown, createdAt: number): ClubProfile | null {
+  if (!isObj(x) || typeof x.name !== "string") return null;
+  const name = [...cleanClubName(x.name)].slice(0, MAX_NAME).join("").trim();
+  if (!name) return null;
+  return {
+    name,
+    short: typeof x.short === "string" && /^[A-Z0-9]{3}$/.test(x.short) ? x.short : shortName(name),
+    crest: repairCrest(x.crest, name),
+    founded: isNum(x.founded) ? x.founded : createdAt,
+  };
+}
+
 /**
  * Rebuilds a save from the known fields only, repairing each one on its own.
  * A new field of `Save` is added here next to its default in `newSave`.
@@ -56,9 +93,10 @@ export function migrate(raw: unknown): Save {
   const d = newSave(Date.now());
   const st = isObj(raw.settings) ? raw.settings : {};
   const stats = isObj(raw.stats) ? raw.stats : {};
+  const createdAt = isNum(raw.createdAt) ? raw.createdAt : d.createdAt;
   return {
     v: SAVE_VERSION,
-    createdAt: isNum(raw.createdAt) ? raw.createdAt : d.createdAt,
+    createdAt,
     coins: count(raw.coins, d.coins),
     owned: repairOwned(raw.owned),
     settings: {
@@ -73,6 +111,7 @@ export function migrate(raw: unknown): Save {
       wins: count(stats.wins, 0),
       goals: count(stats.goals, 0),
     },
+    club: repairClub(raw.club, createdAt),
   };
 }
 

@@ -9,6 +9,10 @@ export interface GameState {
   save: Save;
   catalog: Catalog | null;
   ready: boolean;
+  /** The save has been read: its settings and its club can be trusted. */
+  saveRead: boolean;
+  /** The game could not load; `initGame` tries again. */
+  failed: boolean;
   /** Raw text of a save that could not be read, kept so it stays exportable. */
   brokenSave: string | null;
   update(fn: (s: Save) => Save): void;
@@ -38,6 +42,8 @@ export const useGame = create<GameState>((set, get) => ({
   save: newSave(Date.now()),
   catalog: null,
   ready: false,
+  saveRead: false,
+  failed: false,
   brokenSave: null,
   update: (fn) => {
     set((st) => ({ save: fn(st.save) }));
@@ -59,7 +65,7 @@ export const useGame = create<GameState>((set, get) => ({
 
 void App.addListener("pause", () => void useGame.getState().flush()).catch(() => {});
 
-export async function initGame(): Promise<void> {
+async function readSave(): Promise<void> {
   const text = await storage.read();
   if (text === null) {
     useGame.setState({ save: newSave(Date.now()) });
@@ -71,8 +77,20 @@ export async function initGame(): Promise<void> {
       await saveStorage("fc-save-broken").write(text).catch(() => {});
     }
   }
-  const catalog = await loadCatalog();
-  useGame.setState({ catalog, ready: true });
+  useGame.setState({ saveRead: true });
+}
+
+/** Reads the save, then the catalogue. After a failure it can be called again: the save is read once only. */
+export async function initGame(): Promise<void> {
+  useGame.setState({ failed: false });
+  try {
+    if (!useGame.getState().saveRead) await readSave();
+    const catalog = await loadCatalog();
+    useGame.setState({ catalog, ready: true });
+  } catch (e) {
+    useGame.setState({ failed: true });
+    throw e;
+  }
 }
 
 if (import.meta.env.DEV && typeof window !== "undefined") {
