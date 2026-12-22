@@ -3,16 +3,18 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Suspense, useEffect } from "react";
 import { useReducedMotion } from "../fx/motion";
 import { closeTopSheet, hasOpenSheet } from "../ui/components/Sheet";
+import { NavBar } from "../ui/components/NavBar";
 import { TopBar } from "../ui/components/TopBar";
 import { Layers } from "./Layers";
-import { backAction, useNav, type Screen } from "./nav";
+import { backAction, tabOf, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
 import "./app.css";
 
 /** Shown for a screen whose component is not registered yet: its title and a back button. */
 function Fallback({ screen }: { screen: Screen }) {
   const go = useNav((s) => s.go);
-  return <TopBar title={SCREEN_TITLES[screen.id]} onBack={() => go({ t: "pop" })} />;
+  // A tab is left through the bar under it.
+  return <TopBar title={SCREEN_TITLES[screen.id]} onBack={tabOf(screen) ? undefined : () => go({ t: "pop" })} />;
 }
 
 function ScreenView({ screen }: { screen: Screen }) {
@@ -30,6 +32,7 @@ export function App() {
   const go = useNav((s) => s.go);
   const reduce = useReducedMotion();
   const top = stack[stack.length - 1]!;
+  const tab = tabOf(top);
 
   // CSS animations and transitions read the same setting from <html> (src/ui/styles/base.css).
   useEffect(() => {
@@ -76,6 +79,20 @@ export function App() {
               <ScreenView screen={top} />
             </Suspense>
           </motion.main>
+        </AnimatePresence>
+        {/* One bar for all the tabs, so that its marker slides; it sinks out of the way of a pushed screen. */}
+        <AnimatePresence initial={false}>
+          {tab && (
+            <motion.div
+              className="shell-nav"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: d, ease: "easeOut" }}
+            >
+              <NavBar current={tab} />
+            </motion.div>
+          )}
         </AnimatePresence>
         <Layers />
       </div>

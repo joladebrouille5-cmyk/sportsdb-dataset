@@ -4,9 +4,10 @@
 //   NODE_PATH=$(npm root -g):$PWD/node_modules node scripts/e2e/video.cjs <scénario>
 //
 // Starts its own Vite dev server and plays the scenario with gliding scrolls and a pause at each shot(). The page is
-// filmed through Chrome's screencast, which gives every frame the page paints at 412×915 (a screenshot loop at
-// density 2 manages half the frame rate), and encoded by the system's ffmpeg into SHOTS_DIR/<scénario>-412x915.mp4
-// (H.264, 30 images/s, high quality; one row of ink added at the bottom, as H.264 wants an even height).
+// filmed through Chrome's screencast, which gives every frame the page paints (a screenshot loop manages half the
+// frame rate), in the phone's own pixels, 824×1830: the screencast only does so when the whole browser is at
+// density 2, not only the emulated page. The system's ffmpeg encodes it into SHOTS_DIR/<scénario>-412x915.mp4
+// (H.264, 30 images/s, high quality).
 const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -76,7 +77,7 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const file = path.join(OUT_DIR, `${name}-${PHONE.width}x${PHONE.height}.mp4`);
   const server = await startServer();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ["--force-device-scale-factor=2"] });
   let problems = [];
   try {
     const opened = await openPage(browser, PHONE);

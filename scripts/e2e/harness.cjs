@@ -206,4 +206,4 @@ function actions(page, { smooth }) {
   };
 }
 
-module.exports = { OUT_DIR, PHONES, startServer, openPage, openScenario, settle, actions };
+module.exports = { OUT_DIR, PHONES, freePort, status, startServer, openPage, openScenario, settle, actions };

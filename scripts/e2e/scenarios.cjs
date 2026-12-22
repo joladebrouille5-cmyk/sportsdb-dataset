@@ -36,7 +36,158 @@ async function sidesShown(page, selector, during) {
   });
 }
 
+/**
+ * A club of 200 cards, the same at every run: players of each rarity taken at regular steps down the ratings, a few
+ * of the very best among them. Mbappé is one, and the latest to have come in.
+ */
+function clubOf200() {
+  const { cards } = require("../../public/data/foot.json");
+  const of = (rarity) => cards.filter((c) => c.rarity === rarity).sort((a, b) => b.note - a.note || (a.id < b.id ? -1 : 1));
+  const every = (list, count, from = 0) =>
+    Array.from({ length: count }, (_, i) => list[from + Math.floor((i * (list.length - from)) / count)]);
+  const elite = of(3);
+  const picked = [
+    ...[1, 3, 4, 7, 10].map((i) => elite[i]),
+    ...every(elite, 3, 30),
+    ...every(of(2), 46, 3),
+    ...every(of(1), 76, 1),
+    ...every(of(0), 70, 2),
+  ];
+  const owned = {};
+  const base = Date.UTC(2026, 11, 1, 12);
+  picked.forEach((c, i) => (owned[c.id] = { at: base + i * 3_600_000, seen: true }));
+  owned["foot:34162098"] = { at: Date.UTC(2026, 11, 21, 12), seen: true };
+  return owned;
+}
+
+/** Scrolls a list by hand, so to speak: at a steady speed, in pixels per second. */
+async function glide(page, selector, distance, speed = 700) {
+  await page.evaluate(
+    ({ selector, distance, speed }) =>
+      new Promise((resolve) => {
+        const list = document.querySelector(selector);
+        const from = list.scrollTop;
+        const start = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - start) / ((Math.abs(distance) / speed) * 1000));
+          list.scrollTop = from + distance * (0.5 - Math.cos(Math.PI * t) / 2);
+          if (t < 1) requestAnimationFrame(step);
+          else resolve();
+        };
+        requestAnimationFrame(step);
+      }),
+    { selector, distance, speed },
+  );
+}
+
+/** Moves the collection's list: to a place in pixels, or to its end. */
+async function roll(page, wait, to) {
+  await page.evaluate((to) => {
+    const list = document.querySelector(".col-scroll");
+    list.scrollTo({ top: to === "end" ? list.scrollHeight : to, behavior: "instant" });
+  }, to);
+  await wait(900);
+}
+
 module.exports = {
+  // The collection and the card detail, with a club of 200 cards.
+  collection: {
+    // What perf.cjs scrolls, and with which clubs: the usual one, and the heaviest there can be (every card drawn).
+    perf: {
+      list: ".col-scroll",
+      content: ".col-grid",
+      rows: ".col-cards",
+      saves: () => {
+        const { cards } = require("../../public/data/foot.json");
+        return {
+          "club de 200 cartes": clubOf200(),
+          "toutes les cartes": Object.fromEntries(cards.map((c, i) => [c.id, { at: i, seen: true }])),
+        };
+      },
+    },
+    url: "",
+    ready: "[data-collection-ready]",
+    prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
+    async run({ page, shot, tap, wait }) {
+      await shot("haut");
+      await roll(page, wait, 420);
+      await shot("grille");
+      await roll(page, wait, 0);
+
+      // Filters: a league, then a position; the order; then the rarity tally alone.
+      await tap('[data-chip="league"] .col-chip-open');
+      await shot("feuille-championnat");
+      await tap('[data-option="4328"]');
+      await tap('[data-chip="pos"] .col-chip-open');
+      await tap('[data-option="BU"]');
+      await shot("filtre-avants-anglais");
+      await tap('[data-chip="league"] .col-chip-clear');
+      await tap('[data-chip="pos"] .col-chip-clear');
+      await tap('[data-chip="club"] .col-chip-open');
+      await shot("feuille-club");
+      await tap(".sheet-close");
+      await tap('[data-chip="nation"] .col-chip-open');
+      await shot("feuille-nation");
+      await tap(".sheet-close");
+      await tap('.col-tally[data-rarity="3"]');
+      await shot("filtre-elite");
+      await tap('.col-tally[data-rarity="3"]');
+
+      await tap('[data-owned="owned"]');
+      await shot("mes-cartes");
+      await tap('[data-owned="missing"]');
+      await shot("manquants");
+      await tap('[data-owned="all"]');
+
+      // A search without its accent, then an empty one.
+      await tap('[data-tool="search"]');
+      await page.locator(".col-search input").fill("zzz");
+      await wait(400);
+      await shot("aucun-joueur");
+      await page.locator(".col-search input").fill("mbappe");
+      await wait(600);
+      await shot("recherche");
+
+      // Its card: leaning towards two corners, turned over, and the rest of the sheet.
+      await tap(".col-cell");
+      await wait(900);
+      await shot("fiche-elite");
+      const box = await page.locator(".det-card").boundingBox();
+      const lean = async (x, y) => {
+        await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 20 });
+        await wait(700);
+      };
+      await lean(0.92, 0.12);
+      await shot("fiche-inclinee-droite");
+      await lean(0.08, 0.86);
+      await shot("fiche-inclinee-gauche");
+      await tap(".det-card .card");
+      await wait(400);
+      await shot("fiche-verso");
+      await tap(".det-card .card");
+      await page.evaluate(() => document.querySelector(".det-scroll").scrollTo({ top: 9999, behavior: "smooth" }));
+      await wait(1200);
+      await shot("fiche-bas");
+      await tap(".topbar-back");
+
+      await tap('[data-tool="search"], [aria-label="Fermer la recherche"]');
+
+      // Back from a card, the list is where it was left.
+      await roll(page, wait, 2400);
+      await shot("milieu");
+      await tap(".col-cell >> nth=13");
+      await wait(900);
+      await shot("fiche-a-trouver");
+      await tap(".topbar-back");
+      const top = await page.evaluate(() => document.querySelector(".col-scroll").scrollTop);
+      if (Math.abs(top - 2400) > 2) throw new Error(`retour de la fiche : liste à ${top} px au lieu de 2400`);
+      await shot("retour-au-meme-endroit");
+
+      await roll(page, wait, "end");
+      await shot("fin");
+    },
+  },
+
   // The review screen of the visual system: every base component in each of its states.
   kit: {
     url: "?kit",
@@ -120,6 +271,42 @@ module.exports = {
         if (sides.join(", ") !== change) throw new Error(`joueur suivant : vu « ${sides.join(", ")} », attendu « ${change} »`);
       }
       await shot("joueur-suivant");
+    },
+  },
+
+  // Thirty seconds to show the end of the first stage, for video.cjs: the Kit's cards, the collection, one Élite.
+  etape1: {
+    url: "?kit",
+    ready: "[data-kit-ready]",
+    prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
+    async run({ page, shot, scrollTo, tap, wait }) {
+      for (let n = 1; n <= 4; n++) {
+        await scrollTo(`#kit-cartes .card:nth-child(${n})`, 40);
+        await wait(300);
+      }
+      await page.evaluate(() => window.__fc.go({ t: "tab", tab: "collection" }));
+      await page.waitForSelector("[data-collection-ready]");
+      await wait(1800);
+      await glide(page, ".col-scroll", 1500);
+      await wait(900);
+      await glide(page, ".col-scroll", -1500, 1400);
+      await wait(600);
+      await tap('.col-cell[data-card="foot:34162098"]');
+      await wait(600);
+      const box = await page.locator(".det-card").boundingBox();
+      const lean = async (x, y) => {
+        await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 30 });
+        await wait(300);
+      };
+      await lean(0.92, 0.15);
+      await lean(0.08, 0.3);
+      await lean(0.2, 0.9);
+      await lean(0.5, 0.5);
+      await tap(".det-card .card");
+      await shot("verso");
+      await tap(".det-card .card");
+      await glide(page, ".det-scroll", 400, 500);
+      await wait(900);
     },
   },
 };

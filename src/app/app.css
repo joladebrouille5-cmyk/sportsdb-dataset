@@ -25,6 +25,14 @@
   background: var(--ink);
 }
 
+.shell-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+}
+
 .layers {
   position: absolute;
   inset: 0;

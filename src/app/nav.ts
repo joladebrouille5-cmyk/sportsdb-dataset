@@ -6,6 +6,11 @@ export type Screen =
   | { id: "season" } | { id: "prematch" } | { id: "match" } | { id: "postmatch" } | { id: "seasonEnd" }
   | { id: "objectives" } | { id: "settings" } | { id: "credits" } | { id: "kit" };
 export type TabId = "hub" | "squad" | "store" | "collection" | "season";
+const TAB_IDS: readonly string[] = ["hub", "squad", "store", "collection", "season"] satisfies TabId[];
+/** The tab a screen is, or null for a screen pushed over one: the navigation bar shows under the tabs only. */
+export function tabOf(s: Screen): TabId | null {
+  return TAB_IDS.includes(s.id) ? (s.id as TabId) : null;
+}
 /** dir: 1 = forward, -1 = back, 0 = tab change. */
 export interface NavState { stack: Screen[]; dir: 1 | -1 | 0 }
 export type NavAction =

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backAction, navReducer, type NavState } from "./nav";
+import { backAction, navReducer, tabOf, type NavState } from "./nav";
 
 const at = (...ids: NavState["stack"]): NavState => ({ stack: ids, dir: 0 });
 
@@ -62,5 +62,13 @@ describe("backAction", () => {
 
   it("still does nothing during a match when a sheet is open", () => {
     expect(backAction([{ id: "hub" }, { id: "match" }], true)).toBe("nothing");
+  });
+});
+
+describe("tabOf", () => {
+  it("names the tab a screen is, and none for a screen pushed over one", () => {
+    expect(tabOf({ id: "collection" })).toBe("collection");
+    expect(tabOf({ id: "card", cardId: "foot:1" })).toBeNull();
+    expect(tabOf({ id: "kit" })).toBeNull();
   });
 });

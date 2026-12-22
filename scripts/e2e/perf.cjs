@@ -1,0 +1,173 @@
+// Frame rate of a scenario's list on a slow phone.
+//
+//   NODE_PATH=$(npm root -g):$PWD/node_modules node scripts/e2e/perf.cjs <scénario>
+//
+// Builds the app as released (into the system's temporary directory) and serves it, then opens the scenario's `perf`
+// screen on the tall phone of harness.cjs with the processor slowed 4 times (CDP), once for each of its saves. It
+// scrolls the whole list, timing every frame with requestAnimationFrame, and fails (exit code 1) when more than 5 %
+// of the frames exceed 20 ms. It then scrolls a stretch at reading speed, where cards are drawn on the way, and flings
+// the list and says how much of it was still blank: both are reported, not judged.
+const { spawn, spawnSync } = require("node:child_process");
+const os = require("node:os");
+const path = require("node:path");
+const fs = require("node:fs");
+const { chromium } = require("playwright");
+const { PHONES, freePort, openPage, settle, startServer, status } = require("./harness.cjs");
+const SCENARIOS = require("./scenarios.cjs");
+
+const PHONE = PHONES[1];
+const SLOWDOWN = 4;
+const SLOW_FRAME_MS = 20;
+const SLOW_SHARE = 0.05;
+/** A brisk swipe after swipe, and a hard fling, in CSS pixels per second. */
+const CRUISE = 4000;
+const FLING = 12000;
+const FLING_DISTANCE = 30000;
+/** Slow enough to read the cards as they go by: they are drawn while the list moves. */
+const READING = 600;
+const READING_DISTANCE = 6000;
+
+/**
+ * Runs in the page: scrolls `list` at `speed` for `distance` pixels, by the clock as a finger would (a late frame
+ * moves further). Returns the time of every frame, and at every frame how tall a part of the screen had no row.
+ */
+function scroll({ list, rows, content, speed, distance }) {
+  return new Promise((resolve) => {
+    const box = document.querySelector(list);
+    const frames = [];
+    const blanks = [];
+    const end = Math.min(box.scrollHeight - box.clientHeight, box.scrollTop + distance);
+    let last = null;
+    let at = box.scrollTop;
+    const frame = (now) => {
+      if (last !== null) {
+        frames.push(now - last);
+        at = Math.min(end, at + (speed * (now - last)) / 1000);
+        box.scrollTop = at;
+        // What this frame paints: the rows mounted so far, at the new position.
+        const view = box.getBoundingClientRect();
+        const grid = box.querySelector(content).getBoundingClientRect();
+        const top = Math.max(view.top, grid.top);
+        const bottom = Math.min(view.bottom, grid.bottom);
+        let covered = 0;
+        for (const row of box.querySelectorAll(rows)) {
+          const r = row.getBoundingClientRect();
+          covered += Math.max(0, Math.min(bottom, r.bottom) - Math.max(top, r.top));
+        }
+        // The gap under each row is not a blank.
+        const gaps = Math.ceil((bottom - top) / 180) * 10;
+        blanks.push(Math.max(0, bottom - top - covered - gaps) / (bottom - top));
+      }
+      last = now;
+      if (at < end) requestAnimationFrame(frame);
+      else resolve({ frames, blanks, pixels: end });
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+const n = (x, digits = 1) => x.toFixed(digits).replace(".", ",");
+
+function summary({ frames, blanks }) {
+  const sorted = [...frames].sort((a, b) => a - b);
+  const q = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
+  const slow = frames.filter((f) => f > SLOW_FRAME_MS).length / frames.length;
+  const blank = blanks.filter((b) => b > 0.01).length / blanks.length;
+  return {
+    slow,
+    frames: `${frames.length} images, médiane ${n(q(0.5))} ms, 95ᵉ centile ${n(q(0.95))} ms, pire ${n(q(1))} ms, ` +
+      `au-delà de ${SLOW_FRAME_MS} ms : ${n(slow * 100)} %`,
+    blanks: `images avec un vide : ${n(blank * 100)} %, plus grand vide : ${n(Math.max(...blanks) * 100, 0)} % de l'écran`,
+  };
+}
+
+/** The released app, built aside and served on a free port. */
+async function serveBuild() {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "fc-perf-"));
+  const vite = path.resolve(__dirname, "../../node_modules/vite/bin/vite.js");
+  const root = path.resolve(__dirname, "../..");
+  const built = spawnSync(process.execPath, [vite, "build", "--outDir", out, "--emptyOutDir"], { cwd: root });
+  if (built.status !== 0) throw new Error(`La construction a échoué :\n${built.stderr}`);
+  const port = await freePort();
+  const child = spawn(
+    process.execPath,
+    [vite, "preview", "--outDir", out, "--host", "127.0.0.1", "--port", String(port), "--strictPort", "--bypass-lock"],
+    { cwd: root, stdio: ["ignore", "ignore", "pipe"] },
+  );
+  let log = "";
+  child.stderr.on("data", (d) => (log += d));
+  process.once("exit", () => child.kill("SIGTERM"));
+  const url = `http://127.0.0.1:${port}/`;
+  const deadline = Date.now() + 60_000;
+  while ((await status(url)) !== 200) {
+    if (child.exitCode !== null || Date.now() > deadline) {
+      child.kill("SIGTERM");
+      throw new Error(`Le serveur ne répond pas sur ${url} :\n${log}`);
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return {
+    url,
+    stop: async () => {
+      child.kill("SIGTERM");
+      fs.rmSync(out, { recursive: true, force: true });
+    },
+  };
+}
+
+async function main() {
+  const name = process.argv[2];
+  const perf = SCENARIOS[name]?.perf;
+  if (!perf) {
+    const names = Object.keys(SCENARIOS).filter((s) => SCENARIOS[s].perf);
+    console.error(`Usage : node scripts/e2e/perf.cjs <${names.join("|")}>`);
+    process.exit(2);
+  }
+  // --dev measures the development build instead, to compare.
+  const server = process.argv.includes("--dev") ? await startServer() : await serveBuild();
+  const browser = await chromium.launch();
+  const failures = [];
+  try {
+    for (const [label, owned] of Object.entries(perf.saves())) {
+      const { context, page, problems } = await openPage(browser, PHONE);
+      // The save as the app reads it on the web: a release has no hook to set one.
+      await context.addInitScript((save) => localStorage.setItem("fc-save", save), JSON.stringify({ v: 1, owned }));
+      await page.goto(server.url);
+      await page.waitForSelector(SCENARIOS[name].ready, { timeout: 30_000 });
+      await settle(page, 1500);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
+      console.log(`${name}, ${label} (processeur ralenti ${SLOWDOWN} fois, ${PHONE.width}×${PHONE.height}) :`);
+
+      const where = { list: perf.list, content: perf.content, rows: perf.rows };
+      const whole = await page.evaluate(scroll, { ...where, speed: CRUISE, distance: Infinity });
+      const cruise = summary(whole);
+      console.log(`  toute la liste (${Math.round(whole.pixels)} px à ${CRUISE} px/s) : ${cruise.frames}`);
+      console.log(`    ${cruise.blanks}`);
+      if (cruise.slow > SLOW_SHARE) failures.push(`${label} : ${n(cruise.slow * 100)} % d'images lentes`);
+
+      await page.evaluate((list) => (document.querySelector(list).scrollTop = 10000), perf.list);
+      await page.waitForTimeout(1500);
+      const reading = summary(await page.evaluate(scroll, { ...where, speed: READING, distance: READING_DISTANCE }));
+      console.log(`  lecture (${READING} px/s) : ${reading.frames}`);
+      await page.evaluate((list) => (document.querySelector(list).scrollTop = 20000), perf.list);
+      await page.waitForTimeout(1000);
+      const fling = summary(await page.evaluate(scroll, { ...where, speed: FLING, distance: FLING_DISTANCE }));
+      console.log(`  grand élan (${FLING} px/s) : ${fling.frames}`);
+      console.log(`    ${fling.blanks}`);
+      failures.push(...problems);
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await server.stop();
+  }
+  for (const f of failures) console.log(`  ÉCHEC ${f}`);
+  console.log(failures.length > 0 ? "Des contrôles ont échoué." : "Aucun échec.");
+  process.exit(failures.length > 0 ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e.stack || String(e));
+  process.exit(1);
+});
