@@ -107,7 +107,7 @@ module.exports = {
         };
       },
     },
-    url: "",
+    url: "?tab=collection",
     ready: "[data-collection-ready]",
     prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
     async run({ page, shot, tap, wait }) {
@@ -193,7 +193,7 @@ module.exports = {
   // Going elsewhere while a screen is still coming in: what is on view, what is under it, and the bar. Every screen
   // of the game goes through this.
   navigation: {
-    url: "",
+    url: "?tab=collection",
     ready: "[data-collection-ready]",
     prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
     async run({ page, shot, wait }) {
@@ -272,6 +272,85 @@ module.exports = {
     },
   },
 
+  // The boot screen and the founding of the club, as a new player sees them; then the game they open on.
+  onboarding: {
+    url: "",
+    ready: "[data-boot]",
+    async run({ page, shot, tap, wait }) {
+      // Again from the start, the catalogue held back: the boot screen stays to be looked at.
+      let release;
+      const held = new Promise((resolve) => (release = resolve));
+      await page.route("**/data/foot.json", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.reload();
+      await page.waitForSelector('[data-boot="playing"]');
+      await wait(350);
+      await shot("demarrage-trace");
+      await wait(800);
+      await shot("demarrage");
+      await page.waitForSelector('[data-boot="done"]');
+      await shot("demarrage-fini");
+      release();
+      await page.waitForSelector(".onb");
+      await wait(1500);
+      await shot("creation");
+
+      const field = page.locator(".onb-field input");
+      await field.fill("Real Madrid");
+      await wait(500);
+      await shot("nom-refuse");
+      await field.fill("Union Saint-Nazaire Foot");
+      await wait(500);
+      await shot("nom-long");
+
+      // A crest composed by hand: a round one in quarters, claret and sky.
+      await field.fill("Étoile de Sète");
+      await tap('[data-choice="rond"]');
+      await tap('[data-panel="pattern"]');
+      await tap('[data-choice="quartiers"]');
+      await shot("motifs");
+      await tap('[data-panel="colour"]');
+      await tap('[data-color="#7a1431"]');
+      await tap('[data-slot="c2"]');
+      await tap('[data-color="#6cb4e4"]');
+      await tap('[data-slot="c3"]');
+      await tap('[data-color="#f7f5f0"]');
+      await shot("compose");
+      await tap('[data-die="crest"]');
+      await tap('[data-die="name"]');
+      await shot("hasard");
+      await field.fill("Étoile de Sète");
+
+      // The keyboard up on the phone leaves about half the height.
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) });
+      await field.focus();
+      await wait(600);
+      await shot("clavier");
+      await page.setViewportSize(size);
+      await wait(600);
+
+      await page.locator(".onb-found").tap();
+      await wait(650);
+      await shot("tampon");
+      await page.waitForSelector("[data-collection-ready]");
+      await wait(1200);
+      await shot("apres");
+      const club = await page.evaluate(() => window.__fc.getSave().club);
+      if (club?.name !== "Étoile de Sète" || club.short !== "ETO") {
+        throw new Error(`club enregistré : ${JSON.stringify(club)}`);
+      }
+
+      // Back in the game another day: no founding, straight to the game.
+      await page.reload();
+      await page.waitForSelector("[data-collection-ready]");
+      await wait(900);
+      await shot("retour");
+    },
+  },
+
   // The review screen of the visual system: every base component in each of its states.
   kit: {
     url: "?kit",
@@ -313,6 +392,11 @@ module.exports = {
 
       await scrollTo("#kit-blasons");
       await shot("blasons");
+
+      await scrollTo("#kit-ecussons");
+      await shot("ecussons");
+      await scrollTo("#kit-ecussons .kit-specimen:nth-of-type(3)", 40);
+      await shot("ecussons-tailles");
 
       await scrollTo("#kit-fonds");
       await tap("#kit-fonds .kit-row .btn:last-child");

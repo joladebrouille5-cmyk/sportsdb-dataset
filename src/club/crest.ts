@@ -86,7 +86,7 @@ export const MAX_NAME = 24;
 /** Real towns without a club in the game, to start from. */
 export const CLUB_SUGGESTIONS: readonly string[] = [
   "Racing Colmar", "AS Vannes", "US Saint-Malo", "FC Albi", "Stade Niortais", "AS Arles", "Racing Bayonne",
-  "FC Béziers", "US Chartres", "AS Cholet", "Racing Dieppe", "Stade d’Épinal", "Gap FC", "US Mâcon",
+  "FC Béziers", "US Chartres", "AS Cholet", "Racing Dole", "Stade d’Épinal", "Gap FC", "US Mâcon",
   "FC Narbonne", "AS Quimper", "Union Roanne", "FC Sète", "Tarbes FC", "Olympique Alès", "US Saint-Nazaire",
 ];
 

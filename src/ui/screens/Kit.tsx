@@ -1,12 +1,14 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useLayers } from "../../app/Layers";
 import type { TabId } from "../../app/nav";
+import { CREST_PATTERNS, CREST_SHAPES, type Crest } from "../../club/crest";
 import { useGame } from "../../core/store";
 import { RARITY_NAMES, STAT_LABELS, type Catalog } from "../../data/catalog";
 import { Backdrop } from "../components/Backdrop";
 import { Button } from "../components/Button";
 import { CardView } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
+import { CrestView } from "../components/CrestView";
 import { Coins } from "../components/Coins";
 import { Flag } from "../components/Flag";
 import { MiniCard } from "../components/MiniCard";
@@ -50,6 +52,18 @@ const PACKS = {
   classique: { title: "Pack Classique", price: 1000, content: "5 cartes, dont au moins 1 Or." },
   elite: { title: "Pack Élite", price: 7500, content: "5 cartes, dont au moins 1 Élite." },
 };
+
+/** One crest per shape and pattern, in the colours clubs wear. */
+const KIT_CRESTS: Crest[] = (
+  [
+    ["ecu", "rayures", "#c8102e", "#f7f5f0", "#f7f5f0", "FCO"],
+    ["rond", "quartiers", "#0b1f4d", "#6cb4e4", "#f7f5f0", "RA"],
+    ["bouclier", "tierce", "#7a1431", "#6cb4e4", "#ffd100", "ASV"],
+    ["losange", "chevron", "#ffd100", "#121212", "#121212", "USM"],
+    ["hexa", "bande", "#0b4f30", "#f7f5f0", "#f7f5f0", "SN"],
+    ["fanion", "uni", "#f26a1b", "#121212", "#121212", "MWM"],
+  ] as const
+).map(([shape, pattern, c1, c2, c3, mono]) => ({ shape, pattern, c1, c2, c3, mono, stars: 0 }));
 
 const noop = () => {};
 
@@ -226,6 +240,31 @@ function KitScreen({ catalog }: { catalog: Catalog }) {
                 </li>
               ))}
             </ul>
+          </Section>
+
+          <Section id="kit-ecussons" title="Écussons de club">
+            <Specimen label="Les 6 formes">
+              {CREST_SHAPES.map((shape, i) => (
+                <CrestView key={shape} crest={{ ...KIT_CRESTS[i]!, shape }} size={48} />
+              ))}
+            </Specimen>
+            <Specimen label="Les 6 motifs">
+              {CREST_PATTERNS.map((pattern) => (
+                <CrestView key={pattern} crest={{ ...KIT_CRESTS[0]!, pattern }} size={48} />
+              ))}
+            </Specimen>
+            <Specimen label="Sur 20 px">
+              {KIT_CRESTS.map((c, i) => (
+                <CrestView key={i} crest={c} size={20} />
+              ))}
+            </Specimen>
+            <Specimen label="Sur 120 px">
+              {KIT_CRESTS.map((c, i) => (
+                <CrestView key={i} crest={c} size={120} />
+              ))}
+              <CrestView crest={{ ...KIT_CRESTS[1]!, stars: 3 }} size={120} />
+              <CrestView crest={{ ...KIT_CRESTS[3]!, pattern: "uni" }} size={120} />
+            </Specimen>
           </Section>
 
           <Section id="kit-fonds" title="Fonds">

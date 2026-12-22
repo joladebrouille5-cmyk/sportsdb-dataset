@@ -7,6 +7,8 @@ export type Screen =
   | { id: "objectives" } | { id: "settings" } | { id: "credits" } | { id: "kit" };
 export type TabId = "hub" | "squad" | "store" | "collection" | "season";
 const TAB_IDS: readonly string[] = ["hub", "squad", "store", "collection", "season"] satisfies TabId[];
+/** Where the game opens once the club is founded. */
+export const START_TAB: TabId = "collection";
 /** The tab a screen is, or null for a screen pushed over one: the navigation bar shows under the tabs only. */
 export function tabOf(s: Screen): TabId | null {
   return TAB_IDS.includes(s.id) ? (s.id as TabId) : null;
@@ -44,7 +46,7 @@ export function backAction(stack: Screen[], sheetOpen = false): "close-sheet" | 
 }
 
 export const useNav = create<NavState & { go(a: NavAction): void }>((set) => ({
-  stack: [{ id: "collection" }],
+  stack: [{ id: "boot" }],
   dir: 0,
   go: (a) => set((st) => navReducer(st, a)),
 }));

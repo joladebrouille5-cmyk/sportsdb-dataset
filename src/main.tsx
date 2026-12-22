@@ -6,7 +6,7 @@ import { App as CapApp } from "@capacitor/app";
 import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
-import { useNav } from "./app/nav";
+import { useNav, type TabId } from "./app/nav";
 import type { Settings } from "./core/save";
 import { initGame, useGame } from "./core/store";
 import { sound } from "./fx/sound";
@@ -24,9 +24,12 @@ useGame.subscribe((st, prev) => {
   if (st.save.settings !== prev.save.settings) applyVolumes(st.save.settings);
 });
 
-// Development: ?kit opens on the review screen of the visual system.
-if (import.meta.env.DEV && new URLSearchParams(location.search).has("kit")) {
-  useNav.getState().go({ t: "replace", s: { id: "kit" } });
+// Development: ?kit opens on the review screen of the visual system, ?tab=… on a tab, both without the boot screen.
+if (import.meta.env.DEV) {
+  const query = new URLSearchParams(location.search);
+  const tab = query.get("tab") as TabId | null;
+  if (query.has("kit")) useNav.getState().go({ t: "replace", s: { id: "kit" } });
+  else if (tab) useNav.getState().go({ t: "tab", tab });
 }
 
 // Not awaited: the first render does not wait for the save or the catalog.
