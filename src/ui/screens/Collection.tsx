@@ -139,6 +139,9 @@ export function Collection() {
     [catalog, owned],
   );
 
+  // The card's screen is fetched before it is asked for: opening the first card would blink on an empty screen.
+  useEffect(() => void import("./CardDetail"), []);
+
   const page = (
     <div className="col">
       <TopBar title="Collection" right={catalog && <Counter owned={count} total={catalog.cards.length} />} />
