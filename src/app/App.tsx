@@ -1,6 +1,6 @@
 import { App as CapApp } from "@capacitor/app";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { Suspense, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useReducedMotion } from "../fx/motion";
 import { closeTopSheet, hasOpenSheet } from "../ui/components/Sheet";
 import { NavBar } from "../ui/components/NavBar";
@@ -8,6 +8,7 @@ import { TopBar } from "../ui/components/TopBar";
 import { Layers } from "./Layers";
 import { backAction, tabOf, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
+import { Stage } from "./Stage";
 import "./app.css";
 
 /** Shown for a screen whose component is not registered yet: its title and a back button. */
@@ -22,17 +23,17 @@ function ScreenView({ screen }: { screen: Screen }) {
   return Component ? <Component {...screen} /> : <Fallback screen={screen} />;
 }
 
-/** A tab change wipes the new screen in along the bias. */
-const WIPE_FROM = "polygon(0% 0%, 0% 0%, -30% 100%, -30% 100%)";
-const WIPE_TO = "polygon(0% 0%, 130% 0%, 100% 100%, -30% 100%)";
-
 export function App() {
   const stack = useNav((s) => s.stack);
   const dir = useNav((s) => s.dir);
   const go = useNav((s) => s.go);
   const reduce = useReducedMotion();
   const top = stack[stack.length - 1]!;
-  const tab = tabOf(top);
+  const layer = { key: `${stack.length}:${top.id}`, screen: top };
+  // The screen on view, which is the one being left until the next is ready to enter: the bar follows it, except
+  // from tab to tab, where its marker answers the finger at once.
+  const [seen, setSeen] = useState(layer);
+  const tab = tabOf(top) && tabOf(seen.screen) ? tabOf(top) : tabOf(seen.screen);
 
   // CSS animations and transitions read the same setting from <html> (src/ui/styles/base.css).
   useEffect(() => {
@@ -51,35 +52,18 @@ export function App() {
   }, [go]);
 
   const d = reduce ? 0 : 0.28;
-  const variants = {
-    enter: (k: number) => (k === 0 ? { opacity: 1, clipPath: WIPE_FROM } : { opacity: 0, x: reduce ? 0 : 24 * k }),
-    // The wipe ends on no clip at all: at rest nothing is clipped (focus rings, shadows) and the screen keeps no
-    // layer of its own.
-    center: (k: number) =>
-      k === 0 ? { opacity: 1, x: 0, clipPath: WIPE_TO, transitionEnd: { clipPath: "none" } } : { opacity: 1, x: 0 },
-    exit: (k: number) => ({ opacity: 0, x: k === 0 || reduce ? 0 : -24 * k }),
-  };
 
   return (
     // The in-game setting (or the phone's) turns off every transform and layout animation of motion/react.
     <MotionConfig reducedMotion={reduce ? "always" : "never"}>
       <div className="shell">
-        <AnimatePresence initial={false} custom={dir}>
-          <motion.main
-            key={`${stack.length}:${top.id}`}
-            className="screen"
-            custom={dir}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: d, ease: "easeOut" }}
-          >
-            <Suspense fallback={null}>
-              <ScreenView screen={top} />
-            </Suspense>
-          </motion.main>
-        </AnimatePresence>
+        <Stage
+          layer={layer}
+          dir={dir}
+          duration={d}
+          render={(screen) => <ScreenView screen={screen} />}
+          onEnter={setSeen}
+        />
         {/* One bar for all the tabs, so that its marker slides; it sinks out of the way of a pushed screen. */}
         <AnimatePresence initial={false}>
           {tab && (

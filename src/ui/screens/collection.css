@@ -301,6 +301,8 @@
 
 .col-grid {
   position: relative;
+}
+.col-grid[data-changed] {
   animation: col-grid-in var(--dur-base) var(--ease-out);
 }
 @keyframes col-grid-in {

@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { create } from "zustand";
 import { useLayers } from "../../app/Layers";
 import { useNav } from "../../app/nav";
+import { useScreenEntered } from "../../app/Stage";
 import type { Save } from "../../core/save";
 import { useGame } from "../../core/store";
 import { RARITY_NAMES, type Card, type Catalog, type Rarity } from "../../data/catalog";
@@ -16,6 +17,7 @@ import { Button, usePressed } from "../components/Button";
 import { cardName, cardVars, CardView } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
 import { Flag } from "../components/Flag";
+import { closeOnBack } from "../components/Sheet";
 import { TopBar } from "../components/TopBar";
 import "./collection.css";
 
@@ -80,6 +82,11 @@ const useView = create<ViewState>(() => ({ filter: { owned: "all" }, sort: "note
 let leftAt = 0;
 
 const setFilter = (patch: Partial<CardFilter>) => useView.setState((v) => ({ filter: { ...v.filter, ...patch } }));
+
+function showSearch(on: boolean): void {
+  useView.setState({ searching: on });
+  if (!on) setFilter({ q: undefined });
+}
 
 /** A light tick in the ear and the hand, for every choice of this screen. */
 function tick(): void {
@@ -202,9 +209,13 @@ function Tools({ catalog }: { catalog: Catalog }) {
 
   const search = (on: boolean) => {
     tick();
-    useView.setState({ searching: on });
-    if (!on) setFilter({ q: undefined });
+    showSearch(on);
   };
+  // The Android back button closes the search before it leaves the screen.
+  const entered = useScreenEntered();
+  useEffect(() => {
+    if (searching && entered) return closeOnBack(() => showSearch(false));
+  }, [searching, entered]);
 
   return (
     <div className="col-tools">
@@ -555,8 +566,14 @@ function Grid({ catalog, owned, cards, view }: GridProps) {
     shown.current = view;
   }, [view, box.width]);
 
+  // A list that replaces another slides in; the one the screen opens with is already there.
+  const opened = useRef<string | null>(view);
+  if (opened.current !== view) opened.current = null;
+
   // The light that crosses the cards rests while the list moves (collection.css): it costs frames.
-  const moving = virtual.isScrolling;
+  // Going back to where the list was left is not scrolling it: the cards are there at once, not sketched.
+  const arriving = useRef<number | null>(leftAt);
+  const moving = virtual.isScrolling && arriving.current === null;
   // Set while rendering: the places of this very render read it.
   pace.moving = moving;
   useEffect(() => {
@@ -575,6 +592,8 @@ function Grid({ catalog, owned, cards, view }: GridProps) {
       onScroll={(e) => {
         const y = e.currentTarget.scrollTop;
         if (restored.current) leftAt = y;
+        if (arriving.current !== null && Math.abs(y - arriving.current) < 2) return;
+        arriving.current = null;
         follow(y);
         draw();
       }}
@@ -585,8 +604,8 @@ function Grid({ catalog, owned, cards, view }: GridProps) {
         {cards.length === 1 ? "1 joueur" : `${number.format(cards.length)} joueurs`}
       </p>
       {cards.length === 0 && <Empty />}
-      {/* Keyed by what it shows: another list slides in. */}
-      <div key={view} ref={grid} className="col-grid" style={{ height: virtual.getTotalSize(), "--u": `${cardWidth / 100}px` } as CSSProperties}>
+      {/* Keyed by what it shows. */}
+      <div key={view} ref={grid} className="col-grid" data-changed={opened.current === null || undefined} style={{ height: virtual.getTotalSize(), "--u": `${cardWidth / 100}px` } as CSSProperties}>
         {virtual.getVirtualItems().map((row, _, mounted) => (
           <div
             // A row that leaves lends its boxes to the one that comes in: cheaper than building new ones.
@@ -629,6 +648,14 @@ function Empty() {
   );
 }
 
+function preload(src: string): void {
+  const img = new Image();
+  // As the card asks for it (CardView), so that it is fetched once.
+  img.crossOrigin = "anonymous";
+  img.src = src;
+  void img.decode().catch(() => {});
+}
+
 /** One place of the album: a card of the club, or the shape of a player still to get. */
 const Cell = memo(function Cell({ card, owned }: { card: Card; owned: boolean }) {
   const pressed = usePressed();
@@ -659,6 +686,11 @@ const Cell = memo(function Cell({ card, owned }: { card: Card; owned: boolean })
         useNav.getState().go({ t: "push", s: { id: "card", cardId: card.id } });
       }}
       {...pressed}
+      onPointerDown={(e) => {
+        pressed.onPointerDown(e);
+        // The large photo of the card starts to load as the finger lands.
+        if (card.imgHi) preload(card.imgHi);
+      }}
     >
       {sketched ? <Sketch card={card} owned={owned} /> : owned ? <CardView card={card} size="s" /> : <Missing card={card} />}
     </button>

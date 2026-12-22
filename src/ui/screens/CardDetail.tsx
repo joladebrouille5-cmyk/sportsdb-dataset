@@ -1,6 +1,7 @@
 import { animate, motion } from "motion/react";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useNav } from "../../app/nav";
+import { useScreenEntered } from "../../app/Stage";
 import { useGame } from "../../core/store";
 import { RARITY_NAMES, STAT_LABELS, type Card } from "../../data/catalog";
 import { spring, useReducedMotion } from "../../fx/motion";
@@ -20,6 +21,7 @@ export function CardDetail({ cardId }: { cardId: string }) {
   const have = useGame((s) => s.save.owned[cardId]);
   const go = useNav((s) => s.go);
   const reduce = useReducedMotion();
+  const entered = useScreenEntered();
   const back = () => go({ t: "pop" });
 
   if (!catalog || !card) return <TopBar title="Carte" onBack={back} />;
@@ -36,8 +38,9 @@ export function CardDetail({ cardId }: { cardId: string }) {
           {/* It is put down on the table: comes up from below and settles. */}
           <motion.div
             className="det-card"
-            initial={reduce ? false : { opacity: 0, y: 48, scale: 0.86 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            // Not quite transparent while it waits: it is painted, its player on it, before it moves.
+            initial={reduce ? false : { opacity: 0.001, y: 48, scale: 0.86 }}
+            animate={entered ? { opacity: 1, y: 0, scale: 1 } : undefined}
             transition={spring.card}
           >
             <CardView card={card} size="l" tilt flippable />
@@ -90,6 +93,7 @@ function Stat({ label, value, delay }: { label: string; value: number; delay: nu
   const figure = useRef<HTMLSpanElement>(null);
   const fill = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const entered = useScreenEntered();
   useEffect(() => {
     const draw = (v: number) => {
       figure.current!.textContent = String(Math.round(v));
@@ -100,9 +104,10 @@ function Stat({ label, value, delay }: { label: string; value: number; delay: nu
       return;
     }
     draw(0);
+    if (!entered) return;
     const run = animate(0, value, { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1], onUpdate: draw });
     return () => run.stop();
-  }, [value, delay, reduce]);
+  }, [value, delay, reduce, entered]);
   return (
     <div className="det-stat" style={{ "--value": value } as CSSProperties}>
       <dt className="label">{label}</dt>

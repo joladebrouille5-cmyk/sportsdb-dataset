@@ -24,6 +24,18 @@ export function closeTopSheet(): boolean {
   return close !== undefined;
 }
 
+/**
+ * Puts something open on top of what the Android back button closes before it leaves the screen: a sheet, or a
+ * screen's own search field. Returns what takes it off again.
+ */
+export function closeOnBack(close: () => void): () => void {
+  openSheets.push(close);
+  return () => {
+    const i = openSheets.lastIndexOf(close);
+    if (i >= 0) openSheets.splice(i, 1);
+  };
+}
+
 /** A drag down past this share of the sheet's height, or a flick faster than this, closes it. */
 const CLOSE_SHARE = 0.3;
 const CLOSE_SPEED = 600;
@@ -60,7 +72,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   useEffect(() => {
     if (!open) return;
     const close = () => onCloseRef.current();
-    openSheets.push(close);
+    const off = closeOnBack(close);
     const before = document.activeElement as HTMLElement | null;
     panel.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
@@ -69,8 +81,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      const i = openSheets.lastIndexOf(close);
-      if (i >= 0) openSheets.splice(i, 1);
+      off();
       before?.focus?.({ preventScroll: true });
     };
   }, [open]);

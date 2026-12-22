@@ -25,6 +25,21 @@
   background: var(--ink);
 }
 
+/* A screen being built under the eyes of no one (Stage.tsx): on a layer of its own, so that it is painted before it
+   enters, and its backdrop photo is simply there, without its fade. */
+.screen[data-phase="waiting"] {
+  pointer-events: none;
+}
+.screen:not([data-phase="there"]) {
+  will-change: transform, opacity;
+}
+.screen[data-phase="waiting"] .backdrop-photo {
+  transition: none;
+}
+.screen[data-leaving] {
+  pointer-events: none;
+}
+
 .shell-nav {
   position: absolute;
   left: 0;
