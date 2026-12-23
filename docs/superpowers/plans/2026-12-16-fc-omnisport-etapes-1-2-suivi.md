@@ -353,3 +353,17 @@ Task 14: fix round 2 back (a0da6f7, pushed); re-review dispatched ([modèle], pa
 Task 14: fix round 2/5 (2 addressed, 0 open — a choice closes the sheet silently, the candidates are ranked by the mean of the eleven; commits 6c46180..a0da6f7)
 Task 14: minor (deferred): opening the « Remplacer » sheet stacks the card's tap with the sheet's sound, and « Voir la fiche » / « Aller à la boutique » stack theirs with the closing (Pitch.tsx, Squad.tsx, SquadSheet.tsx, Sheet.tsx)
 Task 14: complete (commits c1e62f9..a0da6f7, review clean)
+Task 15: dispatched (base abcf2a2, implementer on) with task-15-brief.md + task-15-notes.md + common-notes.md
+Task 14: film and two captures of the team screen sent to the user
+Task 15: implementer stopped by the 5-hour usage limit (02:43 UTC, resets 05:30 UTC); its unfinished files stay in the working copy; resume the same agent (SendMessage) after the reset, the hourly task wakes the session at 05:39
+Task 15: same implementer resumed (05:39 UTC, base abcf2a2, nothing had been written before the limit)
+Task 15: implementer DONE_WITH_CONCERNS (b084c59, pushed): arrival on the hub answers in 117 to 217 ms from the collection (the tab itself answers on press); a star with a 360 px picture stays inside its panel. Captures and film looked at by the controller: strong, no dark frame. Review dispatched ([modèle], package review-abcf2a2..b084c59.diff)
+Ruling: the concern on the arrival (117–217 ms, processor slowed 4 times) goes to the reviewer as a fact and to T25 as a measure to improve; it does not hold the task back — the finger is answered at once by the tab, the wipe follows — costs a slightly late wipe on a slow phone
+Task 15: review clean (spec ✅, quality Approved, no Critical or Important). ⚠️ resolved by the controller: arrival timing ruled above and carried to T25; film looked at whole, no dark frame; navigation, onboarding, fondation, reprise, collection, squad and kit re-run on b084c59, no failure
+Task 15: minor (deferred): a bench but no starter shows « Note 0 » and « Collectif 0 » (Hub.tsx); hide the figures when clubNote is null
+Task 15: minor (deferred): colours and durations outside the tokens (hub.css, HubSections.tsx, Hub.tsx); GROUND copies --ink (crest.ts)
+Task 15: minor (deferred): MAX_SCALE 1.25 defined in naturalLimit.ts and Backdrop.tsx; .hub-sweep sets inset and clip-path twice
+Task 15: minor (deferred): the backdrop's focus starts at scale 1.06 where bandMax leaves room for 1.04 (hub.css)
+Task 15: minor (deferred): the hub scenario asserts neither the toast, nor the season tab, nor « Compléter l'équipe »
+Task 15: minor (deferred): the toast covers the names of the slats for 2 s at 360×640
+Task 15: complete (commits abcf2a2..b084c59, review clean)
