@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { newSave, type Save } from "../core/save";
 import { indexCatalog } from "../data/catalog";
 import type { Card, Rarity, RawCatalog } from "../data/types";
-import { HAND, planOpening } from "./opening";
+import { planOpening } from "./opening";
 import { buyPack, claimFreePack, packRng, revealPack, type PendingPack } from "./packs";
 import { quickSellValue } from "./wallet";
 
@@ -40,20 +40,18 @@ describe("planOpening", () => {
     expect(plan(["b1", "g1"]).hero).toBe(true);
     expect(plan(["b1", "s1", "b2"]).hero).toBe(false);
   });
-  it("après la meilleure, les autres Or et Élite un par un, le meilleur en dernier, puis le reste ensemble", () => {
+  it("les cartes sortent une à une, de la plus faible à la meilleure ; un Or ou un Élite en dernier sort après ses indices", () => {
     const p = plan(["b1", "e1", "g1", "s1", "e2", "g2"]);
-    expect(p.hands).toHaveLength(1);
-    expect(names(p, p.hands[0]!.stars)).toEqual(["g1", "g2", "e1"]);
-    expect(names(p, p.hands[0]!.rest)).toEqual(["s1", "b1"]);
+    expect(names(p, p.out)).toEqual(["b1", "s1", "g1", "g2", "e1"]);
+    expect(p.cards[0]!.card.id).toBe("e2");
   });
-  it("sans Or, toutes les cartes sont dans l'éventail", () => {
-    const p = plan(["b1", "s1", "b2"]);
-    expect(p.hands).toHaveLength(1);
-    expect(p.hands[0]!.stars).toEqual([]);
-    expect(names(p, p.hands[0]!.rest)).toEqual(["s1", "b2", "b1"]);
+  it("sans Or, la meilleure sort simplement la dernière", () => {
+    const p = plan(["s1", "b1", "b2"]);
+    expect(names(p, p.out)).toEqual(["b1", "b2", "s1"]);
   });
-  it("une carte seule : pas d'éventail vide", () => {
-    expect(plan(["e1"]).hands).toEqual([]);
+  it("une carte seule", () => {
+    expect(plan(["e1"]).out).toEqual([]);
+    expect(plan(["b1"]).out).toEqual([0]);
   });
   it("marque les doublons et leur prix, et compte les pièces", () => {
     const p = plan(["b1", "e1", "g1"], ["g1", "b1"]);
@@ -68,13 +66,11 @@ describe("planOpening", () => {
     expect(plan(["b1", "disparue", "e1"]).cards.map((c) => c.card.id)).toEqual(["e1", "b1"]);
     expect(plan(["disparue"]).cards).toEqual([]);
   });
-  it("les seize cartes de bienvenue : un Or avec ses indices, le reste en trois vagues", () => {
+  it("les seize cartes de bienvenue : quinze sortent une à une, puis l'Or avec ses indices", () => {
     const s = newSave(7);
     const p = planOpening(buyPack(s, "bienvenue", packRng(s), real, 0).pending[0]!, {}, real);
     expect(p.hero).toBe(true);
-    expect(p.hands.map((h) => h.stars.length + h.rest.length)).toEqual([HAND, HAND, HAND]);
-    const seen = [0, ...p.hands.flatMap((h) => [...h.stars, ...h.rest])].sort((a, b) => a - b);
-    expect(seen).toEqual(Array.from({ length: 16 }, (_, i) => i));
+    expect(p.out).toEqual(Array.from({ length: 15 }, (_, i) => 15 - i));
   });
   it("annonce exactement ce que la révélation donnera, sur 300 packs", () => {
     let s: Save = { ...newSave(42), coins: 1e7 };

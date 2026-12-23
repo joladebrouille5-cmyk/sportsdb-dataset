@@ -1,10 +1,10 @@
-"""The stage of the packs: the turf they stand on, the floodlight's beam, the light that comes through a pack's seams."""
+"""The stage of the packs: the turf they stand on, the floodlight's beam, and what is inside a pack: foil and light."""
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 import pouch
-from art import HOUSE, Sheet, crest, lay, linear, rgb, shield
+from art import HOUSE, SILVER, Sheet, crest, lay, linear, rgb, shield
 
 # The grass and the chalk of src/ui/styles/tokens.css.
 TURF_1, TURF_2, BLADE, IVORY = "#1f6d3a", "#2b8247", "#b7e08a", "#f4efe4"
@@ -163,29 +163,72 @@ def beam():
     return colour, np.clip(a, 0, 1) * 0.8, 90
 
 
-def seams():
-    """The light inside a pack about to give way: it burns along the two welds and escapes by the sides."""
-    g = pouch.Grid(570)
-    rng = np.random.default_rng(29)
+def bare(g, seed):
+    """The inside of the foil, unprinted: dull aluminium, with the folds of the pouch seen from behind."""
+    h = pouch.relief(g, np.random.default_rng(seed))
+    rx, ry = pouch.reflections(h, g)
+    ground, keys = pouch.stadium(rx, ry)
+    return linear(rgb(SILVER)) * (0.34 + ground * 1.5 + keys * 0.95)[..., None]
+
+
+def inside():
+    """The strip that is cut off, seen from behind: what shows as it curls."""
+    g = pouch.Grid(760)
+    rows = round((pouch.CUT + pouch.MARGIN + 1) * g.scale)
+    lit = bare(g, 61)[:rows, ::-1]
+    cover = pouch.outline(g, np.random.default_rng(5))[:rows]
+    return np.clip(lit / (1 + lit * 0.55), 0, 1) ** (1 / 2.2), cover, 80
+
+
+MOUTH = (8.0, 14.0)
+"""How far the picture of the mouth goes above and under the cut, in units of the pouch. Also in pack-opening.css."""
+
+
+def mouth():
+    """The pouch open, behind what comes out of it: the back foil bows out over the cut, and goes down into the dark."""
+    g = pouch.Grid(760)
     x, y = np.broadcast_to(g.x, g.shape), np.broadcast_to(g.y, g.shape)
-    a = np.zeros(g.shape, np.float32)
+    u = np.clip((x - 1.8) / (pouch.W - 3.6), 0, 1)
+    lip = pouch.CUT - 3.4 * np.sin(np.pi * u).clip(0) ** 0.8 + 0.16 * np.sin(x * 0.9) * np.sin(x * 0.23 + 1)
+    deep = np.clip((y - lip) / 10.5, 0, 1)
+    lit = bare(g, 67) * (0.05 + 0.75 * (1 - deep) ** 2.6)[..., None]
+    # The cut edge of the foil catches the light.
+    lit = lit + 0.75 * np.exp(-(((y - lip - 0.28) / 0.3) ** 2))[..., None] * linear(rgb(SILVER))
+    a = np.clip((y - lip) * g.scale + 0.5, 0, 1) * np.clip((x - 1.8) * g.scale, 0, 1) * np.clip((pouch.W - 1.8 - x) * g.scale, 0, 1)
+    top, bottom = (round((pouch.CUT + pouch.MARGIN + d) * g.scale) for d in (-MOUTH[0], MOUTH[1]))
+    return (np.clip(lit / (1 + lit * 0.45), 0, 1) ** (1 / 2.2))[top:bottom], a[top:bottom], 82
 
-    def leak(d, along, width, cells, one_side=0):
-        """A gap whose width changes along it; the light spreads from it, towards `one_side` only when given."""
-        gap = np.interp(along, np.linspace(-5, 155, cells), rng.uniform(0.0, 1.0, cells) ** 1.3 * 1.1 + 0.12)
-        core = np.exp(-((d / (width * (0.5 + gap))) ** 2))
-        spill = np.exp(-np.abs(d) / (width * (2 + 9 * gap))) * (np.where(d * one_side >= 0, 1, 0.35) if one_side else 1)
-        return gap * (1.3 * core + 0.62 * spill)
 
-    inside = pouch.outline(g, np.random.default_rng(5))
-    a += 1.35 * leak(y - pouch.CRIMP, x, 0.75, 30, 1) + 1.35 * leak(y - pouch.H + pouch.CRIMP, x, 0.75, 30, -1)
-    a += leak(x - 1.9, y, 0.6, 36) + leak(x - pouch.W + 1.9, y, 0.6, 36)
-    # Past the foil the light goes on, fainter, and dies before the edge of the picture.
-    rim = np.minimum(np.minimum(x, pouch.W - x), np.minimum(y, pouch.H - y)) + pouch.MARGIN
-    a *= (0.4 + 0.6 * inside) * pouch.smooth(0, pouch.MARGIN, rim)
-    hot = np.clip(a, 0, 1)[..., None]
-    colour = linear(rgb("#ffd88a")) * (1 - hot) + np.array([1.0, 0.98, 0.93], np.float32) * hot
-    return np.clip(colour, 0, 1) ** (1 / 2.2), np.clip(a, 0, 1), 80
+GLOW = (150.0, 112.0)
+"""Width and height of the light over the mouth, in units of the pouch; the cut is 12 units over its foot."""
+
+
+def glow(tint, core):
+    """The light that comes out of the pouch before what it announces: a fan of shafts, brightest at the cut."""
+
+    def draw():
+        k = 4.8
+        w, h = round(GLOW[0] * k), round(GLOW[1] * k)
+        y, x = np.mgrid[0:h, 0:w].astype(np.float32) / k
+        up = GLOW[1] - 12 - y
+        v = np.clip(up / (GLOW[1] - 12), 0, 1)
+        half = 45 + 24 * v
+        u = (x - GLOW[0] / 2) / half
+        rng = np.random.default_rng(31)
+        fan = gaussian_filter(rng.standard_normal(300), 3.2) + 0.7 * gaussian_filter(rng.standard_normal(300), 8)
+        fan = fan / fan.std()
+        streaks = map_coordinates(fan, [np.clip((u + 1.5) / 3 * 299, 0, 299)], order=1)
+        haze = pouch.noise(rng, (h, w), (4, 4), 3)
+        body = np.exp(-(np.abs(u) ** 3.4) * 1.3)
+        a = body * (0.55 + 0.2 * streaks) * (1 + 0.14 * haze) * (1 - v) ** 1.5
+        burn = np.exp(-((up / 4.5) ** 2)) * np.exp(-(np.abs((x - GLOW[0] / 2) / 46) ** 6))
+        a = np.where(up < 0, a * np.exp(up / 5), a) + 0.75 * burn
+        a *= pouch.smooth(0, 6, y) * pouch.smooth(0, 10, x) * pouch.smooth(0, 10, GLOW[0] - x) * pouch.smooth(-12, -4, up)
+        a = np.clip(a + (rng.uniform(0, 1, a.shape) - 0.5) / 160 * (a > 0.01), 0, 1)
+        hot = np.clip(0.9 * burn + 0.55 * (1 - v) ** 4 * body, 0, 1)[..., None]
+        return (linear(rgb(tint)) * (1 - hot) + linear(rgb(core)) * hot) ** (1 / 2.2), a * 0.94, 84
+
+    return draw
 
 
 def shade():
@@ -220,4 +263,8 @@ def back():
     return out, np.ones(out.shape[:2], np.float32), 84
 
 
-PICTURES = {"floor": floor, "turf": turf, "front": front, "beam": beam, "seams": seams, "shade": shade, "back": back}
+PICTURES = {
+    "floor": floor, "turf": turf, "front": front, "beam": beam, "shade": shade, "back": back, "inside": inside, "mouth": mouth,
+    # As the pouch is cut the light says nothing; then it takes the colour of what comes.
+    "glow": glow("#ffe9bd", "#fffaf0"), "glow-argent": glow("#a9c4d6", "#f6fbff"), "glow-or": glow("#f0a92c", "#fff1c9"),
+}

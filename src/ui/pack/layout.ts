@@ -1,8 +1,8 @@
 /**
- * Where the cards of an opening stand, on this phone: alone in the light, held in a hand, and in the summary. Pure: the
- * cards are drawn once, at the size of their place in the summary, and the timeline only moves them.
+ * Where the pouch and the cards of an opening stand, on this phone: the mouth they rise from, the place where each one is
+ * looked at, the row at the foot of the screen, and the summary. Pure: the timeline only moves things to these places.
  */
-import { HAND } from "../../economy/opening";
+import { CUT_Y, PICTURE } from "./foil";
 
 /** Height of a card for a width of 1: the card itself, and the short one of the pitch (card.css). */
 export const CARD_RATIO = 1.46;
@@ -10,8 +10,18 @@ export const MINI_RATIO = 1.3;
 /** Height kept under a card for its tag, « Nouveau » or its sale value. */
 export const TAG = { hero: 26, card: 20 };
 
-/** The screen in CSS pixels, and the part of it the summary may take: under the title, above the button. */
-export interface StageSize { width: number; height: number; top: number; bottom: number }
+/**
+ * The screen in CSS pixels; the part of it the summary may take, under the title and above the button; the lowest a card
+ * may go; and the pouch where it waits to be opened.
+ */
+export interface StageSize {
+  width: number;
+  height: number;
+  top: number;
+  bottom: number;
+  floor: number;
+  pack: { width: number; top: number };
+}
 
 /** The centre of a card on the screen, its size against the one it is drawn at, and its lean in degrees. */
 export interface Spot { x: number; y: number; scale: number; turn: number }
@@ -28,10 +38,21 @@ export interface OpeningLayout {
   summary: Spot[];
   /** Height of the summary from `top`: past the bottom of its area, it scrolls. */
   contentHeight: number;
-  /** A hand of `n` cards, from left to right. */
-  hand(n: number): Spot[];
+  /** The height of the mouth once the pouch has gone down by `sink`. */
+  mouth: number;
+  sink: number;
+  /** A card that has come out, large, over the mouth; and the same one before, behind the foil. */
+  showWidth: number;
+  show: Spot;
+  hidden: Spot;
+  /** The places at the foot of the screen, in the order the cards come out. */
+  row: Spot[];
+  /** They overlap too much for each to keep its tag: only the last one shows it. */
+  crowded: boolean;
 }
 
+/** Cards side by side under the best one. */
+const COLUMNS = 5;
 const SIDE = 12;
 const GAP = 6;
 const ROW_GAP = 6;
@@ -42,15 +63,21 @@ const HERO_MIN = 180;
 const MINI_MIN = 64;
 const MINI_MAX = 88;
 const CARD_MAX = 124;
+/** The widest a card is shown as it comes out, and the width it has in the pouch, as a share of the pouch's picture. */
+const SHOW_MAX = 256;
+const INSIDE = 0.8;
+/** What is seen of the pouch over the row, at least; and the room a tag takes before the next card covers it. */
+const POUCH_SEEN = 44;
+const TAG_ROOM = 56;
 
 const chunk = (n: number, size: number) => Array.from({ length: Math.ceil(n / size) }, (_, r) => Math.min(size, n - r * size));
 
 export function layoutOf(count: number, hero: boolean, stage: StageSize): OpeningLayout {
-  const { width, height, top, bottom } = stage;
+  const { width, height, top, bottom, floor, pack } = stage;
   const free = bottom - top;
   const others = count - (hero ? 1 : 0);
   const mini = hero || others > 3;
-  const columns = hero ? Math.max(1, Math.min(HAND, others)) : Math.min(3, Math.max(1, others));
+  const columns = hero ? Math.max(1, Math.min(COLUMNS, others)) : Math.min(3, Math.max(1, others));
   const gap = mini ? GAP : 10;
   const room = (width - 2 * SIDE - (columns - 1) * gap) / columns;
   const rows = others > 0 ? chunk(others, columns) : [];
@@ -83,26 +110,17 @@ export function layoutOf(count: number, hero: boolean, stage: StageSize): Openin
     y += cardHeight + TAG.card + ROW_GAP;
   }
 
-  const hand = (n: number): Spot[] => {
-    // Under the best card when there is one, else in the middle of the stage.
-    const from = hero ? start + heroHeight : top;
-    const floor = hero ? height - 12 : bottom + 20;
-    const ratio = mini ? MINI_RATIO : CARD_RATIO;
-    const drop = 14;
-    const held = Math.max(cardWidth, Math.min(width * (hero ? 0.31 : 0.4), 168, (floor - from - drop) / ratio));
-    const step = n > 1 ? Math.min(held * 0.7, (width - 36 - held) / (n - 1)) : 0;
-    const middle = Math.min((from + floor) / 2, floor - (held * ratio) / 2 - drop);
-    return Array.from({ length: n }, (_, i) => {
-      const off = i - (n - 1) / 2;
-      return {
-        x: width / 2 + off * step,
-        // Held like a hand of cards: the outer ones lean out and stand lower.
-        y: middle + (off * off * drop) / Math.max(1, ((n - 1) / 2) ** 2),
-        scale: held / cardWidth,
-        turn: off * (n > 3 ? 5 : 7),
-      };
-    });
-  };
+  const rowY = floor - TAG.card - cardHeight / 2;
+  const step = others > 1 ? Math.min(cardWidth + gap, (width - 2 * SIDE - cardWidth) / (others - 1)) : 0;
+  const row = Array.from({ length: others }, (_, k): Spot => ({ x: width / 2 + (k - (others - 1) / 2) * step, y: rowY, scale: 1, turn: 0 }));
+
+  // The mouth stands as low as the row lets it, on a short phone; the card over it takes what is left up to the head.
+  const wanted = Math.min(SHOW_MAX, width * 0.62);
+  const mouth = Math.min(rowY - cardHeight / 2 - POUCH_SEEN, Math.max(top + wanted * CARD_RATIO + 8, height * 0.58));
+  const showWidth = Math.floor(Math.min(wanted, (mouth - 8 - top) / CARD_RATIO));
+  const show: Spot = { x: width / 2, y: mouth - 8 - (showWidth * CARD_RATIO) / 2, scale: 1, turn: 0 };
+  const unit = pack.width / PICTURE.width;
+  const inside = Math.min(pack.width * INSIDE, showWidth * 0.94);
 
   return {
     hero,
@@ -112,6 +130,12 @@ export function layoutOf(count: number, hero: boolean, stage: StageSize): Openin
     reveal: { x: width / 2, y: Math.max(top + heroHeight / 2, height * 0.45), scale: 1, turn: 0 },
     summary,
     contentHeight: start - top + contentHeight,
-    hand,
+    mouth,
+    sink: mouth - (pack.top + CUT_Y * unit),
+    showWidth,
+    show,
+    hidden: { x: width / 2, y: mouth + 9 * unit + (inside * CARD_RATIO) / 2, scale: inside / showWidth, turn: 0 },
+    row,
+    crowded: others > 1 && step < TAG_ROOM,
   };
 }

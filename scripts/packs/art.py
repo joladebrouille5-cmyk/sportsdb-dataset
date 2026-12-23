@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from pouch import CRIMP, H, MARGIN, W, Grid, noise
+from pouch import CRIMP, CUT, H, MARGIN, W, Grid, noise
 
 FONT = "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2"
 CAP = 0.8
@@ -150,6 +150,17 @@ def small_print(g: Grid, cards: int) -> Sheet:
     return s
 
 
+def cut_mark(g: Grid) -> np.ndarray:
+    """Where to open it, as on any pouch: a pair of scissors and a dotted line, from one notch to the other."""
+    s = Sheet(g)
+    for up in (-1, 1):
+        s.arc(6.4, CUT + up * 1.65, 1.15, 0.62)
+        s.line([(7.4, CUT + up * 1.15), (13.4, CUT - up * 1.25)], 0.72)
+    for i in range(20):
+        s.rect(16 + i * 4.05, CUT - 0.3, 18.3 + i * 4.05, CUT + 0.3)
+    return s.done()
+
+
 def jour(g: Grid, rng) -> Print:
     """Ivory paper foil: the sun rises on the halfway line, and the sun is the centre circle."""
     base = np.broadcast_to(linear(rgb(IVORY)) * 1.12, (*g.shape, 3)).copy()
@@ -168,7 +179,7 @@ def jour(g: Grid, rng) -> Print:
     ink.text("JOUR", 50, 97 + cap, cap)
     mark = crest(Sheet(g), 50, 64.5, 19).done()
     foot = small_print(g, 3).done()
-    green_l, ink_l = green.done(), np.maximum(ink.done(), foot)
+    green_l, ink_l = green.done(), np.maximum.reduce([ink.done(), foot, cut_mark(g)])
     base = lay(base, green_l, rgb(FOOT))
     base = lay(base, mark, rgb(IVORY))
     base = lay(base, ink_l, rgb(INK))
@@ -179,7 +190,7 @@ def classique(g: Grid, rng) -> Print:
     """Bare silver foil: the pack is a whole pitch seen from above, the crest on its centre spot."""
     base = np.broadcast_to(linear(rgb(SILVER)) * 0.95, (*g.shape, 3)).copy()
     lines, band, name = Sheet(g), Sheet(g), Sheet(g)
-    top, bottom, cy = CRIMP + 5, H - CRIMP - 5, 66
+    top, bottom, cy = CUT + 4, H - CRIMP - 5, 66
     w = 0.95
     lines.line([(8, top), (92, top), (92, bottom), (8, bottom), (8, top)], w)
     lines.line([(8, cy), (92, cy)], w).arc(50, cy, 24, w)
@@ -199,7 +210,7 @@ def classique(g: Grid, rng) -> Print:
     hole = Sheet(g).poly(shield(50, cy, 33)).done()
     mark = crest(Sheet(g), 50, cy, 31).done()
     lines_l = lines_l * (1 - hole)
-    foot = small_print(g, 5).done()
+    foot = np.maximum(small_print(g, 5).done(), cut_mark(g))
     base = lay(base, np.maximum(lines_l, foot) * 0.94, rgb(HOUSE))
     base = lay(base, mark, rgb(HOUSE))
     base = lay(base, band_l, rgb(HOUSE))
@@ -228,8 +239,8 @@ def sport(g: Grid, rng, word="FOOT", colour=FOOT) -> Print:
     for i in range(1, 4):
         chalk.line([(38.5, 41.5 + i * 3.4), (61.5, 41.5 + i * 3.4)], 0.28, 150)
     chalk.disc(50, 71, 1.0)
-    floodlights(light, 9, 17, 1)
-    floodlights(light, 91, 17, -1)
+    floodlights(light, 9, 19.5, 1)
+    floodlights(light, 91, 19.5, -1)
     beams = np.zeros(g.shape, np.float32)
     for sx, tx in ((14, 46), (86, 54)):
         ang = np.arctan2(x - sx, np.clip(y - 20, 0.5, None)) - np.arctan2(tx - sx, 62)
@@ -237,8 +248,8 @@ def sport(g: Grid, rng, word="FOOT", colour=FOOT) -> Print:
     cap = min(37, text_cap(word, 83))
     name.text(word, 50, 87 + cap, cap)
     chalk_l, light_l, name_l = chalk.done(), light.done(), name.done()
-    foot = small_print(g, 6).done()
-    mark = crest(Sheet(g), 50, 26, 22).done()
+    foot = np.maximum(small_print(g, 6).done(), cut_mark(g))
+    mark = crest(Sheet(g), 50, 29, 19).done()
     base = base * (0.62 + 0.55 * np.clip((y - 20) / 60, 0, 1))[..., None] + beams[..., None] * linear(rgb(IVORY)) * 0.28
     base = lay(base, chalk_l * 0.9, rgb(IVORY))
     base = lay(base, np.maximum.reduce([light_l, name_l, foot, mark]), rgb(IVORY))
@@ -286,8 +297,8 @@ def elite(g: Grid, rng) -> Print:
     mark = crest(Sheet(g), 50, 53, 35).done()
     cap = text_cap("ELITE", 76)
     name = Sheet(g).text("ÉLITE", 50, 91.5 + cap, cap).done()
-    foot = small_print(g, 5).done()
-    bands = np.maximum(torn_leaf(g, rng, CRIMP + 3.2, 1), torn_leaf(g, rng, H - CRIMP - 1.8, -1))
+    foot = np.maximum(small_print(g, 5).done(), cut_mark(g))
+    bands = np.maximum(torn_leaf(g, rng, CRIMP + 1.4, 1), torn_leaf(g, rng, H - CRIMP - 1.8, -1))
     flecks = np.clip((noise(rng, g.shape, (42, 28), 2) - 1.28 + 0.5 * shells) * 9, 0, 1) * np.clip(shells * 3, 0, 1)
     gold = np.maximum.reduce([leaf_l, mark, name, foot, bands, flecks])
     # Beaten foil: its colour changes with every crease.
@@ -307,7 +318,7 @@ def bienvenue(g: Grid, rng) -> Print:
     mark_l = mark.done()
     cap = text_cap("BIENVENUE", 80)
     ink = Sheet(g).text("BIENVENUE", 50, 97 + cap, cap).rect(10, 97 + cap + 3.4, 90, 97 + cap + 4.2).done()
-    foot = small_print(g, 16).done()
+    foot = np.maximum(small_print(g, 16).done(), cut_mark(g))
     printed = np.maximum.reduce([mark_l, ink, foot])
     base = lay(base, printed, rgb(IVORY))
     return Print(base, 0.72 - 0.45 * printed, 0.45 * mark_l + 0.4 * ink, 1.0)

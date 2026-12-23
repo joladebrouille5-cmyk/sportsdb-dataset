@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useNav } from "../../app/nav";
 import { useScreenEntered, useScreenLeft } from "../../app/Stage";
 import { useGame } from "../../core/store";
@@ -17,10 +17,11 @@ import { packArt, PackView } from "../components/PackView";
 import { closeOnBack } from "../components/Sheet";
 import { Clues } from "../pack/Clues";
 import { flyCoins } from "../pack/coinFlight";
+import { follow, OPEN_AT, timeOf, type Cut } from "../pack/foil";
 import { layoutOf, type StageSize } from "../pack/layout";
 import { OpenedCards } from "../pack/OpenedCards";
-import { HALVES, RIMS, TEAR_BOX, TEAR_PATH } from "../pack/tear";
-import { buildOpening, type OpeningElements } from "../pack/timeline";
+import { GRAB } from "../pack/rhythm";
+import { buildOpening, type Opening as Played, type OpeningElements, type Sides } from "../pack/timeline";
 import { landPack, liftPack, packAirborne } from "../pack/travel";
 import { wayOut } from "../pack/wayOut";
 import { PACK_BACKDROP, PACK_FLASHES } from "./Store";
@@ -28,6 +29,8 @@ import "./pack-opening.css";
 
 /** How much faster a step goes once the player has touched the screen: until the next one. */
 const HURRY = 5;
+/** The cut catches up with the finger: time constant in milliseconds, short enough to feel under it. */
+const CATCH_UP = 34;
 /** Buffer pixels per CSS pixel of the flakes, which cover the whole screen (useBurst). */
 const FLAKE_DENSITY = 1.25;
 /** Cards taller than the phone: the list goes to its last row and back once they are in place, and stays that long there. */
@@ -82,22 +85,26 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
 
   // The room for the cards, between the head and the foot of this phone.
   const [stage, setStage] = useState<StageSize | null>(null);
+  const waiting = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = root.current!;
+    const box = getComputedStyle(waiting.current!);
     setStage({
       width: el.clientWidth,
       height: el.clientHeight,
       top: head.current!.offsetTop + head.current!.offsetHeight,
       bottom: foot.current!.offsetTop,
+      floor: el.clientHeight - parseFloat(getComputedStyle(foot.current!).paddingBottom),
+      pack: { width: parseFloat(box.width), top: waiting.current!.offsetTop },
     });
   }, []);
   const layout = useMemo(() => stage && layoutOf(plan.cards.length, plan.hero, stage), [plan, stage]);
 
-  const timeline = useRef<gsap.core.Timeline | null>(null);
+  const played = useRef<Played | null>(null);
   useLayoutEffect(() => {
     if (!stage || !layout) return;
     const el = root.current!;
-    const tl = buildOpening(elementsOf(el, plan.hero), pack, catalog, {
+    const opening = buildOpening(elementsOf(el, plan.hero), pack, catalog, {
       reduced,
       stage,
       burst,
@@ -107,7 +114,8 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
         if (label === "summary") turnTo("summary");
       },
     });
-    timeline.current = tl;
+    const tl = opening.timeline;
+    played.current = opening;
     if (window.__fc) window.__fc.opening = tl;
     return () => {
       tl.kill();
@@ -120,6 +128,9 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   useEffect(() => {
     if (entered && !landed && pouch.current) landPack(pouch.current, () => setLanded(true));
   }, [entered, landed]);
+  useEffect(() => {
+    if (landed) played.current?.warm();
+  }, [landed]);
 
   // The crowd is there from the moment the screen is, and goes with it.
   useEffect(() => {
@@ -129,7 +140,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
     return () => sound.ambience(null, 700);
   }, [entered, left]);
   useEffect(() => {
-    if (left) timeline.current?.pause();
+    if (left) played.current?.timeline.pause();
   }, [left]);
 
   /* The cards are given here, once, whatever the way out. */
@@ -194,12 +205,93 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
     };
   }, [phase, tall, reduced]);
 
+  /* The pack is taken in hand: it stops floating and lies flat, whatever its lean was, for the foil to be cut. */
+  const [held, setHeld] = useState(false);
+  const holding = useRef(false);
+  const hold = () => {
+    if (holding.current) return;
+    holding.current = true;
+    setHeld(true);
+    const el = root.current!;
+    for (const node of el.querySelectorAll<HTMLElement>(".pack-lean, .pack-turn, .pack-glint")) {
+      const { transform, opacity } = getComputedStyle(node);
+      const flat = node.classList.contains("pack-glint") ? { opacity: 0 } : { transform: "none" };
+      node.animate([{ transform, opacity }, { transform, opacity, ...flat }], { duration: GRAB * 900, easing: "ease-out" });
+    }
+    const floats = [...el.querySelectorAll<HTMLElement>(".op-float")];
+    const { transform } = getComputedStyle(floats[0]!);
+    for (const node of floats) node.style.cssText = `animation: none; transform: ${transform}`;
+  };
+
+  /* The finger cuts: it leads the timeline along the cut, and lets it go on by itself once it is far enough. */
+  const finger = useRef<{ x: number; y: number; since: number } | null>(null);
+  const cutting = useRef<{ cut: Cut; frame: number; at: number }>({ cut: { p: 0, dir: 0 }, frame: 0, at: 0 });
+  const dragged = useRef(false);
+  const chase = (now: number) => {
+    const c = cutting.current;
+    const { timeline: tl, foil } = played.current!;
+    const dt = Math.min(50, now - c.at);
+    c.at = now;
+    const gap = c.cut.p - foil.p;
+    const p = foil.p + gap * (1 - Math.exp(-dt / CATCH_UP));
+    if (phaseNow.current !== "idle") c.frame = 0;
+    else if (p >= OPEN_AT) {
+      c.frame = 0;
+      turnTo("playing");
+      tl.play();
+    } else {
+      tl.time(GRAB + timeOf(p), false);
+      c.frame = gap > 0.002 ? requestAnimationFrame(chase) : 0;
+    }
+  };
+  useEffect(() => () => cancelAnimationFrame(cutting.current.frame), []);
+  const onDown = (e: PointerEvent) => {
+    dragged.current = false;
+    if (left || !landed || phaseNow.current !== "idle") return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    finger.current = { x: e.clientX, y: e.clientY, since: e.timeStamp };
+  };
+  const onMove = (e: PointerEvent) => {
+    const from = finger.current;
+    const opening = played.current;
+    if (!from || !stage || !opening || phaseNow.current !== "idle") return;
+    const c = cutting.current;
+    const next = follow(c.cut, from, { x: e.clientX, y: e.clientY }, { left: (stage.width - stage.pack.width) / 2, width: stage.pack.width });
+    if (!next) return;
+    if (!dragged.current) {
+      dragged.current = true;
+      root.current!.dataset.cutting = "";
+      if (!holding.current) {
+        hold();
+        // It has to lie flat first: the blade waits for it, and catches up.
+        c.at = performance.now() + GRAB * 1000;
+      }
+    }
+    if (next.dir !== 0) opening.foil.dir = next.dir;
+    c.cut = next;
+    if (c.frame) return;
+    const start = (now: number) => {
+      if (now < c.at) c.frame = requestAnimationFrame(start);
+      else {
+        c.at = now - 16;
+        chase(now);
+      }
+    };
+    c.frame = requestAnimationFrame(start);
+  };
+  const onUp = () => {
+    finger.current = null;
+    delete root.current!.dataset.cutting;
+  };
+
   const press = () => {
-    if (left) return;
-    const tl = timeline.current;
+    // The end of a cut is not a touch.
+    if (left || dragged.current) return;
+    const tl = played.current?.timeline;
     if (!tl) return;
     if (phaseNow.current === "idle") {
       if (!landed) return;
+      hold();
       turnTo("playing");
       tl.play();
     } else if (phaseNow.current === "playing") {
@@ -210,7 +302,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   const veil = useRef<HTMLDivElement>(null);
   const skipping = useRef(false);
   const skip = () => {
-    const tl = timeline.current;
+    const tl = played.current?.timeline;
     if (!tl || skipping.current || phaseNow.current !== "playing") return;
     skipping.current = true;
     veil.current!.dataset.on = "";
@@ -224,7 +316,8 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   /** Given up before it began: the pack goes back to its shelf. */
   const back = () => {
     if (gone.current) return;
-    if (!reduced && landed && pouch.current && useNav.getState().stack.length > 1) {
+    // One that has been cut is not whole any more: it does not fly.
+    if (!reduced && landed && !holding.current && pouch.current && useNav.getState().stack.length > 1) {
       liftPack(pouch.current);
       setLanded(false);
     }
@@ -250,37 +343,53 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
               <img className="op-beam" data-op="beam" src={packArt("beam")} alt="" draggable={false} />
             </div>
           </Backdrop>
-          <div className="op-pack" data-op="pack" data-away={!landed || undefined}>
-            <div className="op-float">
-              <div data-op="whole">
-                <PackView ref={pouch} pack={pack.pack} live={landed && phase === "idle"} />
-                <img className="op-seams" data-op="seams" src={packArt("seams")} alt="" draggable={false} />
-                <svg className="op-tear" viewBox={TEAR_BOX} aria-hidden="true">
-                  <path data-op="tear" d={TEAR_PATH} pathLength="1" />
-                </svg>
-              </div>
-              {(["top", "foot"] as const).map((half) => (
-                <div key={half} className="op-half" data-op={half} aria-hidden="true">
-                  <img src={packArt(pack.pack)} alt="" draggable={false} style={{ clipPath: HALVES[half] }} />
-                  <i style={{ clipPath: RIMS[half] }} />
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
       {plan.hero && <Clues card={plan.cards[0]!.card} />}
 
-      <button type="button" className="op-touch" aria-label="Ouvrir le pack" disabled={over} onClick={press} />
+      <button
+        type="button"
+        className="op-touch"
+        aria-label="Découper le pack"
+        disabled={over}
+        onClick={press}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      />
 
-      {layout && stage && (
-        <div ref={list} className="op-cards" data-tall={tall || undefined}>
-          <OpenedCards plan={plan} layout={layout} />
-          {/* The height of the summary, when it is taller than the phone. */}
-          <span className="op-height" style={{ height: stage.top + layout.contentHeight + stage.height - stage.bottom }} />
+      <div ref={list} className="op-cards" data-tall={tall || undefined} data-bleed={over ? undefined : ""}>
+        {/* The pouch in two: what is behind the cards that come out of it, and its front foil. */}
+        <div ref={waiting} className="op-pack" data-op="pack" data-away={!landed || undefined}>
+          <div className="op-float" data-op="float">
+            <img className="op-mouth" data-op="mouth" src={packArt("mouth")} alt="" draggable={false} />
+            <img className="op-glow" data-op="slit" src={packArt("glow")} alt="" draggable={false} />
+            <img className="op-glow" data-op="silver" src={packArt("glow-argent")} alt="" draggable={false} />
+            <img className="op-glow" data-op="gold" src={packArt("glow-or")} alt="" draggable={false} />
+            <div data-op="whole">
+              <PackView ref={pouch} pack={pack.pack} live={landed && !held} />
+              <span className="op-guide" data-bleed="" aria-hidden="true">
+                <i />
+              </span>
+            </div>
+          </div>
         </div>
-      )}
+        {layout && <OpenedCards plan={plan} layout={layout} />}
+        <div className="op-pack op-pack--front" data-op="front" aria-hidden="true">
+          <div className="op-float" data-op="float">
+            <div className="op-body" data-bleed="">
+              <img data-op="foil" src={packArt(pack.pack)} alt="" draggable={false} />
+            </div>
+            <canvas className="op-lip" data-op="lip" />
+            <canvas className="op-strip" data-op="strip" />
+            <img className="op-inside" data-op="inside" src={packArt("inside")} alt="" />
+          </div>
+        </div>
+        {/* The height of the summary, when it is taller than the phone. */}
+        {layout && stage && <span className="op-height" style={{ height: stage.top + layout.contentHeight + stage.height - stage.bottom }} />}
+      </div>
 
       <canvas ref={canvasRef} className="op-flakes" aria-hidden="true" />
       <div className="op-glare" data-bleed="">
@@ -304,7 +413,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
           </Button>
         </div>
       </header>
-      <p className="op-hint">Touche le pack pour l’ouvrir</p>
+      <p className="op-hint">Découpe le haut du pack</p>
       <footer ref={foot} className="op-foot">
         <Button kind="primary" size="l" className="op-send" onPress={send}>
           Envoyer au club
@@ -317,14 +426,19 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
 /** The parts the timeline moves, by their data-op. */
 function elementsOf(root: HTMLElement, hero: boolean): OpeningElements {
   const part = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-op="${name}"]`)!;
-  const side = (box: HTMLElement, name: string) => box.querySelector<HTMLElement>(`[data-side="${name}"]`)!;
+  const side = (box: HTMLElement, name: string) => box.querySelector<HTMLElement>(`[data-side="${name}"]`);
+  const sides = (box: HTMLElement): Sides => ({ box, back: side(box, "back"), front: side(box, "front")! });
+  const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-op="${name}"]`)];
   return {
     scene: part("scene"), rays: part("rays"), dark: part("dark"), floor: part("floor"), beam: part("beam"),
-    pack: part("pack"), whole: part("whole"), top: part("top"), foot: part("foot"),
-    seams: part("seams"), tear: part<SVGElement>("tear"), flash: part("flash"),
+    pack: part("pack"), front: part("front"), floats: all("float"), whole: part("whole"),
+    foil: {
+      strip: part<HTMLCanvasElement>("strip"), lip: part<HTMLCanvasElement>("lip"), mouth: part("mouth"), slit: part("slit"),
+      front: part<HTMLImageElement>("foil"), inside: part<HTMLImageElement>("inside"),
+    },
+    glows: { silver: part("silver"), gold: part("gold") }, flash: part("flash"),
     clues: hero ? { flag: part("flag"), badge: part("badge"), chalk: part<SVGElement>("chalk"), note: part("note") } : null,
-    cards: [...root.querySelectorAll<HTMLElement>('[data-op="card"]')].map((box) => ({
-      box, back: side(box, "back"), front: side(box, "front"), tag: side(box, "tag"),
-    })),
+    cards: all("card").map((box) => ({ ...sides(box), tag: side(box, "tag")! })),
+    shows: new Map(all("show").map((box) => [Number(box.dataset.card), sides(box)])),
   };
 }

@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { OpeningPlan } from "../../economy/opening";
-import { HAND } from "../../economy/opening";
 import { HUSH, rhythmOf } from "./rhythm";
 
 /** A plan of cards of these rarities, the best first, as planOpening lays it out. */
 function plan(rarities: number[]): OpeningPlan {
   const sorted = [...rarities].sort((a, b) => b - a);
-  const cards = sorted.map((rarity) => ({ card: { rarity }, sale: null })) as unknown as OpeningPlan["cards"];
   const hero = sorted[0]! >= 2;
-  const others = sorted.map((_, i) => i).slice(hero ? 1 : 0);
-  const hands: OpeningPlan["hands"] = [];
-  for (let i = 0; i < others.length; i += HAND) {
-    const hand = others.slice(i, i + HAND);
-    hands.push({ stars: hand.filter((c) => sorted[c]! >= 2).reverse(), rest: hand.filter((c) => sorted[c]! < 2) });
-  }
-  return { cards, hero, hands, coins: 0 };
+  return {
+    cards: sorted.map((rarity) => ({ card: { rarity }, sale: null })) as unknown as OpeningPlan["cards"],
+    hero,
+    out: sorted.map((_, i) => i).slice(hero ? 1 : 0).reverse(),
+    coins: 0,
+  };
 }
 
 /** Every mix of rarities in a pack of `size`. */
@@ -24,38 +21,81 @@ function mixes(size: number, from = 0): number[][] {
 }
 const packs = [1, 2, 3, 5, 6].flatMap((n) => mixes(n));
 const best = (m: number[]) => Math.max(...m);
+const WELCOME = [2, ...Array<number>(5).fill(1), ...Array<number>(10).fill(0)];
+const lengths = (m: number[]) => rhythmOf(plan(m)).cards.map((c) => c.leave - c.at);
 
 describe("rhythmOf", () => {
-  it("6 secondes au plus pour un pack de Bronze et d'Argent", () => {
-    for (const m of packs.filter((p) => best(p) < 2)) expect(rhythmOf(plan(m)).end).toBeLessThanOrEqual(6);
+  it("7 secondes au plus pour un pack de Bronze et d'Argent", () => {
+    for (const m of packs.filter((p) => best(p) < 2)) expect(rhythmOf(plan(m)).end, m.join()).toBeLessThanOrEqual(7.0001);
   });
-  it("14 secondes au plus dès qu'il y a un Or ou un Élite, même avec six Élite, et pour les seize de bienvenue", () => {
-    for (const m of packs) expect(rhythmOf(plan(m)).end, m.join()).toBeLessThanOrEqual(14.0001);
-    expect(rhythmOf(plan([2, ...Array<number>(15).fill(0)])).end).toBeLessThanOrEqual(14);
+  it("16 secondes au plus dès qu'il y a un Or ou un Élite, même avec six Élite", () => {
+    for (const m of packs) expect(rhythmOf(plan(m)).end, m.join()).toBeLessThanOrEqual(16.0001);
   });
-  it("une demi-seconde de silence avant un Élite, jamais avant un Or", () => {
+  it("20 secondes au plus pour les seize cartes de bienvenue", () => {
+    expect(rhythmOf(plan(WELCOME)).end).toBeLessThanOrEqual(20);
+  });
+  it("environ 0,8 seconde par carte dans un pack de cinq ou six", () => {
+    for (const m of packs.filter((p) => p.length >= 5 && best(p) < 2)) {
+      // The last one stays longer: its own test is below.
+      for (const d of lengths(m).slice(0, -1)) {
+        expect(d, m.join()).toBeGreaterThan(0.65);
+        expect(d, m.join()).toBeLessThanOrEqual(0.85);
+      }
+    }
+  });
+  it("les seize : de plus en plus vite, puis plus lentement pour les trois dernières", () => {
+    const d = lengths(WELCOME);
+    expect(d).toHaveLength(15);
+    const quick = d.slice(0, 12);
+    quick.slice(1).forEach((x, i) => expect(x).toBeLessThanOrEqual(quick[i]!));
+    expect(quick.at(-1)).toBeLessThan(quick[0]! * 0.6);
+    // Long enough to be seen, even at the fastest.
+    expect(Math.min(...d)).toBeGreaterThan(0.36);
+    expect(d[12]).toBeGreaterThan(d[11]!);
+    expect(d[13]).toBeGreaterThan(d[12]!);
+    expect(d[14]).toBeGreaterThan(d[13]!);
+  });
+  it("la lumière annonce la carte : rien pour un Bronze, plus longtemps pour un Or que pour un Argent", () => {
+    const cards = rhythmOf(plan([3, 2, 1, 0])).cards;
+    const [bronze, silver, gold] = cards.map((c) => c.rise - c.at);
+    expect(bronze).toBe(0);
+    expect(silver).toBeGreaterThan(0);
+    expect(gold).toBeGreaterThan(silver!);
+  });
+  it("un Or qui n'est pas la meilleure carte se retourne en arrivant ; un Élite après son silence", () => {
+    const cards = rhythmOf(plan([3, 3, 2, 0])).cards;
+    const wait = cards.map((c) => c.turn !== null && c.turn - c.there);
+    expect(wait[0]).toBe(false);
+    expect(wait[1]).toBeLessThanOrEqual(0);
+    expect(wait[2]).toBeGreaterThan(0.3);
+  });
+  it("une demi-seconde de silence avant l'Élite qui ferme le pack, jamais avant un Or", () => {
     expect(HUSH).toBe(0.5);
     const elite = rhythmOf(plan([3, 1, 1, 0, 0])).reveal!;
     expect(elite.turn - elite.hush).toBeCloseTo(HUSH);
     const gold = rhythmOf(plan([2, 1, 1, 0, 0])).reveal!;
     expect(gold.turn).toBe(gold.hush);
   });
-  it("le deuxième Élite d'un pack a aussi son silence, pas l'Or qui le précède", () => {
-    const { stars } = rhythmOf(plan([3, 3, 2, 0, 0])).hands[0]!;
-    expect(stars.map((s) => Number((s.turn - s.at).toFixed(3)))).toEqual([0, HUSH]);
-  });
-  it("pas d'indices sans Or ni Élite", () => {
+  it("sans Or ni Élite, pas d'indices, et la dernière carte reste un peu plus longtemps", () => {
     const r = rhythmOf(plan([1, 0, 0]));
     expect([r.clues, r.reveal]).toEqual([null, null]);
+    expect(r.cards[2]!.leave - r.cards[2]!.there).toBeGreaterThan(r.cards[0]!.leave - r.cards[0]!.there + 0.3);
+  });
+  it("le sachet vide quitte la scène avant les indices", () => {
+    for (const m of packs.filter((p) => best(p) >= 2)) {
+      const r = rhythmOf(plan(m));
+      expect(r.empty).toBeLessThan(r.clues!.flag - 0.4);
+      expect(r.empty).toBeGreaterThanOrEqual(r.cards.at(-1)?.leave ?? r.open);
+    }
   });
   it("les temps se suivent dans l'ordre", () => {
-    for (const m of packs) {
+    for (const m of [...packs, WELCOME]) {
       const r = rhythmOf(plan(m));
       const times = [
-        0, r.burst,
-        ...(r.clues ? [r.clues.at, r.clues.flag, r.clues.badge, r.clues.note] : []),
+        0, r.cut, r.off, r.open,
+        ...r.cards.flatMap((c) => [c.at, c.rise, ...(c.turn !== null && c.turn < c.there ? [c.turn, c.there] : [c.there, c.turn ?? c.there]), c.leave]),
+        ...(r.clues ? [r.empty, r.clues.at, r.clues.flag, r.clues.badge, r.clues.note] : []),
         ...(r.reveal ? [r.reveal.at, r.reveal.hush, r.reveal.turn] : []),
-        ...r.hands.flatMap((h) => [h.deal, ...h.stars.flatMap((s) => [s.at, s.turn]), ...(h.rest === null ? [] : [h.rest]), h.end]),
         r.summary, r.end,
       ];
       expect(times, m.join()).toEqual([...times].sort((a, b) => a - b));

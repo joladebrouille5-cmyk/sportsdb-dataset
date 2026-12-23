@@ -4,8 +4,8 @@
 
 Everything here is drawn for the game: no photo, no picture from elsewhere. The packs are printed in art.py on the pouch
 of pouch.py. For each one: <id>.webp, the pack under the floodlights; <id>-g.webp and <id>-d.webp, the glints its folds
-throw when it leans to the left and to the right, laid over it in white. The turf, the beam of light and the light that
-comes through the seams are in stage.py.
+throw when it leans to the left and to the right, laid over it in white. The turf, the beam of light, the inside of a
+pack and the light that comes out of it are in stage.py.
 """
 import sys
 from pathlib import Path

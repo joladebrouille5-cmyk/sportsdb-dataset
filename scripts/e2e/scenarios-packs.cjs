@@ -24,15 +24,33 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
     return { id, pack, cards: ids, best, at: Date.UTC(2026, 11, 22, 18) };
   };
 
-  const LABELS = ["idle", "burst", "clues", "flag", "badge", "note", "reveal", "hush", "turn", "fan", "summary"];
-  /** How long after its label a moment is looked at, in seconds: when what it brings is there. */
-  const LOOK = { burst: 0.1, clues: 0.3, flag: 0.6, badge: 0.7, note: 0.75, reveal: 0.35, hush: 0.3, turn: 0.75, fan: 0.55, summary: 0.75 };
+  /** The clues and the end of an opening, and how long after its label each moment is looked at, in seconds. */
+  const LOOK = { clues: 0.45, flag: 0.6, badge: 0.7, note: 0.75, reveal: 0.35, hush: 0.3, turn: 0.75, summary: 0.75 };
 
   /**
-   * The opening of one pack: for the captures, one at each label, in still frames of the timeline; for the film, the
-   * touch and then nothing but the pack, up to the club.
+   * A finger on the top of the pack, from one share of its width to another, in `ms`: real pointer events, one a frame.
+   * It stays down unless `lift`.
    */
-  const opening = (pack) => ({
+  const cut = async (page, from, to, ms, { lift = true } = {}) => {
+    const box = await page.locator('.op-pack[data-op="pack"]').boundingBox();
+    const x = (share) => box.x + box.width * share;
+    const y = box.y + box.height * 0.11;
+    await page.mouse.move(x(from), y);
+    await page.mouse.down();
+    const start = Date.now();
+    for (let t = 0; t < 1; ) {
+      t = Math.min(1, (Date.now() - start) / ms);
+      await page.mouse.move(x(from + (to - from) * t), y + Math.sin(t * 5) * 5);
+      await page.waitForTimeout(8);
+    }
+    if (lift) await page.mouse.up();
+  };
+
+  /**
+   * The opening of one pack: for the captures, one at each step, in still frames of the timeline; for the film, the
+   * pack opened as `hand` does it, and then nothing but the pack, up to the club.
+   */
+  const opening = (pack, hand) => ({
     url: "?tab=store",
     ready: ".store",
     save: () => ({ ...club(), economy: economy({ freePackDay: today() }), pending: [pack] }),
@@ -42,35 +60,45 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
       await page.waitForSelector('main[data-phase="there"] .opening', { timeout: 10_000 });
       await wait(1100);
       if (smooth) {
-        await wait(900);
-        await page.locator(".op-touch").click();
-        await page.waitForSelector('.opening[data-phase="summary"]', { timeout: 20_000 });
-        await wait(2200);
+        await wait(1500);
+        await hand(page, wait);
+        await page.waitForSelector('.opening[data-phase="summary"]', { timeout: 25_000 });
+        await wait(2400);
         await page.locator(".op-send").click();
         await page.waitForSelector('main[data-phase="there"] .store', { timeout: 10_000 });
         await wait(1200);
         return;
       }
       await shot("idle");
+      // A finger half-way, that stops there.
+      await cut(page, 0.02, 0.5, 350, { lift: false });
+      await wait(250);
+      await shot("cut");
+      await page.mouse.up();
+      await wait(350);
+      await shot("cut-lache");
       await page.locator(".op-touch").click();
-      await wait(200);
-      const labels = await page.evaluate(() => {
-        window.__fc.opening.pause();
-        return window.__fc.opening.labels;
+      const { labels, beats } = await page.evaluate(() => {
+        const tl = window.__fc.opening;
+        tl.pause();
+        return { labels: tl.labels, beats: Object.keys(tl.labels).filter((l) => l === "cards" || l.startsWith("card-")) };
       });
+      // The strip flying off; each card as it rises and as it is looked at (of many, some); then the clues and the end.
+      const many = beats.length > 6;
+      const cards = beats.filter((_, k) => !many || [0, 6, 11, beats.length - 1].includes(k));
+      const looks = [
+        ["ruban", labels.cards - 0.38], ["ouvert", labels.cards - 0.02],
+        ...cards.flatMap((l) => [[`${l}-monte`, labels[l] + 0.24], [`${l}-vue`, labels[l] + (many ? 0.36 : 0.74)]]),
+        ...Object.keys(LOOK).filter((l) => labels[l] !== undefined && (l === "summary" || labels[l] < labels.summary)).map((l) => [l, labels[l] + LOOK[l]]),
+      ];
       let last = -1;
-      for (const label of LABELS.slice(1)) {
-        // A pack without clues has their labels at the time of its fan.
-        if (labels[label] === undefined || (labels[label] === labels.fan && label !== "fan")) continue;
-        const at = labels[label] + LOOK[label];
+      for (const [name, at] of looks) {
         if (at <= last) continue;
         last = at;
-        await page.evaluate((at) => {
-          // Frame by frame, as it plays: what is thrown and what is heard is part of it.
-          window.__fc.opening.time(at, false);
-        }, at);
-        await wait(label === "burst" ? 90 : label === "summary" ? 800 : 160);
-        await shot(label);
+        // Frame by frame, as it plays: what is thrown and what is heard is part of it.
+        await page.evaluate((at) => void window.__fc.opening.time(at, false), at);
+        await wait(name === "ruban" ? 90 : name === "summary" ? 800 : 160);
+        await shot(name);
       }
       const end = await page.evaluate(() => window.__fc.opening.duration());
       await page.evaluate(() => void window.__fc.opening.progress(1, false));
@@ -79,6 +107,14 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
       console.log(`  ${pack.pack} : du toucher au résumé ${labels.summary.toFixed(2)} s, en place à ${end.toFixed(2)} s`);
     },
   });
+  /** A touch; one finger straight across; a finger that stops half-way, leaves, and comes back to finish. */
+  const touch = (page) => page.locator(".op-touch").click();
+  const across = (page) => cut(page, 0.03, 0.97, 900);
+  const inTwo = async (page, wait) => {
+    await cut(page, 0.02, 0.42, 800);
+    await wait(700);
+    await cut(page, 0.36, 0.95, 750);
+  };
 
   /** An Élite, an Or that is new, one already owned, two Argent. */
   const ELITE = waiting("w-elite", "elite", [
@@ -120,9 +156,9 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
   });
 
   return {
-    "pack-elite": opening(ELITE),
-    "pack-bronze": opening(BRONZE),
-    "pack-bienvenue": opening(WELCOME),
+    "pack-elite": opening(ELITE, inTwo),
+    "pack-bronze": opening(BRONZE, touch),
+    "pack-bienvenue": opening(WELCOME, across),
 
     // Nothing is lost and nothing is won twice: the game closed and the back button at each step of an opening, two
     // presses in the same breath, two packs that hold the same card, a pack that is not there, midnight in the store.

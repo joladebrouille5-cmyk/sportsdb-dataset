@@ -1,10 +1,13 @@
 /**
- * The opening of a pack as one timeline, from the touch to the summary: the pouch shakes, tears and lets go of its
- * cards; an Or or an Élite is announced by its clues, alone in the light, then turns over; the others follow; all of
- * them settle in the summary. When each thing happens is worked out in rhythm.ts, where it stands in layout.ts.
+ * The opening of a pack as one timeline, from the touch to the summary: its top is cut off, its cards come out one by
+ * one, from the weakest to the best; an Or or an Élite is announced by its clues, alone in the light, then turns over;
+ * all of them settle in the summary. When each thing happens is worked out in rhythm.ts, where it stands in layout.ts.
  *
- * Labels, in order: idle, burst, clues, reveal, fan, summary, always all there; and, for a pack that has them, flag,
- * badge, note, hush, turn, star-n and hand-n in between. What a pack does not have is at the time of what follows.
+ * The cut is a stretch of this timeline like the others: it plays by itself after a touch, and a finger that cuts moves
+ * the playhead along it (PackOpening.tsx, foil.ts).
+ *
+ * Labels, in order: idle, cut, cards, clues, reveal, summary, always all there; and, for a pack that has them, card-2 to
+ * card-n, flag, badge, note, hush and turn in between. What a pack does not have is at the time of what follows.
  */
 import { gsap } from "gsap";
 import type { Catalog } from "../../data/types";
@@ -12,11 +15,16 @@ import type { PackId, PendingPack } from "../../economy/packs";
 import { planOpening } from "../../economy/opening";
 import { haptic, type Haptic } from "../../fx/haptics";
 import { sound, type Sfx } from "../../fx/sound";
+import { createCutter, type FoilParts, type FoilState } from "./cutter";
 import { wave } from "./flag";
+import { CUT_FOR, CUT_Y, EDGE, PICTURE, timeOf } from "./foil";
 import { CARD_RATIO, layoutOf, MINI_RATIO, type Spot, type StageSize } from "./layout";
-import { rhythmOf, TURN } from "./rhythm";
+import { rhythmOf, TRAVEL, TURN } from "./rhythm";
 
-export interface CardElements { box: HTMLElement; back: HTMLElement; front: HTMLElement; tag: HTMLElement }
+/** A card with its two sides, or only its front when it never shows its back. */
+export interface Sides { box: HTMLElement; back: HTMLElement | null; front: HTMLElement }
+/** A card at its place in the row and in the summary, with its tag. */
+export interface CardElements extends Sides { tag: HTMLElement }
 
 export interface OpeningElements {
   /** Everything that a shock shakes. */
@@ -25,17 +33,30 @@ export interface OpeningElements {
   dark: HTMLElement;
   floor: HTMLElement;
   beam: HTMLElement;
-  /** The pouch, whole, then its two halves. */
+  /** The pouch: what is behind the cards that come out of it, and what is in front of them. */
   pack: HTMLElement;
+  front: HTMLElement;
+  /** What lets it float, in both: it comes to rest there once it is open. */
+  floats: HTMLElement[];
+  /** The pouch as it is before the cut. */
   whole: HTMLElement;
-  top: HTMLElement;
-  foot: HTMLElement;
-  seams: HTMLElement;
-  tear: SVGElement;
+  foil: FoilParts;
+  /** The light in the mouth before an Argent, and before an Or or an Élite. */
+  glows: { silver: HTMLElement; gold: HTMLElement };
   flash: HTMLElement;
   /** Null for a pack without Or or Élite. */
   clues: { flag: HTMLElement; badge: HTMLElement; chalk: SVGElement; note: HTMLElement } | null;
+  /** By their places in the plan; the ones that come out of the pouch, large, are `shows`. */
   cards: CardElements[];
+  shows: Map<number, Sides>;
+}
+
+export interface Opening {
+  timeline: gsap.core.Timeline;
+  /** The way of the cut is set here before it starts. */
+  foil: FoilState;
+  /** Paints the foil once before it is needed: its pictures are then at hand. */
+  warm(): void;
 }
 
 export interface OpeningOptions {
@@ -49,10 +70,17 @@ export interface OpeningOptions {
 
 /** Painted ahead of time: what is about to come is there already, so that nothing is drawn at the last moment. */
 const UNSEEN = 0.001;
-/** What has had its moment, or is far from it, is not there at all: every layer costs time at every frame. */
-const AWAY = { display: "none" };
-/** How dark the stand is: behind the tear, behind the clues, behind the cards. */
-const DARK = { charge: 0.45, plain: 0.62, clues: 0.93, lit: 0.6 };
+/** What has had its moment, or is far from it, is not there at all: every layer costs time at every frame. A new object
+ *  each time: GSAP keeps and changes the one it is given. */
+const gone = () => ({ display: "none" });
+/** How dark the stand is: behind the cut, behind the cards, behind the clues, behind the best card. */
+const DARK = { cut: 0.4, cards: 0.66, clues: 0.93, lit: 0.6 };
+/** The row is seen whole for a moment before it leaves the stage to the clues. */
+const ROW_STAYS = TRAVEL + 0.2;
+/** Bites of the blade along the cut: each one is heard and felt. */
+const BITES = 12;
+/** What stands over what among the cards: behind the front foil, over it, in the row, on the way to it. */
+const LEVEL = { inside: 5, show: 60, row: 20, best: 90 };
 
 /** The foil of each pack in pieces, by the names of its colours in tokens.css. */
 const FLAKES: Record<PackId, string[]> = {
@@ -70,22 +98,14 @@ const colours = (names: string[]) => {
   return names.map((n) => root.getPropertyValue(`--${n}`).trim()).filter(Boolean);
 };
 
-/** The pouch trembling harder and harder: `beats` places to go through, always the same. */
-function tremble(beats: number) {
-  const at = (k: number) => Array.from({ length: beats }, (_, i) => {
-    const force = ((i + 1) / beats) ** 1.7;
-    return i === beats - 1 ? 0 : (i % 2 ? 1 : -1) * force * k * (0.7 + 0.3 * Math.sin(i * 7.3));
-  });
-  return { x: at(8), rotation: at(2.6), y: at(3).reverse() };
-}
-
-export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalog, opts: OpeningOptions): gsap.core.Timeline {
+export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalog, opts: OpeningOptions): Opening {
   // What the club owns changes the tags only, which are drawn already: not what happens, nor when.
   const plan = planOpening(pack, {}, cat);
   const { reduced, stage, burst } = opts;
   const beats = rhythmOf(plan);
   const layout = layoutOf(plan.cards.length, plan.hero, stage);
-  const middle = { x: stage.width / 2, y: stage.height * PACK_AT };
+  const unit = stage.pack.width / PICTURE.width;
+  const pouch = [el.pack, el.front];
 
   let step = "";
   const tl = gsap.timeline({
@@ -114,40 +134,46 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     return { x: s.x - w / 2, y: s.y - h / 2, scale: s.scale, rotation: s.turn };
   };
 
-  const firstHand = beats.hands[0]?.deal ?? beats.summary;
-  tl.addLabel("idle", 0)
-    .addLabel("burst", beats.burst)
-    .addLabel("clues", beats.clues?.at ?? firstHand);
+  const { cut, off, open, empty } = beats;
+  const S = beats.summary;
+  tl.addLabel("idle", 0).addLabel("cut", cut).addLabel("cards", beats.cards.length ? open : (beats.clues?.at ?? S));
+  beats.cards.slice(1).forEach(({ at }, k) => tl.addLabel(`card-${k + 2}`, at));
+  tl.addLabel("clues", beats.clues?.at ?? S);
   if (beats.clues) {
     tl.addLabel("flag", beats.clues.flag).addLabel("badge", beats.clues.badge).addLabel("note", beats.clues.note);
   }
-  tl.addLabel("reveal", beats.reveal?.at ?? firstHand);
+  tl.addLabel("reveal", beats.reveal?.at ?? S);
   if (beats.reveal) {
     if (beats.reveal.turn > beats.reveal.hush) tl.addLabel("hush", beats.reveal.hush);
     tl.addLabel("turn", beats.reveal.turn);
   }
-  tl.addLabel("fan", firstHand);
+  tl.addLabel("summary", S);
 
   /* Where everything starts. */
-  gsap.set([el.dark, el.flash, el.seams, el.tear], { opacity: 0 });
+  const { mouth, slit } = el.foil;
+  const lights = [el.glows.silver, el.glows.gold];
+  gsap.set([el.dark, el.flash, mouth, slit, ...lights], { opacity: 0 });
+  gsap.set(lights, { scaleY: 0.4, transformOrigin: "50% 89.3%" });
+  gsap.set(el.front, { autoAlpha: 0 });
+  gsap.set(pouch, { transformOrigin: "50% 100%" });
   gsap.set(el.floor, { opacity: 0.8 });
   gsap.set(el.beam, { opacity: 0.55, scaleX: 1, transformOrigin: "50% 0%" });
-  gsap.set([el.top, el.foot], { opacity: UNSEEN });
   if (el.clues) gsap.set([el.clues.flag, el.clues.badge, el.clues.note], { opacity: UNSEEN });
-  /** The place each card of a hand has in it: the stars on the right, over the others, the best last. */
-  const handSpot = new Map<number, Spot>();
-  plan.hands.forEach((h) => {
-    const cards = [...h.rest, ...h.stars];
-    layout.hand(cards.length).forEach((s, k) => handSpot.set(cards[k]!, s));
-  });
   el.cards.forEach((c, i) => {
-    gsap.set(c.box, { ...place(i, handSpot.get(i) ?? layout.reveal), opacity: UNSEEN, zIndex: i === 0 && layout.hero ? 1 : 2 + i });
-    gsap.set([c.back, c.front], { transformPerspective: 900 });
-    gsap.set(c.front, { opacity: UNSEEN });
-    // In the hand the cards are larger and close together: the tags keep the size they have in the summary.
-    gsap.set(c.tag, { opacity: 0, scale: 1 / (handSpot.get(i)?.scale ?? 1), transformOrigin: "0% 0%" });
+    const hero = layout.hero && i === 0;
+    gsap.set(c.box, { ...place(i, layout.reveal), opacity: UNSEEN, zIndex: hero ? LEVEL.best : LEVEL.row });
+    if (hero) gsap.set([c.back, c.front], { transformPerspective: 900 });
+    if (hero) gsap.set(c.front, { opacity: UNSEEN });
+    gsap.set(c.tag, { opacity: 0 });
   });
-  plan.hands.forEach((h) => [...h.rest, ...h.stars].forEach((i, k) => gsap.set(el.cards[i]!.box, { zIndex: 2 + k })));
+  const showAt = (s: Spot) => ({
+    x: s.x - layout.showWidth / 2, y: s.y - (layout.showWidth * CARD_RATIO) / 2, scale: s.scale, rotation: s.turn,
+  });
+  el.shows.forEach(({ box, back, front }) => {
+    gsap.set(box, { ...showAt(reduced ? layout.show : layout.hidden), opacity: UNSEEN, zIndex: LEVEL.inside });
+    if (back) gsap.set([back, front], { transformPerspective: 900 });
+    if (back) gsap.set(front, { opacity: UNSEEN });
+  });
 
   const flash = (at: number, force: number) =>
     tl.to(el.flash, { opacity: force, duration: 0.05, ease: "none" }, at).to(el.flash, { opacity: 0, duration: 0.5, ease: "expo.out" }, at + 0.07);
@@ -155,8 +181,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     tl.to(el.scene, { keyframes: { y: [0, px, -px * 0.6, px * 0.35, -px * 0.15, 0] }, duration: 0.36, ease: "none" }, at);
 
   /** Turns a card over in `length` seconds; returns when its front comes to the eye. */
-  const turnOver = (i: number, at: number, length: number) => {
-    const { back, front, tag } = el.cards[i]!;
+  const turnOver = ({ back, front }: Sides, at: number, length: number) => {
     const half = at + length * (reduced ? 0 : 0.4);
     if (reduced) {
       tl.to(front, { opacity: 1, duration: length }, at);
@@ -166,45 +191,146 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
         .set(front, { opacity: 1 }, half)
         .fromTo(front, { rotationY: -90 }, { rotationY: 0, duration: length * 0.6, ease: "back.out(1.6)", immediateRender: false }, half);
     }
-    if (tag.dataset.kind === "sale") tl.to(tag, { opacity: 1, duration: 0.2 }, half + length * 0.4);
     return half;
   };
 
-  /* The pouch: it trembles, the light comes through its seams, the tear runs across it. */
-  const T = beats.burst;
-  cue(0, "pack_shake", "light", { volume: 0.9 });
-  cue(T - 1.2, "riser", null, { volume: 0.75, rate: 1.5 });
-  if (reduced) {
-    tl.to(el.seams, { opacity: 0.8, duration: T * 0.8 }, 0).to(el.pack, { opacity: 0, duration: 0.3 }, T).set(el.pack, AWAY, T + 0.31);
-  } else {
-    for (const at of [0.34, 0.6, 0.82, 1]) cue(at * T * 0.9, null, at < 0.7 ? "light" : "medium");
-    tl.to(el.whole, { keyframes: tremble(24), duration: T, ease: "none" }, 0)
-      .to(el.pack, { scale: 0.95, duration: T * 0.22, ease: "power2.out" }, 0)
-      .to(el.pack, { scale: 1.07, duration: T * 0.78, ease: "power2.in" }, T * 0.22)
-      .to(el.seams, { keyframes: { opacity: [0, 0.35, 0.15, 0.6, 0.4, 0.85, 0.7, 1] }, duration: T * 0.94, ease: "none" }, T * 0.06)
-      .set(el.tear, { opacity: 1 }, T - 0.34)
-      .fromTo(el.tear, { strokeDashoffset: 1, strokeWidth: 0.5 }, { strokeDashoffset: 0, strokeWidth: 1.9, duration: 0.34, ease: "power2.in", immediateRender: false }, T - 0.34)
-      .set(el.whole, { autoAlpha: 0 }, T)
-      .set([el.top, el.foot], { opacity: 1 }, T)
-      .set([el.seams, el.tear], { opacity: 0 }, T + 0.04)
-      // Each half is thrown its own way, across the tear, and falls.
-      .to(el.top, { x: -stage.width * 0.62, rotation: -34, duration: 0.62, ease: "power2.out" }, T)
-      .to(el.top, { keyframes: { y: [0, -stage.height * 0.2, -stage.height * 0.13] }, duration: 0.62, ease: "none" }, T)
-      .to(el.foot, { x: stage.width * 0.6, rotation: 26, duration: 0.62, ease: "power2.out" }, T)
-      .to(el.foot, { y: stage.height * 0.5, duration: 0.62, ease: "power1.in" }, T)
-      .to([el.top, el.foot], { opacity: 0, duration: 0.24 }, T + 0.4)
-      .set(el.pack, AWAY, T + 0.66);
-    shock(T, 9);
-    throwFlakes(T, [...FLAKES[pack.pack], ...(plan.hero ? GOLD : ["ivory"])], plan.hero ? 220 : 130, plan.hero ? 1.15 : 0.95, middle);
+  /* The cut: the strip curls away behind the blade, and the light comes out of the slit. */
+  const foil: FoilState = { p: 0, dir: 1, open: 0, fly: 0 };
+  const paint = createCutter(el.foil, stage.pack.width);
+  const draw = () => paint(foil);
+  const cutAt = { x: stage.width / 2, y: stage.pack.top + CUT_Y * unit };
+  const tip = () => ({ ...cutAt, x: stage.width / 2 + foil.dir * (EDGE.from + (EDGE.to - EDGE.from) * foil.p - PICTURE.width / 2) * unit });
+  cue(0.001, null, "light");
+  // The whole pouch gives way to the same one in pieces.
+  tl.call(draw, undefined, cut - 0.02)
+    .set(el.whole, { autoAlpha: 0 }, cut)
+    .set(el.front, { autoAlpha: 1 }, cut)
+    .set(mouth, { opacity: 1 }, cut)
+    .to(slit, { opacity: 1, duration: 0.12 }, cut)
+    .to(foil, { p: 1, duration: CUT_FOR, ease: "sine.inOut", onUpdate: draw }, cut)
+    .to(foil, { open: 0.42, duration: CUT_FOR, ease: "power1.in" }, cut)
+    .to(el.dark, { opacity: DARK.cut, duration: CUT_FOR }, cut)
+    .to(el.beam, { opacity: 0.8, duration: CUT_FOR }, cut);
+  for (let k = 0; k < BITES; k++) {
+    const at = cut + timeOf((k + 0.3) / BITES);
+    cue(at, "foil_cut", k % 2 ? "selection" : "light", { volume: 0.5 + 0.3 * (k / BITES), rate: 0.86 + 0.34 * (k / BITES) });
+    if (k > 0) tl.call(() => burst?.(tip().x, tip().y, { count: 5, power: 0.42, colors: colours(FLAKES[pack.pack]) }), undefined, at);
   }
-  tl.to(el.dark, { opacity: DARK.charge, duration: T }, 0).to(el.beam, { opacity: 1, duration: T }, 0);
-  flash(T, reduced ? 0.25 : 0.95);
-  cue(T, "pack_burst", "heavy");
-  tl.call(() => sound.swell(1.6, 160), undefined, T);
+
+  /* The strip comes off: it flies away winding up, the light bursts out of the mouth, and the pouch goes down under it. */
+  cue(off, "pack_burst", "heavy", { volume: 0.8 });
+  cue(off + 0.12, "pack_shake", null, { volume: 0.45, rate: 1.15 });
+  tl.call(() => sound.swell(1.35, 160), undefined, off);
+  flash(off, reduced ? 0.12 : 0.3);
+  throwFlakes(off, [...FLAKES[pack.pack], "ivory"], 70, 0.8, cutAt);
+  tl.to(foil, { open: 1, duration: 0.5, ease: "back.out(2.2)", onUpdate: draw }, off)
+    .to(slit, { opacity: 0, duration: 0.55, ease: "power2.in" }, off + 0.08)
+    .to(el.dark, { opacity: DARK.cards, duration: 0.5 }, off)
+    .to(el.beam, { opacity: 1, duration: 0.4 }, off);
+  const { strip } = el.foil;
+  if (reduced) {
+    tl.to(strip, { opacity: 0, duration: 0.2 }, off)
+      .to(pouch, { opacity: 0, duration: 0.2 }, off + 0.1)
+      .set(pouch, { y: layout.sink }, off + 0.31)
+      .to(pouch, { opacity: 1, duration: 0.25 }, off + 0.32);
+  } else {
+    // Which way it was cut is known by then.
+    const away = (k: number) => () => foil.dir * k;
+    tl.to(foil, { fly: 1, duration: 0.6, ease: "power2.out" }, off)
+      .to(strip, { x: away(stage.width * 0.62), duration: 0.85, ease: "power1.out" }, off)
+      .to(strip, { y: -stage.height * 0.42, duration: 0.5, ease: "power2.out" }, off)
+      .to(strip, { y: -stage.height * 0.16, duration: 0.35, ease: "power2.in" }, off + 0.5)
+      .to(strip, { rotation: away(118), scale: 1.25, duration: 0.85, ease: "power1.out" }, off)
+      .to(strip, { opacity: 0, duration: 0.2 }, off + 0.65)
+      // The hand gives as the foil lets go, then takes the pouch down.
+      .to(pouch, { keyframes: { rotation: [0, 1.6, -0.9, 0.4, 0] }, duration: 0.42, ease: "none" }, off)
+      .to(pouch, { y: layout.sink, duration: open - off + 0.06, ease: "power3.inOut" }, off + 0.02)
+      .to(el.floats, { y: 0, duration: open - off, ease: "power2.inOut" }, off)
+      .to(el.floor, { y: 26, duration: open - off + 0.06, ease: "power3.inOut" }, off + 0.02);
+  }
+  tl.set(strip, gone(), off + 0.87).set(slit, gone(), off + 0.66);
+
+  /* The cards, one by one. */
+  const last = beats.cards.length - 1;
+  beats.cards.forEach((b, k) => {
+    const { card: c, sale } = plan.cards[b.card]!;
+    const { rarity } = c;
+    const show = el.shows.get(b.card)!;
+    const at = el.cards[b.card]!;
+    const straight = !plan.hero && k === last;
+    const to = straight ? layout.summary[b.card]! : layout.row[k]!;
+    const time = b.there - b.rise;
+    const next = beats.cards[k + 1];
+    // Drawn a little before, out of sight; the first ones while the strip flies.
+    const ahead = k === 0 ? off + 0.3 : beats.cards[k - 1]!.there;
+    gsap.set([show.box, at.box], gone());
+    tl.set([show.box, at.box], { display: "block" }, ahead);
+
+    if (rarity > 0) {
+      const light = lights[rarity === 1 ? 0 : 1]!;
+      const force = rarity === 1 ? 0.85 : 1;
+      tl.to(light, { opacity: force, scaleY: rarity === 1 ? 0.85 : 1.12, duration: b.rise - b.at + time * 0.4, ease: "power2.out" }, b.at)
+        .to(light, { opacity: 0, scaleY: 0.4, duration: Math.min(0.3, b.leave - b.there) }, b.there);
+      if (rarity > 1) cue(b.at, "sparkle", "light", { volume: 0.35, rate: 1.2 });
+    }
+
+    if (reduced) {
+      tl.to(show.box, { opacity: 1, duration: 0.2 }, b.rise);
+    } else {
+      // Up out of the mouth, then towards the player, in one breath.
+      tl.set(show.box, { opacity: 1 }, b.rise)
+        .fromTo(show.box, { y: showAt(layout.hidden).y, rotation: k % 2 ? 1.6 : -1.6 },
+          { y: showAt(layout.show).y, rotation: 0, duration: time, ease: "power3.out", immediateRender: false }, b.rise)
+        .fromTo(show.box, { scale: layout.hidden.scale }, { scale: 1, duration: time * 0.72, ease: "back.out(1.5)", immediateRender: false }, b.rise + time * 0.4);
+      tl.to(pouch, { keyframes: { scaleY: [1, 0.985, 1.006, 1] }, duration: time, ease: "none" }, b.rise);
+    }
+    tl.set(show.box, { zIndex: LEVEL.show + k }, b.there);
+    cue(b.rise, "swap", "light", { volume: 0.85, rate: 0.92 + Math.min(0.3, k * 0.03) });
+
+    if (b.turn !== null) {
+      const elite = rarity === 3;
+      if (elite) tl.call(() => sound.swell(0, 100), undefined, b.there);
+      cue(b.turn, "card_flip", "light");
+      const seen = turnOver(show, b.turn, Math.min(0.46, (b.leave - b.turn) * 0.6));
+      flash(seen, reduced ? 0.08 : elite ? 0.45 : 0.18);
+      cue(seen, "reveal_impact", elite ? "heavy" : "medium", { volume: elite ? 0.9 : 0.55, rate: 1.06 });
+      if (elite) tl.call(() => sound.swell(1.5, 100), undefined, seen);
+      throwFlakes(seen, elite ? LEAF : GOLD, elite ? 120 : 50, elite ? 0.9 : 0.65, layout.show);
+    }
+
+    // To its place: it shrinks into the card that stands there from then on.
+    const travel = straight ? 0.5 : Math.min(TRAVEL, next ? (next.leave - next.at) * 0.85 : TRAVEL);
+    const landed = b.leave + travel;
+    const home = place(b.card, to);
+    const wide = layout.cardWidth / layout.showWidth;
+    tl.set(at.box, { ...home, zIndex: LEVEL.row + k }, b.leave - 0.01);
+    if (reduced) {
+      tl.to(show.box, { opacity: 0, duration: 0.2 }, b.leave).to(at.box, { opacity: 1, duration: 0.2 }, b.leave);
+    } else {
+      tl.to(show.box, { ...showAt({ ...to, scale: wide }), duration: travel, ease: straight ? "power3.inOut" : "power2.inOut" }, b.leave)
+        .to(at.box, { opacity: 1, duration: travel * 0.24, ease: "none" }, landed - travel * 0.26)
+        .to(show.box, { opacity: 0, duration: 0.07, ease: "none" }, landed - 0.02);
+      if (!straight) tl.fromTo(at.box, { scale: 1.1 }, { scale: 1, duration: 0.2, ease: "back.out(2)", immediateRender: false }, landed - 0.01);
+    }
+    tl.set(show.box, gone(), landed + 0.21);
+    if (!straight) {
+      cue(landed, sale === null ? "tap" : "coin", null, { volume: sale === null ? 0.5 : 0.4 });
+      tl.fromTo(at.tag, { opacity: 0, y: reduced ? 0 : -5 }, { opacity: 1, y: 0, duration: 0.14, immediateRender: false }, landed);
+      // Side by side the tags all stay; overlapping, each gives way to the next.
+      const after = beats.cards[k + 1];
+      if (layout.crowded && after && !(k + 1 === last && !plan.hero)) tl.to(at.tag, { opacity: 0, duration: 0.1 }, after.leave + 0.1);
+    }
+  });
+
+  /* The pouch is empty: it goes, and leaves the stage to what comes. */
+  if (reduced) tl.to(pouch, { opacity: 0, duration: 0.25 }, empty);
+  else tl.to(pouch, { y: stage.height - stage.pack.top + 20, rotation: -7, duration: 0.42, ease: "power2.in" }, empty);
+  tl.set(pouch, gone(), empty + 0.43);
 
   /* The best card, when it is worth it: the lights go down, and each clue comes alone. */
   if (beats.clues && beats.reveal && el.clues) {
     const { clues, reveal } = beats;
+    const D = clues.at;
     const star = plan.cards[0]!.card;
     const elite = star.rarity === 3;
     const hero = el.cards[0]!;
@@ -213,16 +339,20 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     const show = (node: HTMLElement, at: number, end: number, from: gsap.TweenVars) => {
       tl.fromTo(node, { opacity: 0, ...(reduced ? {} : from) }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.32, ease: "power3.out", immediateRender: false }, at)
         .to(node, { opacity: 0, ...(reduced ? {} : { y: -26 }), duration: out, ease: "power2.in" }, end - out)
-        .set(node, AWAY, end + 0.02);
+        .set(node, gone(), end + 0.02);
     };
 
-    tl.to(el.dark, { opacity: DARK.clues, duration: 0.5 }, T + 0.25)
-      .to(el.rays, { opacity: 0.12, duration: 0.5 }, T + 0.25)
-      .to(el.floor, { opacity: 0.42, duration: 0.5 }, T + 0.25)
-      .to(el.beam, { scaleX: reduced ? 1 : 0.8, duration: 0.5, ease: "power2.inOut" }, T + 0.25);
-    tl.call(() => sound.swell(0.7, 500), undefined, T + 0.4);
-    // The other cards are drawn one after the other while the light goes down: the tear has enough to move.
-    el.cards.slice(1).forEach(({ box }, i) => tl.set(box, AWAY, 0).set(box, { display: "block" }, clues.at + i * 0.07));
+    tl.to(el.dark, { opacity: DARK.clues, duration: 0.5 }, D)
+      .to(el.rays, { opacity: 0.12, duration: 0.5 }, D)
+      .to(el.floor, { opacity: 0.42, duration: 0.5 }, D)
+      .to(el.beam, { scaleX: reduced ? 1 : 0.8, duration: 0.5, ease: "power2.inOut" }, D);
+    tl.call(() => sound.swell(0.7, 500), undefined, D);
+    // The row leaves the light to the clues: it comes back with the summary.
+    const row = beats.cards.map((b) => el.cards[b.card]!.box);
+    if (row.length) {
+      tl.to(row, reduced ? { opacity: 0, duration: 0.2 } : { y: stage.height + 30, duration: 0.26, ease: "power2.in" }, D + ROW_STAYS)
+        .set(row, gone(), D + ROW_STAYS + 0.27);
+    }
 
     show(el.clues.flag, clues.flag, clues.badge, { y: 34, scale: 0.94 });
     const { flag } = el.clues;
@@ -256,7 +386,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
       tl.to(hero.box, { scale: 1.1, duration: TURN * 0.4, ease: "power2.in" }, reveal.turn)
         .to(hero.box, { scale: 1, duration: TURN * 0.7, ease: "power2.out" }, reveal.turn + TURN * 0.4);
     }
-    const seen = turnOver(0, reveal.turn, TURN);
+    const seen = turnOver(hero, reveal.turn, TURN);
     flash(seen, reduced ? 0.12 : elite ? 0.8 : 0.4);
     tl.to(el.dark, { opacity: DARK.lit, duration: 0.5 }, seen)
       .to(el.rays, { opacity: 1, duration: 0.5 }, seen)
@@ -281,96 +411,31 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
         .to(mirrors, { "--tilt-x": 0, duration: 0.7, ease: "sine.inOut" }, seen + across)
         .set(mirrors, { clearProps: "--tilt-x" }, seen + across + 0.71);
     }
-    if (beats.hands.length) {
-      tl.to(hero.box, { ...place(0, layout.summary[0]!), duration: reduced ? 0.01 : 0.55, ease: "power3.inOut" }, firstHand);
-      tl.call(() => sound.swell(0.9, 900), undefined, firstHand);
-    }
-  } else {
-    tl.to(el.dark, { opacity: DARK.plain, duration: 0.4 }, T + 0.1);
+    tl.call(() => sound.swell(0.9, 900), undefined, S);
   }
 
-  /* The others, hand after hand. */
-  plan.hands.forEach((hand, n) => {
-    const b = beats.hands[n]!;
-    const cards = [...hand.rest, ...hand.stars];
-    if (n > 0) tl.addLabel(`hand-${n + 1}`, b.deal);
-    cue(b.deal, "swap", "light");
-    cards.forEach((i, k) => {
-      const { box } = el.cards[i]!;
-      const to = place(i, handSpot.get(i)!);
-      const start = b.deal + k * 0.035;
-      if (reduced) {
-        tl.fromTo(box, { ...to, opacity: 0 }, { ...to, opacity: 1, duration: 0.3, immediateRender: false }, start);
-        return;
-      }
-      // Out of the torn pouch, or dealt from below the screen when the best card holds the light.
-      const from = layout.hero
-        ? { x: to.x, y: stage.height + 40, rotation: to.rotation * 2.4, scale: to.scale }
-        : { ...place(i, { ...middle, scale: to.scale * 0.42, turn: 0 }) };
-      tl.fromTo(box, { ...from, opacity: 1 }, { ...to, opacity: 1, duration: 0.42, ease: layout.hero ? "back.out(1.1)" : "back.out(1.5)", immediateRender: false }, start);
-    });
-
-    // An Or or an Élite of the hand rises, turns over, and goes back to its place.
-    hand.stars.forEach((i, k) => {
-      const { at, turn } = b.stars[k]!;
-      const next = b.stars[k + 1]?.at ?? b.rest ?? b.end;
-      const { box } = el.cards[i]!;
-      const elite = plan.cards[i]!.card.rarity === 3;
-      const home = place(i, handSpot.get(i)!);
-      const length = Math.min(0.42, (next - turn) * 0.7);
-      tl.addLabel(`star-${n + 1}-${k + 1}`, at);
-      if (!reduced) {
-        tl.set(box, { zIndex: 20 + k }, at)
-          .to(box, { y: home.y - 34, scale: home.scale * 1.12, rotation: 0, duration: Math.min(0.2, length * 0.5), ease: "power2.out" }, at)
-          .to(box, { ...home, duration: 0.24, ease: "power2.inOut" }, next - 0.06)
-          .set(box, { zIndex: 2 + hand.rest.length + k }, next + 0.04);
-        throwFlakes(turn + length * 0.4, elite ? LEAF : GOLD, elite ? 120 : 45, elite ? 0.85 : 0.55, handSpot.get(i)!);
-      }
-      if (elite) tl.call(() => sound.swell(0, 100), undefined, at);
-      const seen = turnOver(i, turn, length);
-      flash(seen, reduced ? 0.08 : elite ? 0.45 : 0.16);
-      cue(seen, "reveal_impact", elite ? "heavy" : "medium", { volume: elite ? 0.9 : 0.55, rate: 1.06 });
-      if (elite) tl.call(() => sound.swell(1.5, 100), undefined, seen);
-    });
-
-    if (b.rest !== null) {
-      if (hand.stars.length) tl.addLabel(`rest-${n + 1}`, b.rest);
-      hand.rest.forEach((i, k) => turnOver(i, b.rest! + k * 0.045, 0.4));
-      cue(b.rest, "card_flip", "medium");
-      cue(b.rest + 0.14, "card_flip", null, { volume: 0.5, rate: 1.12 });
-    }
-    // Another hand comes: this one is put down.
-    if (n < plan.hands.length - 1) {
-      cards.forEach((i, k) => {
-        tl.to(el.cards[i]!.box, reduced ? { opacity: 0, duration: 0.2 } : { y: stage.height + 60, duration: 0.3, ease: "power2.in" }, b.end - 0.12 + k * 0.02);
-      });
-    }
-  });
-
   /* Everything finds its place. */
-  tl.addLabel("summary", beats.summary);
-  const S = beats.summary;
   el.cards.forEach((c, i) => {
     const to = place(i, layout.summary[i]!);
-    const wait = Math.min(0.12, i * 0.012);
+    const hero = layout.hero && i === 0;
+    const straight = !plan.hero && beats.cards[last]?.card === i;
+    // The last card of a pack without Or is on its way there already.
+    const wait = hero ? 0 : Math.min(0.12, i * 0.012);
     if (reduced) {
-      if (i > 0 || !layout.hero) tl.set(c.box, { ...to, opacity: 0 }, S);
+      if (!hero) tl.set(c.box, { ...to, opacity: 0, display: "block" }, S);
       tl.to(c.box, { ...to, opacity: 1, duration: 0.3 }, S + 0.01);
-    } else {
-      tl.to(c.box, { ...to, opacity: 1, duration: 0.5, ease: "power3.inOut" }, S + wait);
+    } else if (!straight) {
+      if (plan.hero && !hero) tl.set(c.box, { ...to, y: stage.height + 30, display: "block" }, S);
+      tl.to(c.box, { ...to, opacity: 1, duration: 0.5, ease: hero ? "power3.inOut" : "power3.out" }, S + wait + (plan.hero && !hero ? 0.1 : 0));
     }
-    if (handSpot.has(i)) tl.to(c.tag, { scale: 1, duration: 0.5, ease: "power3.inOut" }, S + (reduced ? 0 : wait));
-    tl.to(c.tag, { opacity: 1, duration: 0.2 }, S + 0.46 + wait / 2);
+    tl.to(c.tag, { opacity: 1, y: 0, duration: 0.2 }, S + 0.46 + wait / 2);
   });
   tl.to(el.dark, { opacity: 0.78, duration: 0.5 }, S).to(el.beam, { opacity: 0.55, duration: 0.5 }, S);
   cue(S, "swap", "light", { volume: 0.7, rate: 0.9 });
   tl.call(() => sound.swell(0.6, 1200), undefined, S);
   tl.to({}, { duration: 0.01 }, Math.max(S + 0.69, beats.end - 0.01));
-  return tl;
+  return { timeline: tl, foil, warm: draw };
 }
-
-/** Height of the pack's middle on the screen, as a share of it: also in pack-opening.css. */
-export const PACK_AT = 0.44;
 
 /** The rating climbs, slower and slower, with a tick at each figure, and lands. */
 function climb(tl: gsap.core.Timeline, node: HTMLElement, note: number, at: number, length: number, reduced: boolean) {

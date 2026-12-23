@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { HAND } from "../../economy/opening";
 import { CARD_RATIO, layoutOf, MINI_RATIO, TAG, type OpeningLayout, type Spot, type StageSize } from "./layout";
 
 const stages: Record<string, StageSize> = {
-  "360×640": { width: 360, height: 640, top: 56, bottom: 556 },
-  "360×640 avec ses barres": { width: 360, height: 640, top: 80, bottom: 508 },
-  "412×915": { width: 412, height: 915, top: 88, bottom: 807 },
-  "430×932": { width: 430, height: 932, top: 100, bottom: 816 },
+  "360×640": { width: 360, height: 640, top: 56, bottom: 556, floor: 628, pack: { width: 230, top: 114.6 } },
+  "360×640 avec ses barres": { width: 360, height: 640, top: 80, bottom: 508, floor: 580, pack: { width: 220, top: 121.8 } },
+  "412×915": { width: 412, height: 915, top: 88, bottom: 807, floor: 879, pack: { width: 262, top: 212.3 } },
+  "430×932": { width: 430, height: 932, top: 100, bottom: 816, floor: 888, pack: { width: 262, top: 219.8 } },
 };
 const packs = [
   { count: 1, hero: true }, { count: 2, hero: true }, { count: 5, hero: true }, { count: 6, hero: true }, { count: 16, hero: true },
   { count: 1, hero: false }, { count: 3, hero: false }, { count: 5, hero: false }, { count: 6, hero: false },
 ];
+const outOf = (count: number, hero: boolean) => count - (hero ? 1 : 0);
 const cases = Object.entries(stages).flatMap(([name, stage]) =>
   packs.map((p) => [`${name}, ${p.count} cartes${p.hero ? " avec un Or" : ""}`, stage, p.count, p.hero] as const),
 );
@@ -47,24 +47,37 @@ describe("layoutOf", () => {
     const read = l.summary.slice(hero ? 1 : 0);
     read.slice(1).forEach((s, i) => expect(s.y > read[i]!.y + 1 || s.x > read[i]!.x).toBe(true));
   });
-  it.each(cases)("%s : l'éventail reste à l'écran, sous la carte révélée", (_, stage, count, hero) => {
+  it.each(cases)("%s : chaque carte sort du sachet en entier, assez grande pour être lue", (_, stage, count, hero) => {
     const l = layoutOf(count, hero, stage);
-    const n = Math.min(HAND, count - (hero ? 1 : 0));
-    const hand = l.hand(n);
-    expect(hand).toHaveLength(n);
-    for (const s of hand) {
-      const w = l.cardWidth * s.scale;
-      expect(s.x - w / 2).toBeGreaterThanOrEqual(0);
-      expect(s.x + w / 2).toBeLessThanOrEqual(stage.width);
-      expect(s.y + (w * MINI_RATIO) / 2).toBeLessThanOrEqual(stage.height);
-      if (hero) expect(s.y - (w * MINI_RATIO) / 2).toBeGreaterThanOrEqual(box(l, 0, l.summary[0]!).bottom - TAG.hero - 24);
-      expect(s.scale).toBeGreaterThanOrEqual(1);
-    }
-    // It opens evenly around its middle.
-    expect(hand.reduce((sum, s) => sum + s.turn, 0)).toBeCloseTo(0);
+    const h = l.showWidth * CARD_RATIO;
+    expect(l.showWidth).toBeGreaterThanOrEqual(165);
+    expect(l.show.x).toBe(stage.width / 2);
+    expect(l.show.y - h / 2).toBeGreaterThanOrEqual(stage.top - 0.01);
+    // Clear of the mouth: it can pass in front of the pouch from there.
+    expect(l.show.y + h / 2).toBeLessThanOrEqual(l.mouth);
+    // It starts wholly behind the foil, narrower than the pouch.
+    const inside = l.showWidth * l.hidden.scale;
+    expect(inside).toBeLessThan(stage.pack.width * 0.9);
+    expect(l.hidden.y - (inside * CARD_RATIO) / 2).toBeGreaterThan(l.mouth + 8);
+    expect(l.sink).toBeGreaterThan(0);
   });
-  it("une partie de l'éventail suffit : deux cartes sont côte à côte", () => {
-    const [a, b] = layoutOf(3, true, stages["412×915"]!).hand(2);
-    expect(a!.x).toBeLessThan(b!.x);
+  it.each(cases)("%s : la rangée tient au pied de l'écran, sous la bouche du sachet", (_, stage, count, hero) => {
+    const l = layoutOf(count, hero, stage);
+    const n = outOf(count, hero);
+    expect(l.row).toHaveLength(n);
+    const h = l.cardWidth * (l.mini ? MINI_RATIO : CARD_RATIO);
+    l.row.forEach((s, k) => {
+      expect(s.x - l.cardWidth / 2).toBeGreaterThanOrEqual(8);
+      expect(s.x + l.cardWidth / 2).toBeLessThanOrEqual(stage.width - 8);
+      expect(s.y - h / 2).toBeGreaterThanOrEqual(l.mouth + 24);
+      expect(s.y + h / 2 + TAG.card).toBeLessThanOrEqual(stage.floor + 0.01);
+      // Past its neighbour by the width of a rating, at least: every card can still be told.
+      if (k > 0) expect(s.x - l.row[k - 1]!.x).toBeGreaterThanOrEqual(18);
+    });
+  });
+  it("les étiquettes restent toutes quand elles ont la place, une à la fois sinon", () => {
+    expect(layoutOf(5, true, stages["360×640"]!).crowded).toBe(false);
+    expect(layoutOf(3, false, stages["360×640"]!).crowded).toBe(false);
+    expect(layoutOf(16, true, stages["412×915"]!).crowded).toBe(true);
   });
 });

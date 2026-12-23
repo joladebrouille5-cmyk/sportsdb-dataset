@@ -10,6 +10,8 @@ MARGIN = 3.0
 """Around the pack in the picture, so that nothing touches its edge."""
 CRIMP = 9.5
 """Height of the two welded bands."""
+CUT = 14.5
+"""Where the pouch is cut open: a notch on each side, a dotted line across. Also in src/ui/pack/foil.ts."""
 
 
 class Grid:
@@ -49,6 +51,8 @@ def outline(g: Grid, rng) -> np.ndarray:
     wave = 0.22 * np.sin(y / 9.0 + rng.uniform(0, 6)) + 0.12 * np.sin(y / 3.7 + rng.uniform(0, 6))
     left = pull + wave * smooth(0, 0.1, body) * smooth(1, 0.9, body)
     right = W - pull + wave * 0.8 * smooth(0, 0.1, body) * smooth(1, 0.9, body)
+    notch = 1.9 * np.clip(1 - np.abs(y - CUT) / 1.25, 0, 1)
+    left, right = left + notch, right - notch
     tooth = 2.5
     zig = np.abs(((x / tooth) % 1) - 0.5) * 2
     top, bottom = 1.25 * zig, H - 1.25 * zig

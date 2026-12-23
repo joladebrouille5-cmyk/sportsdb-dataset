@@ -2,8 +2,8 @@
  * The opening of a pack: the centre circle at night, one floodlight on it. Most of what moves is moved by the timeline
  * (src/ui/pack/timeline.ts); here is how things look and where they start.
  *
- * From the back to the front: the stand and the rays, the dark over them, the turf and the beam, the pouch, the clues,
- * the cards, the flakes, the flash, and the few words of the interface.
+ * From the back to the front: the stand and the rays, the dark over them, the turf and the beam, the clues, the pouch and
+ * the cards that come out of it, the flakes, the flash, and the few words of the interface.
  */
 .opening {
   position: relative;
@@ -71,12 +71,20 @@
 
 .op-pack {
   --pack-w: min(64vw, 262px, (100dvh - var(--safe-top) - var(--safe-bottom) - 250px) / 1.4526);
+  /* One unit of the drawing of a pack, 106 across (src/ui/pack/foil.ts). */
+  --u: calc(var(--pack-w) / 106);
   position: absolute;
   top: 44%;
   left: 50%;
   width: var(--pack-w);
   height: calc(var(--pack-w) * 1.4526);
   margin: calc(var(--pack-w) * -0.7263) 0 0 calc(var(--pack-w) / -2);
+  z-index: 1;
+  will-change: transform;
+}
+/* Over the cards that are still in it. */
+.op-pack--front {
+  z-index: 10;
 }
 .op-pack[data-away] {
   visibility: hidden;
@@ -85,42 +93,100 @@
   position: absolute;
   inset: 0;
 }
-.opening[data-entered] .op-pack:not([data-away]) .op-float {
+.opening[data-entered] .op-float {
   animation: op-float 4.6s ease-in-out infinite;
-}
-.opening:not([data-phase="idle"]) .op-float {
-  animation-play-state: paused !important;
 }
 @keyframes op-float {
   50% {
     transform: translateY(-11px);
   }
 }
-.op-seams,
-.op-tear,
-.op-half,
-.op-half > * {
+/* The foil in pieces: the body, an image that never changes; its lip and the strip, painted by cutter.ts, whose boxes
+   are these. */
+.op-body {
   position: absolute;
-  inset: 0;
+  top: calc(var(--u) * 32);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+.op-body > img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(var(--pack-w) * 1.4526);
 }
-.op-tear {
-  overflow: visible;
+.op-lip {
+  position: absolute;
+  top: calc(var(--u) * 16.5);
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 17);
 }
-.op-tear path {
-  fill: none;
-  stroke: var(--gold-1);
-  stroke-dasharray: 1 1;
-}
-.op-half {
+.op-strip {
+  position: absolute;
+  top: calc(var(--u) * -56.5);
+  left: calc(var(--u) * -34);
+  width: calc(var(--u) * 174);
+  height: calc(var(--u) * 88);
   will-change: transform, opacity;
 }
-/* The bare side of the foil. */
-.op-half > i {
-  background: linear-gradient(135deg, var(--silver-2), var(--silver-1) 50%, var(--silver-3));
+/* From 8 units over the cut to 14 under it; it opens from the cut. */
+.op-mouth {
+  position: absolute;
+  top: calc(var(--u) * 9.5);
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 22);
+  transform-origin: 50% 36.4%;
 }
-.opening:not([data-phase="idle"], [data-phase="playing"]) :is(.op-pack, .op-clues) {
+/* The cut is 12 units over the foot of its picture. */
+.op-glow {
+  position: absolute;
+  top: calc(var(--u) * -82.5);
+  left: calc(var(--u) * -22);
+  width: calc(var(--u) * 150);
+  max-width: none;
+  height: calc(var(--u) * 112);
+  will-change: transform, opacity;
+}
+/* A picture for the canvas only. */
+.op-inside {
+  display: none;
+}
+/* A glint that goes along the dotted line: it shows the finger where to go. */
+.op-guide {
+  position: absolute;
+  top: calc(var(--u) * 12.5);
+  right: calc(var(--u) * 4);
+  left: calc(var(--u) * 4);
+  height: calc(var(--u) * 10);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.op-guide > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46%;
+  background: radial-gradient(closest-side, #fff, rgb(255 255 255 / 0.55) 24%, transparent 78%);
+  transform: translateX(-110%) scaleY(0.5);
+  animation: op-guide 2.8s 700ms cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+.opening[data-entered][data-step="idle"] .op-pack:not([data-away]) .op-guide {
+  opacity: 1;
+}
+@keyframes op-guide {
+  50%, 100% {
+    transform: translateX(230%) scaleY(0.5);
+  }
+}
+:root[data-reduce-motion] .op-guide > i {
+  animation: none;
+}
+.opening:not([data-phase="idle"], [data-phase="playing"]) .op-clues {
   display: none;
 }
 
@@ -187,6 +253,8 @@
 .op-touch {
   width: 100%;
   height: 100%;
+  /* The finger cuts: the page does not take it. */
+  touch-action: none;
 }
 .op-cards {
   isolation: isolate;
@@ -206,7 +274,8 @@
 .opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] .op-height {
   display: block;
 }
-.op-card {
+.op-card,
+.op-show {
   position: absolute;
   top: 0;
   left: 0;
@@ -221,13 +290,13 @@
   object-fit: cover;
 }
 /* On layers of their own while they fly, drawn at their largest; back to plain drawings in the summary. */
-.opening:is([data-phase="idle"], [data-phase="playing"]) .op-card {
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show) {
   will-change: transform, opacity;
 }
-.opening:is([data-phase="idle"], [data-phase="playing"]) .op-side {
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show):has(> [data-side="back"]) > .op-side {
   will-change: transform, opacity;
 }
-.opening:is([data-phase="idle"], [data-phase="playing"]) .op-card .card-shine {
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show) .card-shine {
   display: none;
 }
 .op-tag {
@@ -324,13 +393,19 @@
   right: var(--safe-right);
   pointer-events: auto;
 }
+/* On the plain grass of the centre circle: past the halfway line, which is at 80 % of the screen (.op-floor), and well
+   before the bottom of the circle, 110 px further down. */
 .op-hint {
   position: absolute;
+  top: calc(80% + 38px);
   right: var(--sp-16);
-  bottom: calc(var(--sp-32) + var(--safe-bottom));
   left: var(--sp-16);
   text-align: center;
   font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+  /* The lightest blades of grass behind it stay under 4.5:1 without it. */
+  text-shadow: 0 0 5px rgb(0 0 0 / 0.55), 0 1px 14px rgb(0 0 0 / 0.55);
   color: var(--ivory);
   pointer-events: none;
   transition: opacity var(--dur-base) 200ms;
@@ -351,6 +426,7 @@
 }
 /* What the moment does not need is not there, for the finger either. */
 .opening:not([data-phase="idle"]) :is(.op-give-up, .op-hint),
+.opening[data-cutting] .op-hint,
 .opening:not([data-entered]) .op-hint,
 .opening:not([data-phase="playing"]) .op-skip,
 .opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-title, .op-coins, .op-foot) {

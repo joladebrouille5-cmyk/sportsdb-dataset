@@ -482,6 +482,26 @@ def crack(seconds: float = 0.04, cutoff: float = 2500) -> np.ndarray:
     return filt(noise(seconds), "highpass", cutoff) * envelope(seconds, 0.0005, 0.006)[:, None]
 
 
+def sfx_foil_cut():
+    # One bite of the blades in the foil. The game plays them one after the other as the cut goes, higher and higher:
+    # a dense crackle, the sheet ringing thinly, and the shear of the recorded pack under them.
+    d = 0.24
+    t = np.arange(sec(d)) / SR
+    grains = np.zeros(len(t))
+    at = np.sort(rng.uniform(0, 0.17, 95))
+    for start in at:
+        i, n = sec(start), sec(rng.uniform(0.0006, 0.0024))
+        burst = rng.standard_normal(n) * np.exp(-np.arange(n) / (n * 0.35))
+        grains[i : i + n] += burst[: len(grains) - i] * rng.uniform(0.25, 1.0) ** 1.6
+    bite = (1 - np.exp(-t / 0.004)) * np.exp(-((t / 0.12) ** 2.4))
+    crackle = filt(widen(stereo(grains * bite), 1.2), "bandpass", (1900, 11000))
+    ring = tone(d, 3150, 3420, partials=((1, 1.0), (1.47, 0.6), (2.09, 0.35))) * envelope(d, 0.002, 0.035)
+    src = load("pack_open")
+    peak = loudest(src, 0.05)
+    shear = pitch(fade(cut(src, peak - 0.03, peak + 0.2), fade_out=0.08), semitones(5))
+    return tame(ui(fade(mix(d, (0, crackle, 0), (0, ring, -24), (0, shear, -3)), fade_out=0.07)), 6)
+
+
 def sfx_pack_burst():
     # The foil tears, the air rushes out, a low hit lands; a short hall tail binds the three.
     d = 1.9
@@ -658,10 +678,11 @@ SFX = {
     "swap": sfx_swap, "card_flip": sfx_card_flip, "pack_shake": sfx_pack_shake, "pack_burst": sfx_pack_burst,
     "riser": sfx_riser, "reveal_impact": sfx_reveal_impact, "sparkle": sfx_sparkle, "whistle": sfx_whistle,
     "whistle_end": sfx_whistle_end, "goal_roar": sfx_goal_roar, "chance_ooh": sfx_chance_ooh, "levelup": sfx_levelup,
+    "foil_cut": sfx_foil_cut,
 }
 AMBIENCES = {"menu": amb_menu, "stadium": amb_stadium, "tunnel": amb_tunnel}
 ALL_SYNTH = ["riser", "reveal_impact", "sparkle", "levelup"]  # made without any recording
-SYNTH_LAYERS = ["card_flip", "pack_shake", "pack_burst"]  # recordings with synthesised layers
+SYNTH_LAYERS = ["card_flip", "pack_shake", "pack_burst", "foil_cut"]  # recordings with synthesised layers
 
 BITEXACT = ["-fflags", "+bitexact", "-flags:a", "+bitexact", "-map_metadata", "-1"]
 

@@ -4,8 +4,8 @@ import { Howl } from "howler";
 import loopMap from "../../public/audio/ambiences.json";
 import spriteMap from "../../public/audio/sfx.json";
 
-export type Sfx = "tap" | "confirm" | "back" | "error" | "coin" | "swap" | "card_flip" | "pack_shake" | "pack_burst"
-  | "riser" | "reveal_impact" | "sparkle" | "whistle" | "whistle_end" | "goal_roar" | "chance_ooh" | "levelup";
+export type Sfx = "tap" | "confirm" | "back" | "error" | "coin" | "swap" | "card_flip" | "pack_shake" | "foil_cut"
+  | "pack_burst" | "riser" | "reveal_impact" | "sparkle" | "whistle" | "whistle_end" | "goal_roar" | "chance_ooh" | "levelup";
 export type Ambience = "menu" | "stadium" | "tunnel";
 
 /** Plays named sounds: one-shot effects from the sprite, looping ambiences. Volumes are gains from 0 to 1. */
