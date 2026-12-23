@@ -150,8 +150,42 @@ describe("changeFormation", () => {
       expect(next.xi[0]).toBe(start.xi[0]);
     }
   });
+  /** Starters playing a position that is neither theirs nor next to it. */
+  const outOfRole = (s: Squad) =>
+    s.xi.filter((id, i) => fit(full.byId.get(id!)!, FORMATIONS[s.formation][i]!.pos) === 0.8).length;
+
+  /** The fewest there can be: 11 less a largest matching of players to slots they can play. */
+  const fewestOutOfRole = (players: Card[], f: (typeof FORMATION_IDS)[number]) => {
+    const playerAt = new Map<number, number>();
+    const place = (p: number, seen: Set<number>): boolean =>
+      FORMATIONS[f].some((slot, i) => {
+        if (seen.has(i) || fit(players[p]!, slot.pos) === 0.8) return false;
+        seen.add(i);
+        const other = playerAt.get(i);
+        if (other !== undefined && !place(other, seen)) return false;
+        playerAt.set(i, p);
+        return true;
+      });
+    return players.length - players.filter((_, p) => place(p, new Set())).length;
+  };
+
+  it("depuis le 4-3-3, personne hors de son rôle en 3-5-2 ni en 4-4-2 : pas de latéral en attaque", () => {
+    for (const f of ["3-5-2", "4-4-2"] as const) expect(outOfRole(changeFormation(start, f, full)), f).toBe(0);
+  });
+  it("d'une formation à l'autre : les 11 mêmes, le gardien aux cages, le moins possible de joueurs à 0,8", () => {
+    for (const from of FORMATION_IDS) {
+      const s = autoBuild(full.cards, from, full);
+      const players = s.xi.map((id) => full.byId.get(id!)!);
+      for (const to of FORMATION_IDS.filter((f) => f !== from)) {
+        const next = changeFormation(s, to, full);
+        expect([...next.xi].sort(), `${from} → ${to}`).toEqual([...s.xi].sort());
+        expect(next.xi[0], `${from} → ${to}`).toBe(s.xi[0]);
+        expect(outOfRole(next), `${from} → ${to}`).toBe(fewestOutOfRole(players, to));
+      }
+    }
+  });
   it("laisse chacun de son côté", () => {
-    const next = changeFormation(start, "4-4-2", full);
+    const next = changeFormation(start, "4-2-3-1", full);
     // Goalkeeper and back four: the same slots in both formations.
     expect(next.xi.slice(0, 5)).toEqual(start.xi.slice(0, 5));
     expect(changeFormation(next, "4-3-3", full).xi.slice(0, 5)).toEqual(start.xi.slice(0, 5));
