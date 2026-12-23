@@ -351,6 +351,45 @@ module.exports = {
     },
   },
 
+  // For video.cjs: the two ways out of the boot screen, and the stamp. A new player, then one who comes back. The boot
+  // screen is asked for again from inside the app: a reload would film the blank page of the browser.
+  fondation: {
+    url: "",
+    ready: ".onb",
+    async run({ page, shot, tap, wait }) {
+      await page.evaluate(() => window.__fc.go({ t: "replace", s: { id: "boot" } }));
+      await page.waitForSelector(".onb-field");
+      await wait(1800);
+      await tap('[data-die="name"]');
+      await tap('[data-die="crest"]');
+      await shot("creation");
+      await page.locator(".onb-found").tap();
+      await page.waitForSelector("[data-collection-ready]");
+      await wait(1200);
+      await shot("fondation-fin");
+    },
+  },
+  reprise: {
+    url: "?tab=collection",
+    ready: "[data-collection-ready]",
+    prepare: (page) =>
+      setSave(page, {
+        club: {
+          name: "Racing Colmar",
+          short: "COL",
+          crest: { shape: "ecu", pattern: "rayures", c1: "#c8102e", c2: "#f7f5f0", c3: "#f7f5f0", mono: "RC", stars: 0 },
+          founded: Date.UTC(2026, 11, 1),
+        },
+      }),
+    async run({ page, shot, wait }) {
+      await page.evaluate(() => window.__fc.go({ t: "replace", s: { id: "boot" } }));
+      await page.waitForSelector("[data-boot]");
+      await page.waitForSelector("[data-collection-ready]");
+      await wait(1500);
+      await shot("reprise");
+    },
+  },
+
   // The review screen of the visual system: every base component in each of its states.
   kit: {
     url: "?kit",

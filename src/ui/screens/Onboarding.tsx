@@ -100,6 +100,8 @@ function Founding({ catalog }: { catalog: Catalog }) {
   return (
     <Backdrop src={backdrop}>
       <motion.div className="onb" data-founding={founding || undefined} animate={stamp.shake}>
+        {/* First, so that the flakes fly out from behind the crest and never hide it. */}
+        <canvas ref={stamp.canvasRef} className="onb-burst" aria-hidden="true" />
         <TopBar title="Fonde ton club" />
         <NameField
           name={name}
@@ -110,12 +112,12 @@ function Founding({ catalog }: { catalog: Catalog }) {
         />
 
         <motion.div className="onb-stage" {...arrive(0.05)}>
-          <Showcase crest={crest} name={clean} stamp={stamp} founding={founding} />
-          <Die
-            label="Blason au hasard"
-            name="crest"
-            disabled={founding}
-            onPress={() => setDesign(randomCrest(rng, ""))}
+          <Showcase
+            crest={crest}
+            name={clean}
+            stamp={stamp}
+            founding={founding}
+            onDraw={() => setDesign(randomCrest(rng, ""))}
           />
         </motion.div>
 
@@ -170,7 +172,6 @@ function Founding({ catalog }: { catalog: Catalog }) {
             </Button>
           </motion.div>
         </motion.div>
-        <canvas ref={stamp.canvasRef} className="onb-burst" aria-hidden="true" />
       </motion.div>
     </Backdrop>
   );
@@ -189,8 +190,9 @@ interface NameFieldProps {
 function NameField({ name, error, disabled, onName, onSuggest }: NameFieldProps) {
   return (
     <div className="onb-name">
-      <div className="onb-name-row">
-        <label className="onb-field cut cut-line" data-wrong={error !== null || undefined}>
+      {/* The die of the name is part of its field. */}
+      <div className="onb-field cut cut-line" data-wrong={error !== null || undefined}>
+        <label>
           <span className="label">Nom du club</span>
           <input
             type="text"
@@ -219,15 +221,18 @@ function NameField({ name, error, disabled, onName, onSuggest }: NameFieldProps)
   );
 }
 
-/** A die: it tumbles as it is pressed. */
-function Die({ label, name, disabled, onPress }: { label: string; name: string; disabled: boolean; onPress: () => void }) {
+/**
+ * A die that draws at random, and says what it draws: « Aa » beside it for a name, the die cut as a shield for a
+ * crest. It tumbles as it is pressed.
+ */
+function Die({ label, name, disabled, onPress }: { label: string; name: "name" | "crest"; disabled: boolean; onPress: () => void }) {
   const face = useRef<SVGSVGElement>(null);
   const reduce = useReducedMotion();
   const pressed = usePressed();
   return (
     <button
       type="button"
-      className="onb-die cut cut-line"
+      className={name === "crest" ? "onb-die onb-die--crest cut cut-line" : "onb-die onb-die--name"}
       data-die={name}
       aria-label={label}
       disabled={disabled}
@@ -244,9 +249,23 @@ function Die({ label, name, disabled, onPress }: { label: string; name: string; 
       }}
       {...pressed}
     >
-      <svg ref={face} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-        <path d="M6.5 3H21V17.5L17.5 21H3V6.5Z" />
-        <path className="onb-die-pips" d="M7.5 7.5h.01M16.5 7.5h.01M12 12h.01M7.5 16.5h.01M16.5 16.5h.01" />
+      {name === "name" && (
+        <span className="onb-die-letters display" aria-hidden="true">
+          Aa
+        </span>
+      )}
+      <svg ref={face} viewBox="0 0 24 24" aria-hidden="true">
+        {name === "name" ? (
+          <>
+            <path d="M6.5 3H21V17.5L17.5 21H3V6.5Z" />
+            <path className="onb-die-pips" d="M7.5 7.5h.01M16.5 7.5h.01M12 12h.01M7.5 16.5h.01M16.5 16.5h.01" />
+          </>
+        ) : (
+          <>
+            <path d="M3 2H21V11C21 17 16.5 20.5 12 22.5C7.5 20.5 3 17 3 11Z" />
+            <path className="onb-die-pips" d="M8 7h.01M16 7h.01M12 11h.01M8 15h.01M16 15h.01" />
+          </>
+        )}
       </svg>
     </button>
   );
@@ -305,10 +324,11 @@ interface ShowcaseProps {
   name: string;
   stamp: ReturnType<typeof useStamp>;
   founding: boolean;
+  onDraw: () => void;
 }
 
 /** The crest as large as the room allows, the club's name under it, and what a scoreboard will call it. */
-function Showcase({ crest, name, stamp, founding }: ShowcaseProps) {
+function Showcase({ crest, name, stamp, founding, onDraw }: ShowcaseProps) {
   const room = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(160);
   const reduce = useReducedMotion();
@@ -361,6 +381,10 @@ function Showcase({ crest, name, stamp, founding }: ShowcaseProps) {
             </div>
           </div>
         </motion.div>
+        {/* The die of the crest hangs on its corner, and leaves before the stamp. */}
+        <div className="onb-draw" style={{ "--crest": `${size}px` } as CSSProperties}>
+          <Die label="Blason au hasard" name="crest" disabled={founding} onPress={onDraw} />
+        </div>
       </div>
       <FittedName name={name} />
       <p className="onb-code">
