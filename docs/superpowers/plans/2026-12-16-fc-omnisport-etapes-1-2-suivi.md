@@ -434,3 +434,13 @@ Task 19: fix round 1 committed (900c0c6, 694/694, events of 3 000 matches unchan
 Task 19: fix round 1/5 (5 addressed, 0 open; commits 2d889ff..900c0c6)
 Task 19: minor (carried to T20): « À dix, {team} sauve un nul » can be said of a team that led while at ten: ask for `f.led === 0`
 Task 19: complete (commits aca4d9a..900c0c6, review clean)
+Task 21: started (before T20, ruling R12), BASE 92a7c84, implementer dispatched
+Task 21: implementer reported DONE_WITH_CONCERNS (b4244c0; 742/742; newSeason 10 to 28 ms, 4.6 KB in the save), checked and pushed; the controller read the three seasons and the 314 towns
+Task 21: Ruling: no « SS » for Italian clubs; userName kept in the season; season rewards paid by startNextSeason — each is sound and tested — cost if wrong: a few lines
+Task 21: minor (carried to T22): « Stade de Vannes » reads like a ground in the commentary (« le stade se lève »): drop this form from FORMS.fr
+Task 21: review dispatched on 92a7c84..b4244c0
+Task 21: ⚠️ resolved: newSeason 28 ms at most over 5 000 seasons (implementer's measure), to be felt on a phone in T25; league block: the notes replace the brief's half, collectif 34 to 70 measured; towns read by the controller, no famous club
+Task 21: minor (carried to T22): a damaged `done` or `round` lets a scored match be finished again: `finishMatch` must require `score === null`
+Task 21: minor (carried to T22): a damaged fixture that loses the player's match passes the repair and blocks the season for good: one player's match per round, or the season is dropped
+Task 21: minor (carried to T22): the stand-in for a card gone from the catalogue may already play for another rival
+Task 21: complete (commits 92a7c84..b4244c0, review clean)
