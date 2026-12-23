@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { fit, FORMATIONS } from "../../../club/formations";
 import { makeRng } from "../../../core/rng";
 import { indexCatalog } from "../../../data/catalog";
 import type { Card, RawCatalog } from "../../../data/types";
 import { teamOfNote } from "./balance";
 import { FootMatch, simulateQuick } from "./sim";
 import { computerTactic } from "./tactics";
-import type { FootEvent, FootResult, MatchSetup } from "./types";
+import type { FootEvent, FootResult, MatchSetup, TeamState } from "./types";
 
 const cat = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8")) as RawCatalog);
 const taken = new Set<string>();
@@ -289,8 +290,7 @@ describe("FootMatch", () => {
 
   it("un changement à la 60e dit quand le remplaçant est un cran en dessous", () => {
     const changes = (bench: number) => {
-      const spare = (c: Card) => ({ ...c, note: bench });
-      const mine = { ...home, bench: home.bench.map(spare) };
+      const mine = { ...home, bench: home.bench.map((c) => ({ ...c, note: bench })) };
       return games(40, { home: mine }).flatMap(({ result }) =>
         decisionsOf(result.events).filter((d) => d.id === "changements")
           .flatMap((d) => d.options.filter((o) => o.id === "offensif" || o.id === "defensif")));
@@ -298,8 +298,54 @@ describe("FootMatch", () => {
     const weak = changes(55);
     const strong = changes(95);
     expect(weak.length).toBeGreaterThan(0);
-    expect(weak.every((o) => o.effect === "Plus frais, mais un cran en dessous")).toBe(true);
+    // Out of position, the position is what is said.
+    const there = weak.filter((o) => !o.effect.includes("poste"));
+    expect(there.length).toBeGreaterThan(0);
+    expect(there.every((o) => o.effect === "Plus frais, mais un cran en dessous")).toBe(true);
     expect(strong.some((o) => o.effect.includes("cran"))).toBe(false);
+  });
+
+  it("les mots d'un entrant disent son poste : blessure et 60e, gardien compris", () => {
+    const met = new Set<string>();
+    /** Plays the home side and reads every option that brings someone on, against the place they would take. */
+    const read = (mine: MatchSetup["home"], n: number) => {
+      for (let seed = 0; seed < n; seed++) {
+        const match = new FootMatch(setup(seed, { home: mine }));
+        while (!match.done) {
+          const last = match.next().at(-1);
+          if (last?.t !== "decision") continue;
+          // Who stands where is not part of the public face of a match.
+          const { slots } = (match as unknown as { teams: [TeamState, TeamState] }).teams[0];
+          for (const option of last.options) {
+            expect(option.effect.length, option.effect).toBeLessThanOrEqual(60);
+            if (!option.cards) continue;
+            const [coming, going] = option.cards.map((id) => cat.byId.get(id)!) as [Card, Card];
+            const slot = slots.findIndex((p) => p?.card.id === going.id);
+            const { pos } = FORMATIONS[mine.squad.formation][slot]!;
+            const kind = last.id === "blessure" ? option.id : "heure";
+            const said = `${seed} ${kind} ${coming.pos} en ${pos} : ${option.effect}`;
+            if (pos === "G" && coming.pos !== "G") {
+              met.add(`${kind} dans les buts`);
+              expect(option.effect, said).toBe("Pas de gardien : un joueur de champ dans les buts");
+            } else if (fit(coming, pos) < 1) {
+              met.add(`${kind} hors poste`);
+              expect(option.effect, said).toMatch(/pas à son poste/i);
+            } else {
+              met.add(`${kind} au poste`);
+              expect(option.effect, said).not.toMatch(/pas à son poste|buts/i);
+              if (option.id === "poste") expect(option.effect, said).toBe("Poste pour poste");
+            }
+          }
+          match.decide(last.options.find((o) => o.neutral)!.id);
+        }
+      }
+    };
+    read(home, 3000);
+    read({ ...home, bench: home.bench.filter((c) => c.pos !== "G") }, 8000);
+    for (const kind of ["poste", "offensif", "defensif", "heure"]) {
+      expect([...met]).toEqual(expect.arrayContaining([`${kind} au poste`, `${kind} hors poste`]));
+    }
+    expect([...met]).toContain("poste dans les buts");
   });
 
   it("un choix ne change rien à ce qui ne le concerne pas : les incidents d'en face restent les mêmes", () => {

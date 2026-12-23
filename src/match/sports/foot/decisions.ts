@@ -87,13 +87,24 @@ function entrance(team: TeamState, id: string, label: string, effect: string, su
   return made;
 }
 
+const NO_KEEPER = "Pas de gardien : un joueur de champ dans les buts";
+
+/** The words for what a card does not suit on a slot: `misfit`, or those of a goal without a keeper. */
+function placing(team: TeamState, { slot, card }: Change, misfit: string): string | null {
+  const pos = slotPos(team, slot);
+  if (pos === "G" && card.pos !== "G") return NO_KEEPER;
+  return fit(card, pos) < 1 ? misfit : null;
+}
+
 /** What a change at the hour brings: fresh legs, and whether they are worth as much as the tired ones. */
 function freshness(team: TeamState, { slot, card }: Change, gain: string): string {
   const { card: tired, stamina } = team.slots[slot]!;
   const pos = slotPos(team, slot);
   // The collectif lifts or weighs on a starter only.
   const collective = team.sheet.xi.includes(tired) ? chemistryFactor(team.sheet.chem.total) : 1;
-  return worth(card, pos) < worth(tired, pos, stamina) * collective ? "Plus frais, mais un cran en dessous" : gain;
+  // The position comes first: it is the cause when both are true.
+  return placing(team, { slot, card }, "Plus frais, mais pas à son poste") ??
+    (worth(card, pos) < worth(tired, pos, stamina) * collective ? "Plus frais, mais un cran en dessous" : gain);
 }
 
 function changeAtTheHour(team: TeamState, id: string, sub: Change, gain: string): Choice {
@@ -147,17 +158,27 @@ export function injuryChoices(team: TeamState, slot: number, cards: Card[]): Cho
   const like = cards[0]!;
   const further = (up: boolean) =>
     pos === "G" ? undefined : cards.find((c) => c !== like && (up ? RANK[c.pos] > RANK[like.pos] : RANK[c.pos] < RANK[like.pos]));
-  const come = (id: string, card: Card, effect: string) => entrance(team, id, card.short, effect, { slot, card });
+  const come = (id: string, card: Card, effect: string) =>
+    entrance(team, id, card.short, placing(team, { slot, card }, `${effect}, mais pas à son poste`) ?? effect, { slot, card });
   /** The same player, with a change of posture: back to level if the team already has it. */
-  const also = (id: string, mode: Mode, words: string, effect: string) =>
-    team.mode === mode
-      ? entrance(team, id, `${like.short}, et revenir à l'équilibre`, "Autant d'occasions pour eux que pour toi", { slot, card: like }, { mode: "normal" })
-      : entrance(team, id, `${like.short}, et ${words}`, effect, { slot, card: like }, { mode });
+  const also = (id: string, mode: Mode, words: string, effect: string, trade: string) => {
+    const level = team.mode === mode;
+    const label = `${like.short}, et ${level ? "revenir à l'équilibre" : words}`;
+    const fitting = level ? "Autant d'occasions pour eux que pour toi" : effect;
+    const misfit = `Pas à son poste ; ${level ? "autant d'occasions des deux côtés" : trade}`;
+    const sub = { slot, card: like };
+    return entrance(team, id, label, placing(team, sub, misfit) ?? fitting, sub, { mode: level ? "normal" : mode });
+  };
   const more = further(true);
   const less = further(false);
   return [
-    entrance(team, "poste", like.short, "Poste pour poste", { slot, card: like }, {}, true),
-    more ? come("offensif", more, "Plus offensif") : also("offensif", "attaque", "tout pour l'attaque", "Plus d'occasions, défense exposée"),
-    less ? come("defensif", less, "Plus défensif") : also("defensif", "ferme", "fermer le jeu", "Moins d'occasions pour eux, et pour toi"),
+    entrance(team, "poste", like.short, placing(team, { slot, card: like }, "Pas à son poste") ?? "Poste pour poste",
+      { slot, card: like }, {}, true),
+    more
+      ? come("offensif", more, "Plus offensif")
+      : also("offensif", "attaque", "tout pour l'attaque", "Plus d'occasions, défense exposée", "plus d'occasions, défense exposée"),
+    less
+      ? come("defensif", less, "Plus défensif")
+      : also("defensif", "ferme", "fermer le jeu", "Moins d'occasions pour eux, et pour toi", "moins d'occasions des deux côtés"),
   ];
 }
