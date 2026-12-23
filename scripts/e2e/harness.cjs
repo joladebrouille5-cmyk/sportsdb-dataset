@@ -142,6 +142,10 @@ async function settle(page, ms = 900) {
 
 /** Opens the scenario's screen once the app has its dev hooks and the screen says it is ready. */
 async function openScenario(page, url, scenario) {
+  // A save the screen opens with: in place before the app reads it, so that nothing changes on arrival.
+  if (scenario.save) {
+    await page.addInitScript((save) => localStorage.setItem("fc-save", save), JSON.stringify({ v: 1, ...scenario.save() }));
+  }
   await page.goto(new URL(scenario.url, url).href, { waitUntil: "load" });
   await page.waitForFunction(() => window.__fc !== undefined);
   if (scenario.ready) await page.waitForSelector(scenario.ready, { timeout: 30_000 });

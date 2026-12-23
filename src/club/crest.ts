@@ -45,6 +45,17 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** The colour of a crest's outer rim: a plain field shows its second colour there, a pattern the letters'. */
+export const rimColor = (crest: Crest): string => (crest.pattern === "uni" ? crest.c2 : crest.c3);
+
+/** The ink the crests are drawn on (--ink, tokens.css). */
+const GROUND = "#06120f";
+/** Under this, a rim melts into the ground: black, navy. */
+const RIM_CONTRAST = 1.6;
+
+/** Whether a crest needs a keyline outside its rim to keep its shape on the ink. */
+export const needsKeyline = (crest: Crest): boolean => contrast(rimColor(crest), GROUND) < RIM_CONTRAST;
+
 /** White or black, whichever reads better on `behind`: one of the two always reads. */
 const inkOn = (behind: string): string => (contrast(WHITE, behind) >= contrast(BLACK, behind) ? WHITE : BLACK);
 

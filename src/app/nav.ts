@@ -8,7 +8,7 @@ export type Screen =
 export type TabId = "hub" | "squad" | "store" | "collection" | "season";
 const TAB_IDS: readonly string[] = ["hub", "squad", "store", "collection", "season"] satisfies TabId[];
 /** Where the game opens once the club is founded. */
-export const START_TAB: TabId = "collection";
+export const START_TAB: TabId = "hub";
 /** The tab a screen is, or null for a screen pushed over one: the navigation bar shows under the tabs only. */
 export function tabOf(s: Screen): TabId | null {
   return TAB_IDS.includes(s.id) ? (s.id as TabId) : null;

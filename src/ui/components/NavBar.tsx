@@ -12,11 +12,11 @@ import "./components.css";
  * .ic-body shape fills in for the current tab and its .ic-cut details are then drawn in ink, cut into it.
  */
 const ICONS: Record<TabId, ReactNode> = {
-  // The club's crest: top corners cut, a sash across.
+  // The club's crest: a shield with its star.
   hub: (
     <>
-      <path className="ic-body" d="M5.5 3.5h13l2 2v6c0 4.6-3.6 7.8-8.5 9.3-4.9-1.5-8.5-4.7-8.5-9.3v-6z" />
-      <path className="ic-cut" d="M7 16 17.5 5.5" />
+      <path className="ic-body" d="M4.5 3.5h15V11c0 4.8-3.1 8-7.5 9.7-4.4-1.7-7.5-4.9-7.5-9.7z" />
+      <path className="ic-star" d="m12 6.6 1.35 2.9 3.15.4-2.3 2.15.6 3.15L12 13.65 9.2 15.2l.6-3.15L7.5 9.9l3.15-.4z" />
     </>
   ),
   // The team: a shirt.

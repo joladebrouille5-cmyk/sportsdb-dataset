@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import type { Crest, CrestShape } from "../../club/crest";
+import { needsKeyline, rimColor, type Crest, type CrestShape } from "../../club/crest";
 import "./components.css";
 
 /*
@@ -80,7 +80,9 @@ export function CrestView({ crest, size, label, className }: CrestViewProps) {
   const rim = small ? 6 : shape === "rond" ? 3 : 3.4;
   const gap = small ? 0 : shape === "rond" ? 6.6 : 3;
   const line = small ? 0 : 1.3;
-  const rimColor = plain ? c2 : c3;
+  const rimInk = rimColor(crest);
+  // A pixel of ivory around a rim the background would swallow, whatever the size.
+  const keyline = needsKeyline(crest) ? ((100 / size) * (stars ? 1 / 0.82 : 1)) : 0;
 
   const bandHalf = small ? 20 : 15;
   const chiefEnd = shape === "fanion" ? (small ? 42 : 38) : small ? 45 : 41;
@@ -135,9 +137,11 @@ export function CrestView({ crest, size, label, className }: CrestViewProps) {
       </defs>
       {/* Stars stand over the crest, which makes itself smaller for them. */}
       {Array.from({ length: stars }, (_, i) => (
-        <path key={i} d={star(50 + (i - (stars - 1) / 2) * 19, 9, 8.5)} fill="#e9c46a" />
+        <path key={i} d={star(50 + (i - (stars - 1) / 2) * 19, 9, 8.5)} className="crest-star" />
       ))}
       <g transform={stars ? "translate(9 18) scale(0.82)" : undefined}>
+        {/* Under the drawing, which leaves only its outer half to be seen. */}
+        {keyline > 0 && <path className="crest-keyline" d={o.path} strokeWidth={keyline * 2} />}
         <g clipPath={`url(#${clip})`}>
           <rect width={100} height={100} fill={c1} />
           {patterns[pattern]}
@@ -153,9 +157,9 @@ export function CrestView({ crest, size, label, className }: CrestViewProps) {
               <rect y={o.y - bandHalf + 2.4} width={100} height={bandHalf * 2 - 4.8} fill={c1} />
             </>
           )}
-          {line > 0 && border(rim + gap + line, plain ? c3 : rimColor)}
+          {line > 0 && border(rim + gap + line, plain ? c3 : rimInk)}
           {gap > 0 && border(rim + gap, c1)}
-          {border(rim, rimColor)}
+          {border(rim, rimInk)}
         </g>
         {ribbon && (
           <>

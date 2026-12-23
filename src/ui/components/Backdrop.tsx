@@ -9,6 +9,17 @@ const PUSH_IN = 1.04;
 /** The catalog's stadium photos are 1 280 × 720; replaced by the real size once the photo has loaded. */
 const CATALOG_SIZE = { w: 1280, h: 720 };
 
+/** Milliseconds between two camera flashes, at least and at most. */
+const FLASH_EVERY: readonly [number, number] = [1600, 5200];
+
+export interface BackdropProps {
+  src: string;
+  children?: ReactNode;
+  /** The camera holds still: only the flashes live. */
+  still?: boolean;
+  flashEvery?: readonly [number, number];
+}
+
 /**
  * The scene behind a screen: a stadium photo from `catalog.backdrops` across the top of the screen, graded like a
  * film (desaturated, blacks crushed, an ink cast, a slight depth blur, fixed grain) and fading into the ink.
@@ -19,7 +30,7 @@ const CATALOG_SIZE = { w: 1280, h: 720 };
  * the band's width, which only sets its size in a short, wide frame (the Kit's): on a phone screen the height does.
  * `children` is the screen on top.
  */
-export function Backdrop({ src, children }: { src: string; children?: ReactNode }) {
+export function Backdrop({ src, children, still = false, flashEvery = FLASH_EVERY }: BackdropProps) {
   const reduce = useReducedMotion();
   const [size, setSize] = useState(CATALOG_SIZE);
   const [loaded, setLoaded] = useState<string | null>(null);
@@ -30,7 +41,7 @@ export function Backdrop({ src, children }: { src: string; children?: ReactNode 
     <div className="backdrop">
       {/* The photo is wider than the band and travels: the band hides its edges on purpose (data-bleed). */}
       <div className="backdrop-band" data-bleed="" style={{ maxHeight: `${bandMax}px` }} aria-hidden="true">
-        <div className="backdrop-travel" style={{ aspectRatio: `${size.w} / ${size.h}` }}>
+        <div className="backdrop-travel" data-still={still || undefined} style={{ aspectRatio: `${size.w} / ${size.h}` }}>
           {/* A new photo fades in from the ink once it has loaded. */}
           <img
             key={src}
@@ -45,7 +56,7 @@ export function Backdrop({ src, children }: { src: string; children?: ReactNode 
             }}
             draggable={false}
           />
-          {!reduce && <Flashes />}
+          {!reduce && <Flashes every={flashEvery} />}
         </div>
         <div className="backdrop-grain" />
       </div>
@@ -63,11 +74,11 @@ const FLASH: Keyframe[] = [
 ];
 
 /**
- * Camera flashes in the stands: one every three or four seconds on average, at random seats of the upper half of
+ * Camera flashes in the stands: one every few seconds, at random seats of the upper half of
  * the photo, sometimes after a pre-flash, sometimes two or three phones at once. Drawn on the photo, so they travel
  * with it.
  */
-function Flashes() {
+function Flashes({ every: [min, max] }: { every: readonly [number, number] }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current;
@@ -100,13 +111,13 @@ function Flashes() {
           }
         }
         next();
-      }, rand(1600, 5200));
+      }, rand(min, max));
     };
     next();
     return () => {
       clearTimeout(timer);
       el.replaceChildren();
     };
-  }, []);
+  }, [min, max]);
   return <div ref={host} className="backdrop-flashes" />;
 }

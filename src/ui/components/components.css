@@ -40,6 +40,10 @@
   animation: backdrop-travel 20s ease-in-out infinite alternate;
 }
 
+.backdrop-travel[data-still] {
+  animation: none;
+}
+
 @keyframes backdrop-travel {
   from {
     transform: translate(-53%, -4px) scale(1);
@@ -461,6 +465,14 @@
 .navbar-tab[aria-current] .ic-cut {
   stroke: var(--ink-2);
 }
+/* A star too small for a stroke: always solid, and cut in ink into the filled crest. */
+.ic-star {
+  fill: currentColor;
+  stroke: none;
+}
+.navbar-tab[aria-current] .ic-star {
+  fill: var(--ink-2);
+}
 
 /* Five fixed words that fit a 360 px screen (72 px a tab): no ellipsis, the capture check reports one that does not. */
 .navbar-label {
@@ -573,6 +585,15 @@
 
 .crest {
   flex: none;
+  /* The keyline of a dark crest may run a pixel past the square. */
+  overflow: visible;
+}
+.crest-keyline {
+  fill: none;
+  stroke: var(--ivory-2);
+}
+.crest-star {
+  fill: var(--gold-2);
 }
 .crest-mono {
   font-family: var(--font-display);

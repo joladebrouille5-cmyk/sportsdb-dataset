@@ -4,6 +4,7 @@
 //
 // Builds the app as released (into the system's temporary directory) and serves it, then opens the scenario's `perf`
 // screen on the tall phone of harness.cjs with the processor slowed 4 times (CDP), once for each of its saves. It
+// times the gestures the scenario names, then, when it names a list,
 // scrolls the whole list, timing every frame with requestAnimationFrame, and fails (exit code 1) when more than 5 %
 // of the frames exceed 20 ms. It then scrolls a stretch at reading speed, where cards are drawn on the way, and flings
 // the list and says how much of it was still blank: both are reported, not judged.
@@ -172,7 +173,7 @@ async function main() {
       await page.goto(server.url);
       // A club that exists is taken to the game, on the collection: a scenario of another tab goes there by the bar.
       if (perf.tab) await page.locator(`.navbar-tab:nth-of-type(${perf.tab})`).click({ timeout: 30_000 });
-      await page.waitForSelector(SCENARIOS[name].ready, { timeout: 30_000 });
+      await page.waitForSelector(perf.ready ?? SCENARIOS[name].ready, { timeout: 30_000 });
       await settle(page, 1500);
       const cdp = await context.newCDPSession(page);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
@@ -186,6 +187,12 @@ async function main() {
             `au-delà de ${SLOW_FRAME_MS} ms : ${slow}`,
         );
         await page.waitForTimeout(600);
+      }
+      // A screen with no list to scroll is timed on its gestures alone.
+      if (!perf.list) {
+        failures.push(...problems);
+        await context.close();
+        continue;
       }
       const where = { list: perf.list, content: perf.content, rows: perf.rows };
       const whole = await page.evaluate(scroll, { ...where, speed: CRUISE, distance: Infinity });

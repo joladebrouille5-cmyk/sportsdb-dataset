@@ -4,7 +4,7 @@ import type { Catalog, ClubInfo } from "../data/catalog";
 import raw from "../../public/data/foot.json";
 import {
   cleanClubName, CLUB_SUGGESTIONS, contrast, CREST_COLOR_NAMES, CREST_COLORS, CREST_PATTERNS, CREST_SHAPES,
-  monogram, paint, randomCrest, shortName, validateClubName,
+  monogram, needsKeyline, paint, randomCrest, shortName, validateClubName,
 } from "./crest";
 
 const catalog = raw as unknown as Catalog;
@@ -129,5 +129,20 @@ describe("paint", () => {
     expect(paint(crest, "c2", yellow!).c3).toBe(white);
     expect(paint(crest, "c3", red!)).toBe(crest);
     expect(paint(crest, "c3", yellow!).c3).toBe(yellow);
+  });
+});
+
+describe("needsKeyline", () => {
+  const crest = { shape: "ecu", pattern: "bande", c1: "#f7f5f0", c2: "#c8102e", c3: "#121212", mono: "X", stars: 0 } as const;
+  it("cerne un bord noir ou marine, qui se perd sur le fond", () => {
+    expect(needsKeyline(crest)).toBe(true);
+    expect(needsKeyline({ ...crest, c3: "#0b1f4d" })).toBe(true);
+  });
+  it("laisse un bord clair ou vif tel quel", () => {
+    for (const c3 of ["#f7f5f0", "#ffd100", "#c8102e", "#1d4ed8"]) expect(needsKeyline({ ...crest, c3 })).toBe(false);
+  });
+  it("regarde la seconde couleur d'un champ uni, qui en fait le bord", () => {
+    expect(needsKeyline({ ...crest, pattern: "uni", c2: "#f7f5f0" })).toBe(false);
+    expect(needsKeyline({ ...crest, pattern: "uni", c2: "#121212", c3: "#f7f5f0" })).toBe(true);
   });
 });

@@ -1,0 +1,419 @@
+/*
+ * The hub: the club at the head, the football panel in the middle, the six other sports in a strip at its foot.
+ * It fits a 360 × 640 phone without scrolling; a taller one gives the panel and the strip more room.
+ */
+
+.hub-scene {
+  height: 100%;
+}
+
+.hub {
+  --side: var(--sp-12);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(var(--sp-8) + var(--safe-top)) calc(var(--side) + var(--safe-right))
+    calc(var(--nav-h) + var(--safe-bottom) + var(--sp-8)) calc(var(--side) + var(--safe-left));
+}
+
+/* --- The club -------------------------------------------------------------------------------------------------- */
+
+.hub-club {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: 88px;
+}
+.hub-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.55));
+}
+.hub-identity {
+  min-width: 0;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.7);
+}
+.hub-name {
+  font-size: var(--fs-32);
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.hub-name[data-long] {
+  font-size: var(--fs-24);
+}
+.hub-rating {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  margin-top: var(--sp-4);
+}
+.hub-rating .label {
+  color: var(--ivory);
+}
+.hub-rating-value {
+  min-width: 2ch;
+  font-size: var(--fs-24);
+  text-shadow: none;
+}
+
+/* --- The football panel ---------------------------------------------------------------------------------------- */
+
+/* --rise: how far the star stands above the panel's top edge. */
+.hub-foot {
+  --rise: 20px;
+  --slant: 18px;
+  position: relative;
+  flex: 1.7 0 278px;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+.hub-face,
+.hub-sweep {
+  position: absolute;
+  inset: var(--rise) 0 0;
+  overflow: hidden;
+  clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+/* Lit by one floodlight, high on the right, over the mown stripes of the grass. */
+.hub-face {
+  z-index: -1;
+  background:
+    repeating-linear-gradient(105deg, rgb(244 239 228 / 0.035) 0 34px, transparent 34px 68px),
+    radial-gradient(90% 80% at 78% 8%, color-mix(in srgb, var(--foot) 74%, var(--ivory)), transparent 72%),
+    linear-gradient(250deg, color-mix(in srgb, var(--foot) 46%, var(--ink)), var(--ink-2) 68%);
+}
+.hub-chalk {
+  fill: none;
+  stroke: rgb(244 239 228 / 0.24);
+  stroke-width: 1.5;
+}
+.hub-chalk * {
+  vector-effect: non-scaling-stroke;
+}
+.hub-face .hub-chalk {
+  position: absolute;
+  top: 0;
+  right: -14%;
+  width: 92%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The empty pitch is the picture: no chalk behind it. */
+.hub-foot[data-empty] .hub-face .hub-chalk {
+  display: none;
+}
+
+/* The picture and the words; the button stands under it. */
+.hub-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.hub-star {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/*
+ * As tall as the stage and a fifth more, cut at the chest by the stage's foot; never taller than its own pixels
+ * allow. Its head stands two thirds across.
+ */
+.hub-bust {
+  --h: min(118%, var(--limit, 118%));
+  position: absolute;
+  left: 66%;
+  /* Cut by as much as it is taller than the stage; a picture held short by its size stands on the foot. */
+  bottom: min(0px, 100% - var(--h));
+  height: var(--h);
+  translate: -50% 0;
+}
+.hub-bust img {
+  height: 100%;
+  width: auto;
+  max-width: none;
+}
+.hub-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    96deg,
+    rgb(3 10 8 / 0.62) 14%,
+    rgb(3 10 8 / 0.16) 48%,
+    transparent 66%,
+    rgb(255 253 240 / 0.14)
+  );
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+}
+
+.hub-sweep {
+  /* The stage does not hold the panel's head nor its foot: the light is cut to what it covers. */
+  inset: var(--rise) 0 0;
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.hub-sweep i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgb(255 253 240 / 0.2) 50%, transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: hub-sweep 6s var(--ease-out) 1.2s infinite;
+}
+@keyframes hub-sweep {
+  0% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  26%,
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+.hub-team {
+  position: absolute;
+  top: calc(var(--rise) + var(--slant) + var(--sp-4));
+  left: var(--sp-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  text-shadow: 0 2px 10px rgb(3 10 8 / 0.85);
+}
+.hub-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-24);
+}
+.hub-figure {
+  display: flex;
+  flex-direction: column;
+}
+.hub-figure .label {
+  color: var(--ivory);
+}
+.hub-note,
+.hub-chemistry {
+  min-width: 2ch;
+  line-height: 0.95;
+  text-shadow: none;
+}
+.hub-note {
+  font-size: var(--fs-72);
+}
+.hub-chemistry {
+  font-size: var(--fs-48);
+}
+.hub-note.note-gold {
+  filter: drop-shadow(0 3px 6px rgb(3 10 8 / 0.7));
+}
+
+/* The lower third of a broadcast: the star's name, on the line that cuts him. */
+.hub-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  max-width: 76%;
+  padding: var(--sp-4) var(--sp-12) var(--sp-4) var(--sp-24);
+  background: var(--ink);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+}
+.hub-caption-name {
+  font-size: var(--fs-18);
+  line-height: 1.15;
+}
+.hub-caption-pos {
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}
+
+.hub-action {
+  flex: none;
+  padding: var(--sp-12);
+  background: var(--ink);
+  border-top: 2px solid var(--foot);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.hub-play {
+  width: 100%;
+}
+/* The panel's own light crosses it: the button keeps still. */
+.hub-play.btn--primary .btn-face::after {
+  content: none;
+}
+
+/* The empty pitch, laid back as seen from the stand. */
+.hub-empty {
+  position: absolute;
+  inset: calc(var(--rise) + var(--slant) + 44px) var(--sp-16) var(--sp-12);
+  display: flex;
+  justify-content: center;
+  perspective: 500px;
+}
+.hub-ground {
+  position: relative;
+  width: 76%;
+  height: 100%;
+  background: repeating-linear-gradient(var(--turf-1) 0 12.5%, var(--turf-2) 12.5% 25%);
+  transform: rotateX(28deg);
+  transform-origin: 50% 100%;
+  box-shadow: 0 14px 24px rgb(3 10 8 / 0.5);
+}
+.hub-ground .hub-chalk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: rgb(244 239 228 / 0.55);
+}
+.hub-ground i {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 0.9% + 3%);
+  width: 9%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border: 2px dashed var(--ivory);
+  border-radius: 50%;
+  background: rgb(6 18 15 / 0.35);
+}
+
+/* --- The other sports ------------------------------------------------------------------------------------------ */
+
+.hub-others {
+  flex: 1 0 128px;
+  max-height: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.hub-soon {
+  color: var(--ivory-2);
+}
+/* Six slats leaning like the cuts, each overlapping its neighbour by its slant. */
+.hub-slats {
+  --lean: 10px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.hub-slot {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+/* A column gap cannot be negative: the margin brings the slants side by side, 3 px apart. */
+.hub-slot:not(:last-child) {
+  margin-right: calc(3px - var(--lean));
+}
+.hub-slat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  /* Its sport's colour as a light from the foot, behind the athlete. */
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--light) 68%, var(--ink)),
+    color-mix(in srgb, var(--light) 16%, var(--ink-2)) 62%,
+    var(--ink-2)
+  );
+  transition: filter var(--dur-fast), scale var(--spring-ui-dur) var(--spring-ui);
+}
+.hub-slat[data-pressed] {
+  filter: brightness(1.3);
+  scale: 0.96;
+}
+.hub-portrait {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.hub-portrait img {
+  position: absolute;
+  top: var(--sp-8);
+  left: 50%;
+  height: min(calc(100% * var(--zoom)), var(--limit, 1000px));
+  width: auto;
+  max-width: none;
+  translate: calc(var(--head) * -100%) 0;
+  filter: saturate(0.6) brightness(0.86);
+}
+.hub-sport {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: var(--lean);
+  padding: var(--sp-16) 0 var(--sp-4);
+  /* The footlight of the sport, over the picture: what says its colour. */
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--light) 30%, rgb(3 10 8 / 0.9)) 58%,
+    color-mix(in srgb, var(--light) 62%, var(--ink))
+  );
+  font-size: var(--fs-13);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+/* --- Arrival --------------------------------------------------------------------------------------------------- */
+
+/* The crest is set down, then what lies under it comes in, 40 ms apart. */
+.hub-crest {
+  --i: 0;
+}
+.hub-identity {
+  --i: 1;
+}
+.hub-foot {
+  --i: 2;
+}
+.hub-scene:not([data-arrived]) :is(.hub-crest, .hub-identity, .hub-foot, .hub-in) {
+  opacity: 0;
+}
+.hub-scene[data-arrived] :is(.hub-identity, .hub-foot, .hub-in) {
+  animation: hub-in var(--dur-base) var(--ease-out) calc(var(--i) * 40ms) backwards;
+}
+.hub-scene[data-arrived] .hub-crest {
+  animation: hub-crest 480ms cubic-bezier(0.3, 1.3, 0.4, 1) backwards;
+}
+@keyframes hub-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes hub-crest {
+  from {
+    opacity: 0;
+    scale: 1.45;
+    translate: 0 -10px;
+  }
+}
+
+/* The stadium comes into focus behind them. */
+.hub-scene[data-arrived] .backdrop-photo {
+  animation: hub-focus var(--dur-slow) var(--ease-out);
+}
+@keyframes hub-focus {
+  from {
+    filter: saturate(0.42) contrast(1.28) brightness(0.36) blur(10px);
+    scale: 1.06;
+  }
+}

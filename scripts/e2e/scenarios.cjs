@@ -126,11 +126,106 @@ async function roll(page, wait, to) {
   await wait(900);
 }
 
+/** A club founded, for the screens that carry its name and crest. */
+const clubOf = (name, crest = {}) => ({
+  name,
+  short: "COL",
+  crest: { shape: "ecu", pattern: "rayures", c1: "#c8102e", c2: "#f7f5f0", c3: "#f7f5f0", mono: "RC", stars: 0, ...crest },
+  founded: Date.UTC(2026, 11, 1),
+});
+
+/** The team screen's save with a club of its own: what the hub opens on. */
+const hubSave = () => ({ ...teamSave(), club: clubOf("Racing Colmar") });
+
 module.exports = {
+  // The home of the club. The video opens on its arrival (ten seconds), then goes through its states.
+  hub: {
+    // What perf.cjs times: the arrival on the hub from the collection, then its main button.
+    perf: {
+      tab: 4,
+      ready: ".col-grid",
+      saves: () => ({ "équipe complète": hubSave() }),
+      gestures: [["arrivée sur le club", ".navbar-tab:nth-of-type(1)"], ["Jouer", ".hub-play"]],
+    },
+    // Opened next door, so that the film starts on the arrival.
+    url: "?tab=collection",
+    ready: "[data-collection-ready]",
+    save: hubSave,
+    async run({ page, shot, tap, wait }) {
+      const onHub = () => page.waitForSelector('main[data-phase="there"] [data-hub-ready]');
+      const comeToHub = async () => {
+        await page.evaluate(() => window.__fc.go({ t: "tab", tab: "hub" }));
+        await onHub();
+      };
+      /** Leaves the hub and comes back with another save: the screen arrives again, as after a day away. */
+      const arrive = async (fields) => {
+        await page.evaluate(() => window.__fc.go({ t: "tab", tab: "collection" }));
+        await page.waitForSelector("[data-collection-ready]");
+        if (fields) await setSave(page, fields);
+        await comeToHub();
+      };
+      const play = () => page.locator(".hub-play").innerText();
+      const team = teamSave();
+
+      await comeToHub();
+      await wait(9500);
+      await shot("onze-complet");
+      await tap('[data-sport="basket"]');
+      await shot("bientot");
+      await wait(2200);
+      if ((await play()) !== "JOUER") throw new Error(`bouton : « ${await play()} » pour un onze complet`);
+      await tap(".hub-play");
+      await shot("saison");
+
+      const holes = { ...team.squads.foot, xi: team.squads.foot.xi.map((id, i) => (i === 3 || i === 9 ? null : id)) };
+      await arrive({ squads: { foot: holes } });
+      await wait(1200);
+      await shot("trous");
+      await tap(".hub-play");
+      await page.waitForSelector('[data-squad-ready] [data-slot="xi:3"]');
+      await wait(300);
+      await shot("vers-le-premier-trou");
+
+      await arrive({
+        squads: team.squads,
+        club: clubOf("Union Saint-Nazaire Foot", {
+          shape: "rond", pattern: "quartiers", c1: "#ffd100", c2: "#c8102e", c3: "#121212", mono: "USF", stars: 2,
+        }),
+      });
+      await wait(1200);
+      await shot("nom-long-blason-noir");
+
+      // A marine rim, and a star without a large picture: the best of a team of bronze and silver.
+      const { cards } = require("../../public/data/foot.json");
+      const modest = cards.filter((c) => c.rarity === 1 && !c.imgHi).slice(0, 11);
+      await arrive({
+        owned: Object.fromEntries(modest.map((c, i) => [c.id, { at: i, seen: true }])),
+        squads: { foot: { formation: "4-3-3", xi: modest.map((c) => c.id), bench: [null, null, null, null, null] } },
+        club: clubOf("AS Vannes", { shape: "losange", pattern: "uni", c1: "#f7f5f0", c2: "#0b1f4d", c3: "#0b1f4d", mono: "AV" }),
+      });
+      await wait(1200);
+      await shot("sans-grande-image");
+
+      await arrive({
+        owned: {},
+        squads: { foot: { formation: "4-3-3", xi: Array(11).fill(null), bench: Array(5).fill(null) } },
+        club: clubOf("FC Albi", { shape: "fanion", pattern: "chevron", c1: "#0b1f4d", c2: "#f7f5f0", c3: "#f7f5f0", mono: "FCA" }),
+      });
+      await wait(1200);
+      await shot("sans-equipe");
+
+      await arrive({ ...hubSave(), settings: { sfx: 0.8, ambience: 0.5, haptics: true, reduceMotion: true, speed: 1 } });
+      await wait(600);
+      await shot("mouvements-reduits");
+    },
+  },
+
   // The collection and the card detail, with a club of 200 cards.
   collection: {
     // What perf.cjs scrolls, and with which clubs: the usual one, and the heaviest there can be (every card drawn).
     perf: {
+      // « Collection », fourth of the bar.
+      tab: 4,
       list: ".col-scroll",
       content: ".col-grid",
       rows: ".col-cards",
@@ -416,7 +511,7 @@ module.exports = {
   navigation: {
     url: "?tab=collection",
     ready: "[data-collection-ready]",
-    prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200 }),
+    prepare: (page) => setSave(page, { owned: clubOf200(), coins: 3200, club: clubOf("Racing Colmar") }),
     async run({ page, shot, wait }) {
       /** The screens in the page, from the bottom up, and whether the bar of the tabs is in place. */
       const view = () =>
@@ -469,7 +564,8 @@ module.exports = {
       const two = await view();
       if (!names(two).startsWith("Boutique")) throw new Error(`deux onglets : « ${names(two)} » au lieu de la boutique dessous`);
       await wait(900);
-      expect(await view(), "Accueil", true, "deux onglets");
+      // The hub is titled with the club's name.
+      expect(await view(), "Racing Colmar", true, "deux onglets");
 
       // A tab then a card: the card is built over the tab, not over the screen left before it.
       await tab("collection");
@@ -556,7 +652,7 @@ module.exports = {
       await page.locator(".onb-found").tap();
       await wait(650);
       await shot("tampon");
-      await page.waitForSelector("[data-collection-ready]");
+      await page.waitForSelector("[data-hub-ready]");
       await wait(1200);
       await shot("apres");
       const club = await page.evaluate(() => window.__fc.getSave().club);
@@ -566,7 +662,7 @@ module.exports = {
 
       // Back in the game another day: no founding, straight to the game.
       await page.reload();
-      await page.waitForSelector("[data-collection-ready]");
+      await page.waitForSelector("[data-hub-ready]");
       await wait(900);
       await shot("retour");
     },
@@ -585,7 +681,7 @@ module.exports = {
       await tap('[data-die="crest"]');
       await shot("creation");
       await page.locator(".onb-found").tap();
-      await page.waitForSelector("[data-collection-ready]");
+      await page.waitForSelector("[data-hub-ready]");
       await wait(1200);
       await shot("fondation-fin");
     },
@@ -605,7 +701,7 @@ module.exports = {
     async run({ page, shot, wait }) {
       await page.evaluate(() => window.__fc.go({ t: "replace", s: { id: "boot" } }));
       await page.waitForSelector("[data-boot]");
-      await page.waitForSelector("[data-collection-ready]");
+      await page.waitForSelector("[data-hub-ready]");
       await wait(1500);
       await shot("reprise");
     },

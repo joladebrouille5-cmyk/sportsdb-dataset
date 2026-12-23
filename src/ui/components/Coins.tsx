@@ -70,11 +70,11 @@ export function Coins({ value }: { value: number }) {
           />
         ))}
       </span>
-      {/* The game's coin: a disc struck with the bias tick of the broadcast captions, inside a raised rim. */}
+      {/* The game's coin: a disc struck with a star, inside a raised rim. */}
       <svg className="coins-glyph" viewBox="0 0 24 24" aria-hidden="true">
         <circle className="coins-glyph-disc" cx="12" cy="12" r="10.5" />
         <circle className="coins-glyph-rim" cx="12" cy="12" r="8.4" />
-        <path className="coins-glyph-mark" d="M11.3 6.6h3.6l-2.2 10.8H9.1z" />
+        <path className="coins-glyph-mark" d="m12 6 1.6 3.9 4.2.3-3.2 2.7 1 4.1-3.6-2.2-3.6 2.2 1-4.1-3.2-2.7 4.2-.3z" />
       </svg>
       <span className="sr-only">{format.format(target)} pièces</span>
     </span>
