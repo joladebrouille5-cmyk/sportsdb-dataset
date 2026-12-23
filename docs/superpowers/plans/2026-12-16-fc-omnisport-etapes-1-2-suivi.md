@@ -303,3 +303,15 @@ Task 10: fix round 1/5 (3 addressed, 0 open — tab bar lost on a back during an
 Task 10: minor (deferred): stageState.ts:654 — tab A to B then A again before B enters mounts a second copy of A (local state such as an open search is lost)
 Task 10: minor (deferred): stageState.ts:663 — a navigation while a turned-back card is still leaving removes it at once
 Task 10: complete (commits 950b910..68e245a, review clean)
+Task 11: dispatched (base f29512c, implementer on) with task-11-brief.md + task-11-notes.md + common-notes.md
+Task 11: implementer DONE_WITH_CONCERNS (commits 548b9d6, 9628531, pushed; concerns are phone-only checks -> T25); review dispatched ([modèle], package review-f29512c..9628531.diff)
+Task 11: reviewer stopped by the 5-hour usage limit (about 21:40 to 00:30 UTC); resumed at 00:39 on 23 Dec, nothing lost
+Task 11: review : 0 Critical, 1 Important (colour buttons 40 px high instead of 44), 5 Minor; controller added: two identical dice with nothing to tell them apart, and the unverified empty-frame check. Fix round 1 dispatched (FIX_BASE 9628531)
+Task 11: minor (deferred): stars use #e9c46a instead of var(--gold-2) (CrestView.tsx)
+Task 11: minor (carried to T15): a crest with black or navy letters loses its outer rim on the ink background; a thin ivory keyline would fix it
+Task 11: minor (carried to T24): during the stamp the lower 45 % of the screen stays flat and dark for 1.3 s; let the crest move to the centre
+Task 11: minor (deferred): a tap on Boot before the display font is loaded is ignored
+Task 11: minor (deferred): Onboarding.tsx is 509 lines; NameField/Die, Showcase/useStamp and Choices/Colours could be files of their own
+Task 11: fix round 1/5 (3 addressed, 0 open — 44 px colour buttons, two distinct dice, no empty frame on film; the implementer also moved the stamp's flakes behind the crest; commits 9628531..ae8a41f)
+Task 11: ⚠️ resolved: Boot to Onboarding, Onboarding to Collection and Boot to Collection filmed, no empty frame (implementer, re-reviewer and controller); keyboard, boot sound and vibration on a phone -> T25
+Task 11: complete (commits f29512c..ae8a41f, review clean)
