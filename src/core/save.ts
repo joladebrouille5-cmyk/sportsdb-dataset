@@ -3,8 +3,12 @@ import {
   type ClubProfile, type Crest,
 } from "../club/crest";
 import { FORMATION_IDS } from "../club/formations";
-import { emptySquad, type Squad } from "../club/squad";
+import { emptySquad, isComplete, type Squad } from "../club/squad";
 import { PACKS, type PackId, type PendingPack } from "../economy/packs";
+import { TACTICS } from "../match/sports/foot/tactics";
+import type { TacticId } from "../match/sports/foot/types";
+import type { AiClub } from "../modes/aiclubs";
+import type { Fixture, SeasonState } from "../modes/season";
 
 export const SAVE_VERSION = 1;
 
@@ -37,6 +41,10 @@ export interface Save {
   };
   /** Packs paid for and not yet revealed. */
   pending: PendingPack[];
+  /** From 10, where a club starts, to 1. */
+  division: number;
+  /** Null until the first season is drawn. */
+  season: SeasonState | null;
 }
 
 export function newSave(now: number): Save {
@@ -51,6 +59,8 @@ export function newSave(now: number): Save {
     squads: { foot: emptySquad() },
     economy: { pity: 0, freePackDay: null, opened: 0 },
     pending: [],
+    division: 10,
+    season: null,
   };
 }
 
@@ -146,6 +156,59 @@ function repairEconomy(x: unknown, pending: PendingPack[]): Save["economy"] {
   };
 }
 
+const whole = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
+const word = (x: unknown): x is string => typeof x === "string" && x !== "";
+
+const TACTIC_IDS = Object.keys(TACTICS) as TacticId[];
+
+/** A rival without an id, a name or a full eleven cannot be played: null. */
+function repairRival(x: unknown): AiClub | null {
+  if (!isObj(x) || !word(x.id) || x.id === "user" || !word(x.name)) return null;
+  const squad = repairSquad(x.squad);
+  if (!isComplete(squad)) return null;
+  return {
+    id: x.id,
+    name: x.name,
+    short: word(x.short) ? x.short : shortName(x.name),
+    crest: repairCrest(x.crest, x.name),
+    squad,
+    note: count(x.note, 60),
+    star: word(x.star) ? x.star : squad.xi[0]!,
+    style: oneOf(x.style, TACTIC_IDS, "equilibre"),
+  };
+}
+
+function repairFixture(x: unknown, ids: ReadonlySet<string>): Fixture | null {
+  if (!isObj(x) || !whole(x.round, 1, 10)) return null;
+  const { home, away, score } = x;
+  if (!word(home) || !word(away) || home === away || !ids.has(home) || !ids.has(away)) return null;
+  if (score !== null && !(Array.isArray(score) && score.length === 2 && score.every((g) => whole(g, 0, 99)))) return null;
+  return { round: x.round, home, away, score: score as [number, number] | null };
+}
+
+/**
+ * A season is one piece: a club or a match that cannot be read, and the whole season is dropped, to be drawn again. The
+ * rest of the save stays.
+ */
+function repairSeason(x: unknown): SeasonState | null {
+  if (!isObj(x) || !whole(x.number, 1, Number.MAX_SAFE_INTEGER) || !whole(x.division, 1, 10) || !isNum(x.seed)) return null;
+  if (!whole(x.round, 1, 10) || !Array.isArray(x.clubs) || !Array.isArray(x.fixtures)) return null;
+  const clubs = (x.clubs as unknown[]).map(repairRival).filter((c): c is AiClub => c !== null);
+  const ids = new Set(["user", ...clubs.map((c) => c.id)]);
+  const fixtures = (x.fixtures as unknown[]).map((f) => repairFixture(f, ids)).filter((f): f is Fixture => f !== null);
+  if (x.clubs.length !== 5 || ids.size !== 6 || x.fixtures.length !== 30 || fixtures.length !== 30) return null;
+  return {
+    number: x.number,
+    division: x.division,
+    seed: x.seed,
+    userName: typeof x.userName === "string" ? x.userName : "",
+    clubs,
+    fixtures,
+    round: x.round,
+    done: x.done === true,
+  };
+}
+
 /**
  * Rebuilds a save from the known fields only, repairing each one on its own.
  * A new field of `Save` is added here next to its default in `newSave`.
@@ -159,6 +222,7 @@ export function migrate(raw: unknown): Save {
   const stats = isObj(raw.stats) ? raw.stats : {};
   const createdAt = isNum(raw.createdAt) ? raw.createdAt : d.createdAt;
   const pending = repairPending(raw.pending, createdAt);
+  const season = repairSeason(raw.season);
   return {
     v: SAVE_VERSION,
     createdAt,
@@ -180,6 +244,8 @@ export function migrate(raw: unknown): Save {
     squads: { foot: repairSquad(isObj(raw.squads) ? raw.squads.foot : undefined) },
     economy: repairEconomy(raw.economy, pending),
     pending,
+    division: isNum(raw.division) ? Math.min(10, Math.max(1, Math.round(raw.division))) : (season?.division ?? d.division),
+    season,
   };
 }
 

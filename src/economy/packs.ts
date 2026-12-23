@@ -172,6 +172,11 @@ function addPack(s: Save, def: PackDef, rng: Rng, cat: Catalog, at: number): Sav
   };
 }
 
+/** A pack won, not bought: it waits with the others to be opened. */
+export function givePack(s: Save, pack: PackId, rng: Rng, cat: Catalog, now: number): Save {
+  return addPack(s, { ...PACKS[pack], price: 0 }, rng, cat, now);
+}
+
 /** The welcome pack is given once per club: to a player who has had no pack, has no card and none waiting. */
 const welcomed = (s: Save): boolean =>
   s.economy.opened > 0 || Object.keys(s.owned).length > 0 || s.pending.some((p) => p.pack === "bienvenue");
