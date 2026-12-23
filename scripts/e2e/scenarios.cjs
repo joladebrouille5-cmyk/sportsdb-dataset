@@ -535,7 +535,9 @@ module.exports = {
         }
       };
       const tab = (id) => page.evaluate((t) => window.__fc.go({ t: "tab", tab: t }), id);
-      const entering = () => page.waitForSelector('main[data-phase="entering"]', { state: "attached", polling: "raf" });
+      // Looked for at every frame: waitForSelector waits longer and longer between two looks, and an entrance is short.
+      const seen = (selector) => page.waitForFunction((s) => document.querySelector(s) !== null, selector, { polling: "raf" });
+      const entering = () => seen('main[data-phase="entering"]');
       const openCard = () => page.locator(".col-cell").nth(1).dispatchEvent("click");
 
       // Back while a card comes in, by its own button then by the phone's: it leaves as it came.
@@ -554,7 +556,7 @@ module.exports = {
 
       // Back as soon as the card is in, while its figures are still running up.
       await openCard();
-      await page.waitForSelector('main[data-phase="there"] .det-stats', { state: "attached", polling: "raf" });
+      await seen('main[data-phase="there"] .det-stats');
       await page.locator(".det-stats").locator("xpath=ancestor::main").locator(".topbar-back").dispatchEvent("click");
       await wait(900);
       expect(await view(), "Collection", true, "retour pendant que les notes défilent");
