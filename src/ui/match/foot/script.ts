@@ -29,6 +29,8 @@ export interface Play {
   touches: Touch[];
   cues: Cue[];
   runs: Run[];
+  /** When a penalty has been given, and the ball is on its spot. */
+  spots: { at: number; side: Team }[];
   /** The teams once it is over. */
   lineups: Lineups;
   /** Where the next batch takes over. */
@@ -117,6 +119,7 @@ export function writePlay(batch: Batch): Play {
   const lineups: Lineups = [[...batch.lineups[0]], [...batch.lineups[1]]];
   const touches: Touch[] = [];
   const runs: Run[] = [];
+  const spots: Play["spots"] = [];
   const phase = events.find((e) => e.t === "phase");
   const between = (lo: number, hi: number) => lo + rng.next() * (hi - lo);
 
@@ -249,7 +252,8 @@ export function writePlay(batch: Batch): Play {
   const penalty = (at: number, side: Team, shooter: Actor): void => {
     const spot = turned(side, { x: 94, y: MIDDLE });
     leave("mort");
-    touch(Math.max(at - SHOT - 1_250, now().at + 60), spot, shooter, "mort");
+    touch(Math.max(at - SHOT - 1_350, now().at + 60), spot, shooter, "mort");
+    spots.push({ at: now().at, side });
     touch(at - SHOT, spot, shooter, "tir");
   };
 
@@ -362,7 +366,7 @@ export function writePlay(batch: Batch): Play {
   keep(ms + SPARE + 1_200);
   // The ball may stop with the match, never vanish: somebody carries it to the end.
   if (now().at < ms + SPARE) touch(ms + SPARE, { x: now().x, y: now().y }, now().who, "pied");
-  return { ms, touches, cues, runs, lineups, last };
+  return { ms, touches, cues, runs, spots, lineups, last };
 }
 
 /** The ball at the end of a batch, as the first touch of the next one. */

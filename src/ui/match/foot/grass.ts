@@ -43,15 +43,15 @@ export function grass(c: TurfColours): HTMLCanvasElement {
     const light = i % 2 === 0;
     dab(rand(0, w), rand(0, h), rand(3, 10), light ? c.ink : c.blade, light ? 0.1 : 0.05);
   }
-  g.lineWidth = 0.09;
-  for (const [colour, alpha] of [[c.blade, 0.2], [c.ink, 0.24]] as const) {
+  g.lineWidth = 0.08;
+  for (const [colour, alpha] of [[c.blade, 0.13], [c.ink, 0.15]] as const) {
     g.strokeStyle = colour;
     g.globalAlpha = alpha;
     g.beginPath();
-    for (let i = 0; i < 9_000; i++) {
+    for (let i = 0; i < 11_000; i++) {
       const [x, y] = [rand(0, w), rand(0, h)];
       g.moveTo(x, y);
-      g.lineTo(x + rand(-0.12, 0.12), y - rand(0.2, 0.55));
+      g.lineTo(x + rand(-0.12, 0.12), y - rand(0.15, 0.4));
     }
     g.stroke();
   }
@@ -60,10 +60,10 @@ export function grass(c: TurfColours): HTMLCanvasElement {
     for (let i = 0; i < dabs; i++) dab(RUNOFF.x + x + spread() * rx, RUNOFF.y + y + spread() * ry, rand(0.5, 1.7), c.worn, rand(0.3, 1) * alpha);
   };
   for (const [goal, inwards] of [[0, 1], [LENGTH, -1]] as const) {
-    wear(goal + inwards * 2.6, WIDTH / 2, 2.8, 8, 150, 0.4);
-    wear(goal + inwards * 11, WIDTH / 2, 1.6, 1.8, 30, 0.34);
+    wear(goal + inwards * 2.4, WIDTH / 2, 2.2, 5.4, 110, 0.2);
+    wear(goal + inwards * 11, WIDTH / 2, 1.1, 1.3, 18, 0.24);
   }
-  wear(LENGTH / 2, WIDTH / 2, 3, 3, 40, 0.2);
+  wear(LENGTH / 2, WIDTH / 2, 2.4, 2.4, 26, 0.16);
   // Where the linesmen run.
   for (const y of [-1.6, WIDTH + 1.6]) wear(LENGTH / 2, y, LENGTH / 2, 0.5, 160, 0.16);
 

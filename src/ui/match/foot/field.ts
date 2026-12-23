@@ -7,9 +7,9 @@ export const WIDTH = 68;
 /** The grass painted around the lines: behind the goals, behind the touchlines. */
 export const RUNOFF = { x: 8, y: 6 } as const;
 /** Players, ball and goals are drawn larger than life, as in any game seen from this far. */
-export const GOAL = { half: 5.6, height: 3.7, depth: 3.2 } as const;
+export const GOAL = { half: 5.1, height: 3.35, depth: 3 } as const;
 /** The screens of the far touchline: how far behind it, and how tall. */
-export const BOARDS = { y: -3.4, height: 2.3 } as const;
+export const BOARDS = { y: -3.4, height: 2.6 } as const;
 
 export interface View {
   /** The picture, in CSS pixels. */
@@ -31,7 +31,7 @@ export interface Lens { cx: number; x: number; f: number; top: number; rise: num
 /** From the eye to the near touchline, in metres: the farther, the flatter the perspective. */
 const EYE = 118;
 /** The length of the pitch on view, at its middle. */
-const ACROSS = 50;
+const ACROSS = 56;
 /** Where the far touchline and the near one stand in the height of the picture. */
 const FAR = 0.385;
 const NEAR = 0.985;

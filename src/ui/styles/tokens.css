@@ -52,6 +52,9 @@
   --turf-2: #2b8247;
   --turf-worn: #8a7c4a;
   --turf-blade: #b7e08a;
+  /* A player on the match pitch whose photo does not say his skin or his hair. */
+  --figure-skin: #9c7257;
+  --figure-hair: #241a15;
   --up: #7fdc9f; /* 11:1 */
   --down: #f2957f; /* 8.5:1 */
 

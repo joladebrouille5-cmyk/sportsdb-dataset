@@ -5,7 +5,7 @@
 import type { FormationId } from "../../../club/formations";
 import type { Rng } from "../../../core/rng";
 import type { Speed } from "../player";
-import { GOAL, LENGTH, WIDTH } from "./field";
+import { LENGTH, WIDTH } from "./field";
 import { ballAt, writePlay, type Lineups, type Play, type Told, type Touch } from "./script";
 import { anchor, turned, type Actor, type Spot, type Team } from "./shape";
 
@@ -52,6 +52,8 @@ export class Director {
   rate = 1;
   /** Told that an event has just been seen; answers how long the match waits for it, in real milliseconds. */
   onCue: (event: Told) => number | void = () => {};
+  /** The ball is on the penalty spot. */
+  onSpot: (side: Team) => void = () => {};
   /** The picture has just changed at once, back to the centre circle. */
   onCut: () => void = () => {};
   /** The goal that has just been scored, while everybody runs to the scorer. */
@@ -59,13 +61,16 @@ export class Director {
   /** The batch has been played; the ball goes on for what waits. */
   over = true;
 
-  private play_: Play | null = null;
+  private script: Play | null = null;
   private at = 0;
   private cue = 0;
+  private spot = 0;
   private hold = 0;
   private ended: (() => void) | null = null;
   private lineups: Lineups;
   private started = false;
+  /** A goal has been told: what the match waits for once the net has moved. */
+  private waiting: { ms: number; from: number } | null = null;
   /** Real seconds since the start, for what breathes. */
   private life = 0;
 
@@ -77,13 +82,14 @@ export class Director {
   /** Plays a batch; ends when all of it has been seen. */
   play(orders: Orders): Promise<void> {
     const { formations, rng } = this.options;
-    const start: Touch | null = this.started && this.play_
+    const start: Touch | null = this.started && this.script
       ? { at: 0, x: clamp(this.ball.x, 3, 102), y: clamp(this.ball.y, 3, 65), z: 0, who: this.ball.by, leaves: "pied" }
       : null;
     this.started = true;
-    this.play_ = writePlay({ ...orders, start, lineups: this.lineups, formations, rng: rng.fork(`lot:${orders.from}:${orders.to}`) });
+    this.script = writePlay({ ...orders, start, lineups: this.lineups, formations, rng: rng.fork(`lot:${orders.from}:${orders.to}`) });
     this.at = 0;
     this.cue = 0;
+    this.spot = 0;
     this.over = false;
     return new Promise((done) => (this.ended = done));
   }
@@ -91,7 +97,7 @@ export class Director {
   /** After the half-time whistle: everybody in his half, the ball on its spot. */
   line(): void {
     this.started = false;
-    this.play_ = null;
+    this.script = null;
     this.over = true;
     this.joy = null;
     this.ball = { ...CENTRE, z: 0, by: null, held: false, leaves: "mort" };
@@ -108,7 +114,7 @@ export class Director {
     if (this.hold > 0) {
       this.hold -= real * 1000;
       if (this.hold <= 0) this.kickOff();
-    } else if (this.play_) this.advance(real * this.rate);
+    } else if (this.script) this.advance(real * this.rate);
     this.run(real);
     this.film(real);
   }
@@ -116,9 +122,10 @@ export class Director {
   // --- The script ---
 
   private advance(seconds: number): void {
-    const play = this.play_!;
+    const play = this.script!;
     const was = this.at;
     this.at += seconds * 1000;
+    while (this.spot < play.spots.length && play.spots[this.spot]!.at <= this.at) this.onSpot(play.spots[this.spot++]!.side);
     while (this.cue < play.cues.length && play.cues[this.cue]!.at <= this.at) {
       const { event, at } = play.cues[this.cue++]!;
       // The picture stands on the moment itself, not one frame later.
@@ -142,7 +149,6 @@ export class Director {
       this.ended = null;
     }
   }
-  private waiting: { ms: number; from: number } | null = null;
 
   private show(event: Told): void {
     const team = "side" in event ? (event.side === "home" ? 0 : 1) : 0;
@@ -175,9 +181,9 @@ export class Director {
   private kickOff(): void {
     this.hold = 0;
     this.joy = null;
-    const next = this.play_!.touches.find((t) => t.at > this.at && t.x === CENTRE.x && t.y === CENTRE.y);
+    const next = this.script!.touches.find((t) => t.at > this.at && t.x === CENTRE.x && t.y === CENTRE.y);
     this.at = next ? next.at : this.at + KICK_OFF - IN_NET;
-    this.ball = ballAt(this.play_!.touches, this.at);
+    this.ball = ballAt(this.script!.touches, this.at);
     for (const f of this.figures) Object.assign(f, this.lined(f.who), { vx: 0, vy: 0, gesture: null });
     Object.assign(this.camera, { x: CENTRE.x, zoom: 1.12, fx: CENTRE.x, fy: MIDDLE });
     this.onCut();
@@ -201,7 +207,7 @@ export class Director {
   private run(real: number): void {
     const { formations } = this.options;
     const ball = this.ball;
-    const play = this.play_;
+    const play = this.script;
     const goalkick = ball.leaves === "mort" && ball.x === CENTRE.x && ball.y === CENTRE.y;
     // Nobody waits in slow motion: the players keep moving a little when time nearly stops.
     const pace = Math.max(this.rate, 0.45);
@@ -309,7 +315,11 @@ export class Director {
     if (f.leaving) return null;
     if (this.joy) {
       const v = Math.hypot(f.vx, f.vy);
-      if (f.who.side !== this.joy.side) return f.who.slot % 3 === 1 && v < 2.6 ? "bow" : null;
+      if (f.who.side !== this.joy.side) {
+        // The keeper is beaten on the ground, then gets up like the others.
+        if (f.who.slot === 0 && this.joy.since < 900) return "dive";
+        return f.who.slot % 3 !== 1 && f.who.slot !== 0 && v < 2.6 ? "bow" : null;
+      }
       if (f.who.slot === 0) return "cheer";
       return v > 2.4 ? null : Math.sin(this.life * 9 + f.who.slot) > 0.2 && !this.options.still ? "leap" : "cheer";
     }
@@ -333,7 +343,7 @@ export class Director {
 
   private film(real: number): void {
     const c = this.camera;
-    const { ball, joy, play_: play } = this;
+    const { ball, joy, script: play } = this;
     let [x, zoom, fx, fy] = [ball.x, 1, ball.x, clamp(ball.y, 14, 54)];
     const half = 21;
     if (joy) {
@@ -348,7 +358,14 @@ export class Director {
         [x, zoom, fx, fy] = [(ball.x + end) / 2, 1.42, end - Math.sign(end - LENGTH / 2) * 7, MIDDLE];
       } else if (this.rate < 0.5) zoom = 1.16;
     }
-    if (this.options.still) zoom = 1;
+    if (this.options.still) {
+      // Nothing slides: three fixed cameras, and a cut from one to the next.
+      const places = [24, LENGTH / 2, LENGTH - 24];
+      const near = places.reduce((a, b) => (Math.abs(b - ball.x) < Math.abs(a - ball.x) ? b : a));
+      if (Math.abs(ball.x - c.x) > 20) c.x = near;
+      Object.assign(c, { zoom: 1, fx: c.x, fy: MIDDLE });
+      return;
+    }
     const quick = Math.max(1, Math.min(this.rate, 2)) * (joy ? 1.3 : 1);
     const k = 1 - Math.exp(-real * 3.4 * quick);
     c.x += (clamp(x, half, LENGTH - half) - c.x) * k;
@@ -369,5 +386,3 @@ export class Director {
     return this.figures.find((f) => same(this.ball.by, f.who) && !f.leaving) ?? null;
   }
 }
-
-export const GOAL_MOUTH = GOAL.half;

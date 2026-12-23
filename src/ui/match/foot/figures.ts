@@ -12,12 +12,13 @@ export const RUN_FRAMES = RUN;
 const FRAMES = RUN + 7;
 
 /** Pixels a metre in the strip, and the box of a pose in metres, feet at its foot. */
-const PPM = 50;
-export const CELL = { width: 2.5, height: 2.4, ground: 0.15 } as const;
+const PPM = 44;
+export const CELL = { width: 3, height: 2.5, ground: 0.15 } as const;
 const [CW, CH] = [CELL.width * PPM, CELL.height * PPM];
 
 export interface Kit { colours: Pick<SideColours, "main" | "trim">; pattern: CrestPattern }
 export interface Look { skin: string; hair: string }
+/** The boots and the shades, and the light. */
 export interface Neutral { ink: string; ivory: string }
 
 /** An angle for each joint, 0 hanging down and positive forwards, in radians. */
@@ -33,9 +34,9 @@ interface Pose {
 
 function running(step: number): Pose {
   const a = (step / RUN) * Math.PI * 2;
-  const leg = (p: number): [number, number] => [0.18 + 0.82 * Math.sin(p), 0.22 + 1.25 * Math.max(0, Math.cos(p + 0.25))];
-  const arm = (p: number): [number, number] => [-0.1 - 0.85 * Math.sin(p), 1.35];
-  return { lean: 0.2, legs: [leg(a), leg(a + Math.PI)], arms: [arm(a), arm(a + Math.PI)], lift: 0.05 * Math.abs(Math.cos(a)) };
+  const leg = (p: number): [number, number] => [0.16 + 0.72 * Math.sin(p), 0.2 + 1.35 * Math.max(0, Math.cos(p + 0.25))];
+  const arm = (p: number): [number, number] => [-0.12 - 0.78 * Math.sin(p), 1.45];
+  return { lean: 0.17, legs: [leg(a), leg(a + Math.PI)], arms: [arm(a), arm(a + Math.PI)], lift: 0.05 * Math.abs(Math.cos(a)) };
 }
 
 const POSED: Record<keyof typeof POSES, Pose> = {
@@ -59,7 +60,7 @@ export function drawFigure(kit: Kit, look: Look, neutral: Neutral, keeper: boole
   poses.forEach((pose, i) => {
     g.save();
     g.beginPath();
-    g.rect(i * CW, 0, CW, CH);
+    g.rect(i * CW + 2, 0, CW - 4, CH);
     g.clip();
     g.translate((i + 0.5) * CW, CH - CELL.ground * PPM);
     g.scale(PPM, -PPM);
@@ -74,100 +75,106 @@ const along = ([x, y]: P, angle: number, length: number): P => [x + Math.sin(ang
 
 function body(g: CanvasRenderingContext2D, pose: Pose, kit: Kit, look: Look, n: Neutral, keeper: boolean): void {
   const { main, trim } = kit.colours;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  const line = (colour: string, width: number, ...pts: P[]) => {
-    g.strokeStyle = colour;
-    g.lineWidth = width;
+  /** A limb, or a piece of one: thicker at one end than at the other, round at both. */
+  const limb = (colour: string, a: P, b: P, wa: number, wb: number) => {
+    const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    g.fillStyle = shade ?? colour;
     g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.stroke();
+    g.arc(a[0], a[1], wa, angle + Math.PI / 2, angle - Math.PI / 2);
+    g.arc(b[0], b[1], wb, angle - Math.PI / 2, angle + Math.PI / 2);
+    g.closePath();
+    g.fill();
   };
   let shade: string | null = null;
-  const ink = (colour: string) => shade ?? colour;
   /** What is on the far side of the body is in its shade: drawn, then darkened by the same drawing in ink. */
   const far = (draw: () => void) => {
     draw();
     shade = n.ink;
-    g.globalAlpha = 0.34;
+    g.globalAlpha = 0.42;
     draw();
     g.globalAlpha = 1;
     shade = null;
   };
 
   if (pose.turn) {
-    g.translate(-0.55, 0.42);
+    g.translate(-0.8, 0.42);
     g.rotate(-pose.turn);
   }
-  const hip: P = [0, 0.94 + (pose.lift ?? 0)];
-  const neck: P = [hip[0] + Math.sin(pose.lean) * 0.56, hip[1] + Math.cos(pose.lean) * 0.56];
-  const shoulder: P = [neck[0] - Math.sin(pose.lean) * 0.07, neck[1] - 0.07];
+  const hip: P = [0, 0.96 + (pose.lift ?? 0)];
+  const neck: P = along(hip, Math.PI - pose.lean, 0.54);
+  const shoulder: P = along(hip, Math.PI - pose.lean, 0.47);
 
   const leg = ([thigh, knee]: [number, number]) => {
-    const k = along(hip, thigh, 0.44);
-    const f = along(k, thigh - knee, 0.42);
-    line(ink(look.skin), 0.15, hip, k);
-    line(ink(main), 0.13, along(k, thigh - knee, 0.1), f);
-    line(ink(trim), 0.14, along(k, thigh - knee, 0.09), along(k, thigh - knee, 0.13));
-    const toe = along(f, thigh - knee + Math.PI / 2 - 0.1, 0.17);
-    line(ink(n.ink), 0.11, f, toe);
+    const k = along(hip, thigh, 0.46);
+    const f = along(k, thigh - knee, 0.43);
+    limb(look.skin, hip, k, 0.095, 0.062);
+    limb(main, along(k, thigh - knee, 0.09), f, 0.066, 0.042);
+    limb(n.ink, f, along(f, thigh - knee + Math.PI / 2 - 0.12, 0.15), 0.046, 0.034);
     // The shorts, to the middle of the thigh.
-    line(ink(trim), 0.23, hip, along(hip, thigh, 0.24));
+    limb(trim, hip, along(hip, thigh, 0.27), 0.115, 0.105);
   };
   const arm = ([up, elbow]: [number, number]) => {
-    const e = along(shoulder, up, 0.29);
-    const hand = along(e, up + elbow, 0.27);
-    line(ink(keeper ? main : look.skin), 0.095, e, hand);
-    line(ink(main), 0.14, shoulder, along(shoulder, up, keeper ? 0.29 : 0.19));
-    if (keeper) line(ink(n.ivory), 0.15, along(e, up + elbow, 0.24), hand);
+    const e = along(shoulder, up, 0.28);
+    const hand = along(e, up + elbow, 0.26);
+    limb(keeper ? main : look.skin, e, hand, 0.042, 0.032);
+    limb(keeper ? main : look.skin, shoulder, e, 0.055, 0.042);
+    limb(main, shoulder, along(shoulder, up, keeper ? 0.27 : 0.17), 0.075, keeper ? 0.05 : 0.068);
+    if (keeper) limb(n.ivory, hand, along(hand, up + elbow, 0.05), 0.05, 0.045);
   };
 
   far(() => arm(pose.arms[0]));
   far(() => leg(pose.legs[0]));
   leg(pose.legs[1]);
-  // The shirt, with its pattern, lit from the left.
+  // The shirt, with its pattern, under the floodlights: light on the shoulders, shade in the back and at the waist.
   g.save();
-  const [cos, sin] = [Math.cos(pose.lean), Math.sin(pose.lean)];
-  g.transform(cos, -sin, sin, cos, hip[0], hip[1]);
+  g.translate(hip[0], hip[1]);
+  g.rotate(-pose.lean);
   g.beginPath();
-  g.moveTo(-0.15, -0.06);
-  g.lineTo(-0.19, 0.5);
-  g.quadraticCurveTo(0, 0.62, 0.17, 0.5);
-  g.lineTo(0.15, -0.06);
+  g.moveTo(-0.115, -0.05);
+  g.quadraticCurveTo(-0.12, 0.2, -0.165, 0.42);
+  g.quadraticCurveTo(-0.13, 0.54, 0, 0.55);
+  g.quadraticCurveTo(0.12, 0.54, 0.15, 0.42);
+  g.quadraticCurveTo(0.13, 0.2, 0.115, -0.05);
   g.closePath();
   g.fillStyle = main;
   g.fill();
   g.clip();
   if (!keeper) pattern(g, kit);
-  const light = g.createLinearGradient(-0.2, 0, 0.2, 0);
-  light.addColorStop(0, n.ivory);
-  light.addColorStop(0.45, "transparent");
-  light.addColorStop(1, n.ink);
-  g.globalAlpha = 0.34;
+  const light = g.createLinearGradient(-0.12, 0, 0.1, 0.56);
+  light.addColorStop(0, n.ink);
+  light.addColorStop(0.6, "transparent");
+  light.addColorStop(1, n.ivory);
+  g.globalAlpha = 0.42;
   g.fillStyle = light;
   g.fillRect(-0.3, -0.1, 0.6, 0.8);
   g.restore();
 
   // Neck, head, hair.
-  const head: P = [neck[0] + Math.sin(pose.lean) * 0.2 + 0.02, neck[1] + 0.2];
-  line(look.skin, 0.11, neck, head);
+  const head: P = [neck[0] + Math.sin(pose.lean) * 0.15 + 0.015, neck[1] + 0.165];
+  limb(look.skin, neck, head, 0.05, 0.05);
   g.fillStyle = look.skin;
   g.beginPath();
-  g.ellipse(head[0], head[1], 0.125, 0.15, 0, 0, Math.PI * 2);
+  g.ellipse(head[0], head[1], 0.092, 0.118, 0, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = look.hair;
   g.beginPath();
-  g.ellipse(head[0] - 0.015, head[1] + 0.035, 0.14, 0.135, 0, 0.12 * Math.PI, 1.28 * Math.PI);
+  g.ellipse(head[0] - 0.012, head[1] + 0.026, 0.103, 0.106, 0, 0.14 * Math.PI, 1.26 * Math.PI);
   g.closePath();
   g.fill();
   arm(pose.arms[1]);
+}
+
+/** The shadow of any player, pose by pose: his shape in ink. */
+export function drawShadow(ink: string): HTMLCanvasElement {
+  const colours = { main: ink, trim: ink };
+  return drawFigure({ colours, pattern: "uni" }, { skin: ink, hair: ink }, { ink, ivory: ink }, false);
 }
 
 /** The pattern of the crest, on the shirt. */
 function pattern(g: CanvasRenderingContext2D, { colours, pattern: kind }: Kit): void {
   g.fillStyle = colours.trim;
   if (kind === "rayures" || kind === "tierce") {
-    for (const x of kind === "rayures" ? [-0.16, -0.02, 0.12] : [-0.045]) g.fillRect(x, -0.1, 0.075, 0.8);
+    for (const x of kind === "rayures" ? [-0.155, -0.035, 0.085] : [-0.04]) g.fillRect(x, -0.1, 0.06, 0.8);
   } else if (kind === "bande") {
     g.fillRect(-0.3, 0.2, 0.6, 0.13);
   } else if (kind === "chevron") {
@@ -177,41 +184,86 @@ function pattern(g: CanvasRenderingContext2D, { colours, pattern: kind }: Kit): 
   }
 }
 
-/** The colours of a player's head on his photo, or null when they are not where a portrait has them. */
-export function lookOf(photo: HTMLImageElement): Look | null {
-  const h = 72;
+/**
+ * The colours of a player's head on his photo. Each is null when the reading is not sure: a neutral tone is better than
+ * a wrong one.
+ */
+export function lookOf(photo: HTMLImageElement): { skin: string | null; hair: string | null } {
+  const unsure = { skin: null, hair: null };
+  const h = 120;
   const w = Math.max(1, Math.round((h * photo.naturalWidth) / Math.max(1, photo.naturalHeight)));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return null;
+  if (!g) return unsure;
   g.drawImage(photo, 0, 0, w, h);
-  const { data } = g.getImageData(0, 0, w, h);
-  const solid = (x: number, y: number) => data[(y * w + x) * 4 + 3]! > 200;
-  const span = (y: number): [number, number] | null => {
-    const xs = Array.from({ length: w }, (_, x) => x).filter((x) => solid(x, y));
-    return xs.length ? [xs[0]!, xs.at(-1)!] : null;
+  return readLook(g.getImageData(0, 0, w, h));
+}
+
+type Rgb = [number, number, number];
+const luma = ([r, g, b]: Rgb) => (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+/** Hue in degrees and saturation of a colour. */
+function hueOf([r, g, b]: Rgb): { hue: number; sat: number } {
+  const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const d = hi - lo;
+  if (d === 0) return { hue: 0, sat: 0 };
+  const hue = hi === r ? ((g - b) / d) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { hue: (hue * 60 + 360) % 360, sat: d / hi };
+}
+
+/** The same, on the pixels: a portrait cut out from its background, head at the top. */
+export function readLook({ data, width: w, height: h }: Pick<ImageData, "data" | "width" | "height">): { skin: string | null; hair: string | null } {
+  const unsure = { skin: null, hair: null };
+  const row = (y: number): [number, number] | null => {
+    let [from, to] = [-1, -1];
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3]! <= 200) continue;
+      if (from < 0) from = x;
+      to = x;
+    }
+    return to - from > 4 ? [from, to] : null;
   };
-  const top = Array.from({ length: h }, (_, y) => y).find((y) => (span(y)?.[1] ?? 0) - (span(y)?.[0] ?? 0) > 3);
-  if (top === undefined || top > h / 2) return null;
-  const head = span(top + 9);
-  if (!head) return null;
-  const wide = head[1] - head[0];
-  const middle = Math.round((head[0] + head[1]) / 2);
-  const colour = (y: number, spreadX: number): string => {
-    const at: number[][] = [];
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let x = middle - spreadX; x <= middle + spreadX; x++) {
-        const i = ((top + y + dy) * w + x) * 4;
+  let top = 0;
+  while (top < h / 2 && !row(top)) top++;
+  // The width of the head at the height of the brow; shoulders or a hand up there are not a head.
+  const brow = row(top + Math.round(h * 0.11));
+  if (!brow) return unsure;
+  const wide = brow[1] - brow[0];
+  if (wide < h * 0.1 || wide > h * 0.34) return unsure;
+  const middle = (brow[0] + brow[1]) / 2;
+
+  /** The pixels of a part of the head, from the darkest to the lightest; heights are in widths of the head. */
+  const part = (from: number, to: number, half: number): Rgb[] => {
+    const at: Rgb[] = [];
+    for (let y = Math.round(top + from * wide); y <= top + to * wide && y < h; y++) {
+      for (let x = Math.round(middle - half * wide); x <= middle + half * wide; x++) {
+        const i = (y * w + x) * 4;
         if (x >= 0 && x < w && data[i + 3]! > 200) at.push([data[i]!, data[i + 1]!, data[i + 2]!]);
       }
     }
-    if (at.length === 0) return "";
-    const mid = [0, 1, 2].map((c) => at.map((p) => p[c]!).sort((a, b) => a - b)[at.length >> 1]!);
-    return `rgb(${mid.join(" ")})`;
+    return at.sort((a, b) => luma(a) - luma(b));
   };
-  const skin = colour(Math.round(wide * 0.78), 2);
-  const hair = colour(2, 2);
-  return skin && hair ? { skin, hair } : null;
+  const mean = (pixels: Rgb[]): Rgb => [0, 1, 2].map((c) => pixels.reduce((sum, p) => sum + p[c]!, 0) / pixels.length) as Rgb;
+  const css = (c: Rgb) => `rgb(${c.map(Math.round).join(" ")})`;
+
+  // Nose and cheeks, without the eyes, the beard and what shines.
+  const face = part(0.62, 1.05, 0.28);
+  const kept = face.slice(Math.floor(face.length * 0.45), Math.floor(face.length * 0.85));
+  if (kept.length < 12) return unsure;
+  const skin = mean(kept);
+  const { hue, sat } = hueOf(skin);
+  const even = luma(kept.at(-1)!) - luma(kept[0]!) < 0.2;
+  const sure = even && (hue <= 42 || hue >= 350) && sat > 0.1 && sat < 0.72 && luma(skin) > 0.1 && luma(skin) < 0.92;
+
+  const crown = part(0.05, 0.24, 0.24);
+  const locks = crown.slice(Math.floor(crown.length * 0.2), Math.floor(crown.length * 0.7));
+  if (locks.length < 6) return { skin: sure ? css(skin) : null, hair: null };
+  const hair = mean(locks);
+  const tone = hueOf(hair);
+  // A cap or a headband is no hair: too bright a colour, or none that hair has.
+  // Pale pixels among dark ones are the edge of the cut-out, or a light behind: no colour of hair either.
+  const plain = luma(locks.at(-1)!) - luma(locks[0]!) < 0.3;
+  const natural = plain && (tone.sat < 0.22 || ((tone.hue <= 52 || tone.hue >= 340) && tone.sat < 0.78));
+  return { skin: sure ? css(skin) : null, hair: natural ? css(hair) : null };
 }
