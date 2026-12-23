@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { useNav, type NavAction } from "../app/nav";
 import { removeCard } from "../club/squad";
 import { loadCatalog, type Catalog } from "../data/catalog";
+import { prunePending } from "../economy/packs";
 import { migrate, newSave, type Save } from "./save";
 import { saveStorage } from "./storage";
 
@@ -91,6 +92,13 @@ function pruneSquads(catalog: Catalog): void {
   if (kept !== foot) useGame.getState().update((s) => ({ ...s, squads: { ...s.squads, foot: kept } }));
 }
 
+/** A card that is no longer in the catalogue leaves the packs waiting to be opened. */
+function pruneWaitingPacks(catalog: Catalog): void {
+  const { pending } = useGame.getState().save;
+  const kept = prunePending(pending, catalog);
+  if (kept !== pending) useGame.getState().update((s) => ({ ...s, pending: kept }));
+}
+
 /** Reads the save, then the catalogue. After a failure it can be called again: the save is read once only. */
 export async function initGame(): Promise<void> {
   useGame.setState({ failed: false });
@@ -98,6 +106,7 @@ export async function initGame(): Promise<void> {
     if (!useGame.getState().saveRead) await readSave();
     const catalog = await loadCatalog();
     pruneSquads(catalog);
+    pruneWaitingPacks(catalog);
     useGame.setState({ catalog, ready: true });
   } catch (e) {
     useGame.setState({ failed: true });

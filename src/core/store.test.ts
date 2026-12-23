@@ -47,4 +47,17 @@ describe("store", () => {
       formation: "4-4-2", xi: ["kept", ...Array(10).fill(null)], bench: Array(5).fill(null),
     });
   });
+
+  it("retire des packs en attente les cartes qui ont quitté le catalogue", async () => {
+    const { initGame, useGame } = await import("./store");
+    const pending = [
+      { id: "classique-1", pack: "classique" as const, cards: ["kept", "gone"], best: "gone", at: 1 },
+      { id: "elite-2", pack: "elite" as const, cards: ["gone"], best: "gone", at: 1 },
+    ];
+    useGame.setState({ saveRead: true });
+    useGame.getState().update((s) => ({ ...s, pending }));
+    loadCatalog.mockResolvedValueOnce({ byId: new Map([["kept", { rarity: 0, note: 60 }]]) } as never);
+    await initGame();
+    expect(useGame.getState().save.pending).toEqual([{ ...pending[0], cards: ["kept"], best: "kept" }]);
+  });
 });

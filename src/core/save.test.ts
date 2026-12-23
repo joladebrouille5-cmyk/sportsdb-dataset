@@ -94,3 +94,41 @@ describe("save", () => {
     }
   });
 });
+
+describe("save : économie et packs en attente", () => {
+  const PACK = { id: "classique-3", pack: "classique" as const, cards: ["a", "b"], best: "b", at: 7 };
+
+  it("une sauvegarde neuve n'a ni pitié, ni pack gratuit pris, ni pack en attente", () => {
+    expect(newSave(0).economy).toEqual({ pity: 0, freePackDay: null, opened: 0 });
+    expect(newSave(0).pending).toEqual([]);
+  });
+  it("survivent à l'aller-retour", () => {
+    const s = { ...newSave(5), economy: { pity: 4, freePackDay: "2026-12-10", opened: 3 }, pending: [PACK] };
+    expect(importSave(exportSave(s))).toEqual(s);
+  });
+  it("une sauvegarde d'avant les packs reçoit les valeurs neuves", () => {
+    const { economy, pending, ...old } = { ...newSave(5), coins: 77 };
+    const s = migrate(old);
+    expect(s).toMatchObject({ coins: 77, economy, pending });
+  });
+  it("répare l'économie champ par champ", () => {
+    const s = migrate({ ...newSave(5), coins: 77, economy: { pity: 6, freePackDay: "hier", opened: -2 } });
+    expect(s.economy).toEqual({ pity: 6, freePackDay: null, opened: 0 });
+    expect(migrate({ ...newSave(5), economy: 3 }).economy).toEqual(newSave(5).economy);
+    expect(s.coins).toBe(77);
+  });
+  it("répare chaque pack en attente sans perdre les autres", () => {
+    const pending = [
+      null, 3, { id: "x", pack: "inconnu", cards: ["a"] }, { pack: "elite", cards: ["a"] },
+      { id: "elite-1", pack: "elite", cards: "a" }, { id: "elite-2", pack: "elite", cards: [4, ""] },
+      { id: "sport-4", pack: "sport", cards: ["a", 4, "a", "c"], best: "z", at: "hier" },
+      PACK, { ...PACK, cards: ["d"], best: "d" },
+    ];
+    const s = migrate({ ...newSave(5), pending });
+    expect(s.pending).toEqual([{ id: "sport-4", pack: "sport", cards: ["a", "c"], best: "a", at: 5 }, PACK]);
+    expect(migrate({ ...newSave(5), pending: {} }).pending).toEqual([]);
+  });
+  it("le compteur de packs ne repasse jamais sous un id en attente", () => {
+    expect(migrate({ ...newSave(5), economy: undefined, pending: [PACK] }).economy.opened).toBe(3);
+  });
+});

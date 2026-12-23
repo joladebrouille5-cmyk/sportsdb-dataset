@@ -4,6 +4,7 @@ import {
 } from "../club/crest";
 import { FORMATION_IDS } from "../club/formations";
 import { emptySquad, type Squad } from "../club/squad";
+import { PACKS, type PackId, type PendingPack } from "../economy/packs";
 
 export const SAVE_VERSION = 1;
 
@@ -26,6 +27,16 @@ export interface Save {
   club: ClubProfile | null;
   /** One team per sport. */
   squads: { foot: Squad };
+  economy: {
+    /** Classiques bought in a row without an Élite. */
+    pity: number;
+    /** Day of the last free pack, as YYYY-MM-DD. */
+    freePackDay: string | null;
+    /** Packs bought or claimed since the start: numbers the packs and seeds their draws. */
+    opened: number;
+  };
+  /** Packs paid for and not yet revealed. */
+  pending: PendingPack[];
 }
 
 export function newSave(now: number): Save {
@@ -38,6 +49,8 @@ export function newSave(now: number): Save {
     stats: { matches: 0, wins: 0, goals: 0 },
     club: null,
     squads: { foot: emptySquad() },
+    economy: { pity: 0, freePackDay: null, opened: 0 },
+    pending: [],
   };
 }
 
@@ -102,6 +115,37 @@ function repairSquad(x: unknown): Squad {
   return { formation: empty.formation, xi: places(s.xi, empty.xi), bench: places(s.bench, empty.bench) };
 }
 
+const PACK_IDS = Object.keys(PACKS) as PackId[];
+
+/**
+ * A pack without an id, a known type or a card is dropped; its date and its best card are made up if
+ * need be. Ids stay unique.
+ */
+function repairPending(x: unknown, createdAt: number): PendingPack[] {
+  const out: PendingPack[] = [];
+  if (!Array.isArray(x)) return out;
+  for (const p of x as unknown[]) {
+    if (!isObj(p) || typeof p.id !== "string" || p.id === "" || !PACK_IDS.includes(p.pack as PackId)) continue;
+    if (!Array.isArray(p.cards) || out.some((q) => q.id === p.id)) continue;
+    const cards = [...new Set((p.cards as unknown[]).filter((c): c is string => typeof c === "string" && c !== ""))];
+    if (cards.length === 0) continue;
+    const best = cards.includes(p.best as string) ? (p.best as string) : cards[0]!;
+    out.push({ id: p.id, pack: p.pack as PackId, cards, best, at: isNum(p.at) ? p.at : createdAt });
+  }
+  return out;
+}
+
+/** The count never falls below the number of a pack still pending, so that no id comes back. */
+function repairEconomy(x: unknown, pending: PendingPack[]): Save["economy"] {
+  const e = isObj(x) ? x : {};
+  const numbers = pending.map((p) => Number(/-(\d+)$/.exec(p.id)?.[1] ?? 0));
+  return {
+    pity: count(e.pity, 0),
+    freePackDay: typeof e.freePackDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.freePackDay) ? e.freePackDay : null,
+    opened: Math.max(count(e.opened, 0), ...numbers),
+  };
+}
+
 /**
  * Rebuilds a save from the known fields only, repairing each one on its own.
  * A new field of `Save` is added here next to its default in `newSave`.
@@ -114,6 +158,7 @@ export function migrate(raw: unknown): Save {
   const st = isObj(raw.settings) ? raw.settings : {};
   const stats = isObj(raw.stats) ? raw.stats : {};
   const createdAt = isNum(raw.createdAt) ? raw.createdAt : d.createdAt;
+  const pending = repairPending(raw.pending, createdAt);
   return {
     v: SAVE_VERSION,
     createdAt,
@@ -133,6 +178,8 @@ export function migrate(raw: unknown): Save {
     },
     club: repairClub(raw.club, createdAt),
     squads: { foot: repairSquad(isObj(raw.squads) ? raw.squads.foot : undefined) },
+    economy: repairEconomy(raw.economy, pending),
+    pending,
   };
 }
 
