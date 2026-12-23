@@ -1299,7 +1299,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...rare((f) => f.us >= 1 && f.sinceTheirs <= 12 && f.sinceTheirs < f.sinceOurs,
       "{team} tenait sa victoire, et la laisse filer. {score}.",
     ),
-    ...rare(tenFor(20), "À dix, {team} sauve un nul qui a de la valeur."),
+    ...rare(all(tenFor(20), (f) => f.led === 0), "À dix, {team} sauve un nul qui a de la valeur."),
   ],
 
   // {team} has lost; the score still reads the winner's goals first.

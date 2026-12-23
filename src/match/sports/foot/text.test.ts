@@ -339,7 +339,8 @@ describe("vrai dans le match", () => {
     [/charnière/, (t) => t.central],
     // A short side: since when, and what it cost.
     [/À dix, .* attendait la pause/, (t) => t.shortFor >= 10],
-    [/À dix, .* (a tenu bon|sauve un nul)/, (t) => t.shortFor >= 20],
+    [/À dix, .* a tenu bon/, (t) => t.shortFor >= 20],
+    [/À dix, .* sauve un nul/, (t) => t.shortFor >= 20 && t.led === 0],
     [/À dix, c’était trop demander/, (t) => t.shortFor >= 20 && t.concededShort >= t.them - t.us],
     // The score, and what it has been.
     [/recollait à peine/, (t) => t.lastGoal === "theirs" && t.sinceTheirs <= 6 && t.led > 0],
@@ -532,6 +533,9 @@ describe("une phrase attend que le match la rende vraie", () => {
       [nord(90, red, 1, 0), nord(94, end!, 1, 0)], [nord(40, red, 1, 0), nord(94, end!, 1, 0)]],
     ["un nul à dix, pas un rouge dans les arrêts de jeu", /À dix, .* sauve un nul/,
       [nord(91, red, 1, 1), nord(94, end!, 1, 1)], [nord(40, red, 1, 1), nord(94, end!, 1, 1)]],
+    ["on ne sauve pas un nul que l'on menait", /À dix, .* sauve un nul/,
+      [nord(40, red, 0, 0), nord(60, goal(saka), 1, 0), sud(80, goal(gakpo), 1, 1), nord(94, end!, 1, 1)],
+      [nord(40, red, 0, 0), sud(60, goal(gakpo), 0, 1), nord(80, goal(saka), 1, 1), nord(94, end!, 1, 1)]],
     ["une défaite à dix, pas trois buts puis un rouge", /À dix, c’était trop/,
       [nord(90, red, 0, 3), nord(94, end!, 0, 3)], [nord(30, red, 0, 0), sud(60, goal(saka), 0, 1), nord(94, end!, 0, 1)]],
     ["une défaite à dix, pas un match perdu avant le rouge", /À dix, c’était trop/,
