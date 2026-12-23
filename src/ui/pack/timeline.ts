@@ -144,7 +144,8 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     gsap.set(c.box, { ...place(i, handSpot.get(i) ?? layout.reveal), opacity: UNSEEN, zIndex: i === 0 && layout.hero ? 1 : 2 + i });
     gsap.set([c.back, c.front], { transformPerspective: 900 });
     gsap.set(c.front, { opacity: UNSEEN });
-    gsap.set(c.tag, { opacity: 0 });
+    // In the hand the cards are larger and close together: the tags keep the size they have in the summary.
+    gsap.set(c.tag, { opacity: 0, scale: 1 / (handSpot.get(i)?.scale ?? 1), transformOrigin: "0% 0%" });
   });
   plan.hands.forEach((h) => [...h.rest, ...h.stars].forEach((i, k) => gsap.set(el.cards[i]!.box, { zIndex: 2 + k })));
 
@@ -358,6 +359,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     } else {
       tl.to(c.box, { ...to, opacity: 1, duration: 0.5, ease: "power3.inOut" }, S + wait);
     }
+    if (handSpot.has(i)) tl.to(c.tag, { scale: 1, duration: 0.5, ease: "power3.inOut" }, S + (reduced ? 0 : wait));
     tl.to(c.tag, { opacity: 1, duration: 0.2 }, S + 0.46 + wait / 2);
   });
   tl.to(el.dark, { opacity: 0.78, duration: 0.5 }, S).to(el.beam, { opacity: 0.55, duration: 0.5 }, S);

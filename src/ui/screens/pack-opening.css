@@ -147,8 +147,6 @@
 .op-flag b {
   left: 0;
   right: 0;
-  background: var(--ink);
-  opacity: 0;
 }
 .op-badge {
   display: grid;
@@ -365,12 +363,22 @@
 .opening:is([data-phase="idle"], [data-phase="playing"]) .op-foot {
   transform: translateY(16px);
 }
-/* The cards go by under the head and the foot when they are taller than the phone. */
-.op-cards[data-tall] ~ :is(.op-head, .op-foot)::before {
+/* The cards go by under the head and the foot when they are taller than the phone, and fade into the dark there. */
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] ~ :is(.op-head, .op-foot)::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--ink);
-  opacity: 0.92;
+  -webkit-mask: linear-gradient(#000 72%, transparent);
+  mask: linear-gradient(#000 72%, transparent);
+  animation: op-under var(--dur-base) 260ms backwards;
+}
+.opening .op-cards[data-tall] ~ .op-foot::before {
+  scale: 1 -1;
+}
+@keyframes op-under {
+  from {
+    opacity: 0;
+  }
 }

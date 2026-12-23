@@ -21,13 +21,15 @@ describe("the flag in the wind", () => {
     expect(sway(STRIPS - 1)).toBeLessThanOrEqual(FLAG.wave * 1.2);
   });
 
-  it("shades its folds without ever hiding its colours, and without a jump from one strip to the next", () => {
+  it("shades its folds without ever hiding its colours, each strip taking up the shade where the one before left it", () => {
     for (const t of times) {
       for (let i = 0; i < STRIPS; i++) {
         const { shade } = stripAt(i, t);
-        expect(shade).toBeGreaterThanOrEqual(0);
-        expect(shade).toBeLessThanOrEqual(0.42);
-        if (i > 0) expect(Math.abs(shade - stripAt(i - 1, t).shade)).toBeLessThan(0.07);
+        for (const s of shade) {
+          expect(s).toBeGreaterThanOrEqual(0);
+          expect(s).toBeLessThanOrEqual(0.42);
+        }
+        if (i > 0) expect(shade[0]).toBeCloseTo(stripAt(i - 1, t).shade[1], 6);
       }
     }
   });

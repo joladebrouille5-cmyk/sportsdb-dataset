@@ -30,6 +30,9 @@ import "./pack-opening.css";
 const HURRY = 5;
 /** Buffer pixels per CSS pixel of the flakes, which cover the whole screen (useBurst). */
 const FLAKE_DENSITY = 1.25;
+/** Cards taller than the phone: the list goes to its last row and back once they are in place, and stays that long there. */
+const LOOK_AFTER_MS = 1100;
+const LOOK_MS = 1000;
 /** « Passer »: the lights go out, and come back on the summary. */
 const OUT_MS = 160;
 /** When the counter starts to turn once the duplicates' coins have left, and how long it is looked at after the last. */
@@ -175,6 +178,22 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   const over = phase === "summary" || phase === "sent";
   useEffect(() => (over ? closeOnBack(send) : undefined), [over, send]);
 
+  // Cards that do not all fit: the list shows once that it goes on, unless a finger has found out before.
+  const list = useRef<HTMLDivElement>(null);
+  const tall = !!stage && !!layout && stage.top + layout.contentHeight > stage.bottom + 1;
+  useEffect(() => {
+    const el = list.current;
+    if (phase !== "summary" || !tall || reduced || !el) return;
+    const go = (top: number) => el.scrollTo({ top, behavior: "smooth" });
+    const looks = [setTimeout(go, LOOK_AFTER_MS, el.scrollHeight), setTimeout(go, LOOK_AFTER_MS + LOOK_MS, 0)];
+    const stop = () => looks.forEach(clearTimeout);
+    el.addEventListener("pointerdown", stop, { once: true });
+    return () => {
+      stop();
+      el.removeEventListener("pointerdown", stop);
+    };
+  }, [phase, tall, reduced]);
+
   const press = () => {
     if (left) return;
     const tl = timeline.current;
@@ -256,7 +275,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       <button type="button" className="op-touch" aria-label="Ouvrir le pack" disabled={over} onClick={press} />
 
       {layout && stage && (
-        <div className="op-cards" data-tall={stage.top + layout.contentHeight > stage.bottom + 1 || undefined}>
+        <div ref={list} className="op-cards" data-tall={tall || undefined}>
           <OpenedCards plan={plan} layout={layout} />
           {/* The height of the summary, when it is taller than the phone. */}
           <span className="op-height" style={{ height: stage.top + layout.contentHeight + stage.height - stage.bottom }} />

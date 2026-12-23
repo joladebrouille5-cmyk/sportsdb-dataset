@@ -5,7 +5,7 @@
  */
 export const STRIPS = 28;
 /** In CSS pixels; the size is also in pack-opening.css. */
-export const FLAG = { width: 224, wave: 7 };
+export const FLAG = { width: 224, height: 168, wave: 7 };
 
 /** Seconds for a wave to pass, and how many of them the flag holds. */
 const PERIOD = 1.3;
@@ -13,17 +13,25 @@ const WAVES = 0.9;
 /** The fold in the shade follows the slope of the wave. */
 const SHADE = 0.2;
 
-export interface Strip { y: number; skew: number; shade: number }
+/** `shade`: how dark the cloth is on the left and on the right of the strip, from 0 to 1. */
+export interface Strip { y: number; skew: number; shade: [number, number] }
+
+const TURN = 2 * Math.PI;
+/** Where the wave is at `at`, from 0 (the pole) to 1 (the free end). */
+const phase = (at: number, t: number) => TURN * (WAVES * at - t / PERIOD);
 
 export function stripAt(i: number, t: number): Strip {
   const at = (i + 0.5) / STRIPS;
-  const turn = 2 * Math.PI;
-  const phase = turn * (WAVES * at - t / PERIOD);
+  const here = phase(at, t);
   // Held by its pole on the left: the wave grows towards the free end.
   const slack = 0.35 + at * 0.75;
-  const y = FLAG.wave * slack * Math.sin(phase);
-  const slope = (FLAG.wave * (slack * turn * WAVES * Math.cos(phase) + 0.75 * Math.sin(phase))) / FLAG.width;
-  return { y, skew: (Math.atan(slope) * 180) / Math.PI, shade: SHADE * (1 + Math.cos(phase + 0.75)) };
+  const slope = (FLAG.wave * (slack * TURN * WAVES * Math.cos(here) + 0.75 * Math.sin(here))) / FLAG.width;
+  const shade = (x: number) => SHADE * (1 + Math.cos(phase(x, t) + 0.75));
+  return {
+    y: FLAG.wave * slack * Math.sin(here),
+    skew: (Math.atan(slope) * 180) / Math.PI,
+    shade: [shade(i / STRIPS), shade((i + 1) / STRIPS)],
+  };
 }
 
 /** Puts the strips of a flag where they are `t` seconds after it came. */
@@ -33,6 +41,7 @@ export function wave(flag: HTMLElement, t: number): void {
     const { y, skew, shade } = stripAt(i, t);
     const strip = strips[i] as HTMLElement;
     strip.style.transform = `translateY(${y.toFixed(2)}px) skewY(${skew.toFixed(2)}deg)`;
-    (strip.firstChild as HTMLElement).style.opacity = shade.toFixed(3);
+    const [left, right] = shade.map((s) => `rgb(0 0 0 / ${s.toFixed(3)})`);
+    (strip.firstChild as HTMLElement).style.backgroundImage = `linear-gradient(90deg, ${left}, ${right})`;
   }
 }

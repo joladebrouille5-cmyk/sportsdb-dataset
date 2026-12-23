@@ -2,8 +2,9 @@ import type { Card } from "../../data/catalog";
 import { imageCap } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
 import { flagUrl } from "../components/Flag";
-import { STRIPS } from "./flag";
+import { FLAG, STRIPS } from "./flag";
 
+const STRIP = FLAG.width / STRIPS;
 const BADGE_FILE = 160;
 const BADGE_MAX = 104;
 
@@ -21,11 +22,13 @@ export function Clues({ card }: { card: Card }) {
           <i
             key={i}
             style={{
-              left: `${(i * 100) / STRIPS}%`,
-              width: `calc(${100 / STRIPS}% + 0.6px)`,
+              left: i * STRIP,
+              // A hair wider than its place: the next one covers the joint.
+              width: STRIP + (i < STRIPS - 1 ? 0.6 : 0),
               backgroundImage: flag && `url("${flag}")`,
-              backgroundPosition: `${(i * 100) / (STRIPS - 1)}% 0`,
-              backgroundSize: `${STRIPS * 100}% 100%`,
+              // At its own proportions exactly: a flag drawn wider would keep them, and leave a gap on its sides.
+              backgroundSize: `${FLAG.width}px ${FLAG.height}px`,
+              backgroundPosition: `${-i * STRIP}px 0`,
             }}
           >
             <b />
