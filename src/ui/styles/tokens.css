@@ -46,6 +46,15 @@
   --catch: #9358e0;
   --sport: var(--foot);
 
+  /* The grass of the football pitch, mown in two tones, worn to earth in front of the goals, and what is read
+     on the ink when a figure goes up or down. */
+  --turf-1: #1f6d3a;
+  --turf-2: #2b8247;
+  --turf-worn: #8a7c4a;
+  --turf-blade: #b7e08a;
+  --up: #7fdc9f; /* 11:1 */
+  --down: #f2957f; /* 8.5:1 */
+
   /* Corners cut on the bias. */
   --cut: 10px;
 

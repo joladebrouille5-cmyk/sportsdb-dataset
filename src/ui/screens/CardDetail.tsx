@@ -2,14 +2,18 @@ import { animate, motion } from "motion/react";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
+import { bestSlotFor, findSlot } from "../../club/replace";
+import { placeCard } from "../../club/squad";
 import { useGame } from "../../core/store";
 import { RARITY_NAMES, STAT_LABELS, type Card } from "../../data/catalog";
 import { spring, useReducedMotion } from "../../fx/motion";
 import { Backdrop } from "../components/Backdrop";
+import { Button } from "../components/Button";
 import { CardView } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
 import { Flag } from "../components/Flag";
 import { TopBar } from "../components/TopBar";
+import { useArrival } from "./squadArrival";
 import "./card-detail.css";
 
 const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -51,6 +55,9 @@ export function CardDetail({ cardId }: { cardId: string }) {
             {have ? `Dans ton club depuis le ${date.format(have.at)}` : "Pas encore dans ton club"}
           </p>
 
+          {/* The team is football's so far. */}
+          {have && card.sport === "foot" && <TeamButton card={card} />}
+
           <Stats card={card} />
 
           <dl className="det-from">
@@ -65,6 +72,27 @@ export function CardDetail({ cardId }: { cardId: string }) {
         </div>
       </div>
     </Backdrop>
+  );
+}
+
+/** Puts the player where the team gains the most, then shows the place; or only shows it. */
+function TeamButton({ card }: { card: Card }) {
+  const catalog = useGame((s) => s.catalog)!;
+  const squad = useGame((s) => s.save.squads.foot);
+  const at = findSlot(squad, card.id);
+  const show = () => {
+    const slot = at ?? bestSlotFor(squad, card, catalog);
+    if (!at) {
+      const next = placeCard(squad, card.id, slot);
+      useGame.getState().update((s) => ({ ...s, squads: { ...s.squads, foot: next } }));
+    }
+    useArrival.setState({ slot });
+    useNav.getState().go({ t: "tab", tab: "squad" });
+  };
+  return (
+    <Button kind={at ? "secondary" : "primary"} className="det-team" onPress={show}>
+      {at ? "Voir dans l’équipe" : "Mettre dans l’équipe"}
+    </Button>
   );
 }
 

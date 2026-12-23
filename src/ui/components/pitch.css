@@ -1,0 +1,221 @@
+/*
+ * The pitch: grass painted on a canvas (turf.ts), chalk and links in SVG, the players standing on it. It takes the
+ * height of its box; --mini, the width of a mini-card, comes from the screen.
+ */
+
+.pitch {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+.pitch-turf,
+.pitch-chalk,
+.pitch-links,
+.pitch-beam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* On layers of their own: a link drawing itself, or the beam passing, repaints nothing else. */
+.pitch-turf,
+.pitch-chalk,
+.pitch-links {
+  will-change: transform;
+}
+
+.pitch-line {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 2;
+  opacity: 0.4;
+}
+.pitch-line--dust {
+  stroke-width: 1.4;
+  stroke-dasharray: 9 2 3 4 14 1 2 6;
+  opacity: 0.34;
+}
+.pitch-spot {
+  fill: var(--ivory);
+  opacity: 0.65;
+}
+.pitch-net {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+
+.pitch-beam {
+  overflow: hidden;
+}
+.pitch-beam i {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent, rgb(255 243 207 / 0.07), transparent);
+  transform: translateX(-60%) rotate(24deg);
+  animation: pitch-beam 11s ease-in-out infinite alternate;
+}
+@keyframes pitch-beam {
+  to {
+    transform: translateX(120%) rotate(24deg);
+  }
+}
+[data-reduce-motion] .pitch-beam {
+  display: none;
+}
+
+/* --- Links ---------------------------------------------------------------------------------------------------- */
+
+.pitch-link line {
+  fill: none;
+  stroke-linecap: butt;
+}
+.pitch-link-bed {
+  stroke: var(--ink);
+  stroke-width: 6;
+  opacity: 0.5;
+}
+.pitch-link-thread {
+  stroke: var(--ivory);
+  stroke-width: 2.5;
+}
+.pitch-link[data-kind="club"] .pitch-link-bed {
+  stroke-width: 7.5;
+}
+.pitch-link[data-kind="club"] .pitch-link-thread {
+  stroke: var(--gold-2);
+  stroke-width: 4;
+}
+/* A link that does not exist is only hinted at: a weak team is not an error. */
+.pitch-link[data-kind="aucun"] .pitch-link-bed {
+  display: none;
+}
+.pitch-link[data-kind="aucun"] .pitch-link-thread {
+  stroke: var(--live);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+  opacity: 0.85;
+}
+.pitch-link:not([data-kind="aucun"]) line {
+  stroke-dasharray: 1 1;
+  animation: pitch-draw var(--dur-slow) var(--ease-out) var(--draw-delay, 0s) backwards;
+}
+.pitch-link[data-kind="aucun"] {
+  animation: pitch-appear var(--dur-slow) var(--ease-out) var(--draw-delay, 0s) backwards;
+}
+@keyframes pitch-draw {
+  from {
+    stroke-dashoffset: 1;
+    visibility: hidden;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pitch-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- Players -------------------------------------------------------------------------------------------------- */
+
+/* A slot's centre is the centre of its card. Moved by `translate`, so that `transform` is left to the flights. */
+.pitch-player,
+.pitch-empty,
+.pitch-chosen {
+  position: absolute;
+  left: calc(4px + (100% - 8px) * var(--x));
+  top: calc((100% - 10px) * var(--y));
+  width: var(--mini);
+  height: calc(var(--mini) * 1.3);
+  translate: -50% -50%;
+}
+.pitch-player {
+  z-index: 1;
+  transform-origin: 0 0;
+  /* Painted once, then only moved: a card has masks and blends that cost to draw again. */
+  will-change: transform;
+}
+/* Lit from the top left: each card throws its shadow down and to the right, on the grass. */
+.pitch-shadow {
+  position: absolute;
+  inset: 26% -9% -15% -5%;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(3 10 8 / 0.78) 35%, rgb(3 10 8 / 0.42) 68%, transparent);
+  pointer-events: none;
+}
+.pitch-player .card--mini {
+  position: relative;
+}
+
+/* The player's share of the collectif, in four pairs. */
+.pitch-share {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 14%;
+  right: 14%;
+  height: 5px;
+  background: rgb(3 10 8 / 0.78);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+.pitch-share i {
+  position: absolute;
+  inset: 0;
+  background: var(--ivory);
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.pitch-share::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1.5px), var(--ink) calc(25% - 1.5px) 25%);
+}
+
+/* An empty place: its position in chalk on the grass. */
+.pitch-empty {
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-24);
+  color: var(--ivory);
+  text-shadow: 0 1px 2px rgb(3 10 8 / 0.7);
+  transition: scale var(--spring-ui-dur) var(--spring-ui);
+  animation: pitch-appear var(--dur-base) var(--ease-out);
+}
+.pitch-empty span {
+  display: grid;
+  place-items: center;
+  width: 84%;
+  aspect-ratio: 1;
+  border: 2px dashed rgb(244 239 228 / 0.62);
+  border-radius: 50%;
+  background: rgb(6 18 15 / 0.28);
+}
+.pitch-empty[data-pressed] {
+  scale: 0.92;
+}
+
+/* The place being looked at: ringed on the grass, under its card. */
+.pitch-chosen {
+  pointer-events: none;
+}
+.pitch-chosen::before {
+  content: "";
+  position: absolute;
+  inset: -5px -5px -11px;
+  border: 2px solid var(--ivory);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  animation: pitch-chosen 1.2s ease-in-out infinite alternate;
+}
+@keyframes pitch-chosen {
+  to {
+    opacity: 0.35;
+  }
+}

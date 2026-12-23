@@ -82,6 +82,41 @@ async function glide(page, selector, distance, speed = 700) {
   );
 }
 
+/**
+ * The team screen's club: the players of one club (the best ones first), a few from its league and a handful from
+ * elsewhere, so that the collectif shows its three kinds of links. `xi` is laid out as the 4-3-3 lists its places.
+ */
+function teamClub() {
+  const { cards, clubs } = require("../../public/data/foot.json");
+  const best = (list) => [...list].sort((a, b) => b.note - a.note || (a.id < b.id ? -1 : 1));
+  const real = Object.values(clubs).find((c) => c.name === "Real Madrid").id;
+  const taken = new Set();
+  const pick = (pos, from, skip = 0) => {
+    const c = best(cards.filter((c) => c.pos === pos && !taken.has(c.id) && from(c)))[skip];
+    taken.add(c.id);
+    return c.id;
+  };
+  const home = (c) => c.club === real;
+  const league = (c) => c.league === "4335" && c.club !== real;
+  const france = (c) => c.nation === "fr" && c.club !== real;
+  const any = () => true;
+  const xi = [
+    pick("G", home), pick("DD", home), pick("DC", home), pick("DC", france), pick("DG", france),
+    pick("MC", home), pick("MDC", league), pick("MC", any, 6), pick("AD", any, 2), pick("BU", home), pick("AG", home),
+  ];
+  const bench = [pick("G", any, 12), pick("DC", any, 9), pick("MC", league), pick("BU", any, 3), pick("AG", any, 8)];
+  const owned = {};
+  const base = Date.UTC(2026, 11, 1, 12);
+  [...xi, ...bench].forEach((id, i) => (owned[id] = { at: base + i * 3_600_000, seen: true }));
+  return { owned, squad: { formation: "4-3-3", xi, bench } };
+}
+
+/** That team with the rest of a club of 200 cards behind it. */
+function teamSave() {
+  const team = teamClub();
+  return { owned: { ...clubOf200(), ...team.owned }, squads: { foot: team.squad }, coins: 3200 };
+}
+
 /** Moves the collection's list: to a place in pixels, or to its end. */
 async function roll(page, wait, to) {
   await page.evaluate((to) => {
@@ -186,6 +221,192 @@ module.exports = {
       await shot("retour-au-meme-endroit");
 
       await roll(page, wait, "end");
+      await shot("fin");
+    },
+  },
+
+  // The team: an empty one filled in one touch, the five formations, the sheet « Remplacer », holes, a player out of
+  // position, the way in from a card, and a club with no card at all.
+  squad: {
+    // What perf.cjs times: the gestures of the screen, then the sheet's list, with the usual club and with every
+    // card there is.
+    perf: {
+      // « Équipe », second of the bar.
+      tab: 2,
+      list: ".sq-list",
+      content: ".sq-list > div",
+      rows: ".sq-row",
+      saves: () => {
+        const { cards } = require("../../public/data/foot.json");
+        const team = teamSave();
+        const all = Object.fromEntries(cards.map((c, i) => [c.id, { at: i, seen: true }]));
+        return { "club de 200 cartes": team, "toutes les cartes": { ...team, owned: all } };
+      },
+      gestures: [
+        ["passage en 5-3-2", '[data-formation="5-3-2"]'],
+        ["retour en 4-3-3", '[data-formation="4-3-3"]'],
+        ["Équipe auto", ".squad-auto"],
+        // Last: the list scrolled afterwards is this sheet's.
+        ["ouverture de la feuille", '.pitch [data-slot="xi:9"] .card'],
+      ],
+    },
+    url: "?tab=squad",
+    ready: "[data-squad-ready]",
+    prepare: (page) => setSave(page, teamSave()),
+    async run({ page, shot, tap, wait }) {
+      const save = () => page.evaluate(() => window.__fc.getSave());
+      const squad = async () => (await save()).squads.foot;
+      const formation = async (f) => {
+        await tap(`[data-formation="${f}"]`);
+        await wait(500);
+      };
+      const scroll = async (to) => {
+        await page.evaluate((to) => document.querySelector(".squad-scroll").scrollTo({ top: to, behavior: "instant" }), to);
+        await wait(300);
+      };
+      await wait(600);
+      await shot("onze");
+      await scroll(9999);
+      await shot("onze-bas");
+      await scroll(0);
+      for (const f of ["4-2-3-1", "5-3-2", "3-5-2", "4-4-2", "4-3-3"]) {
+        await formation(f);
+        await shot(`formation-${f}`);
+      }
+      await scroll(9999);
+      await formation("5-3-2");
+      await shot("formation-5-3-2-bas");
+      await formation("4-3-3");
+      await scroll(0);
+
+      // Replacing the centre forward: the sheet, then the first candidate who is not in the team.
+      await tap('.pitch [data-slot="xi:9"] .card');
+      await shot("feuille");
+      const out = page.locator(".sq-row:not([data-in])").first();
+      const incoming = await out.getAttribute("data-candidate");
+      await out.tap();
+      await wait(900);
+      if ((await squad()).xi[9] !== incoming) throw new Error("le remplaçant choisi n'est pas à la pointe");
+      await shot("remplace");
+      /** Scrolls the sheet's list to a candidate, mounted only when in sight, and takes him. */
+      const take = async (id) => {
+        for (let top = 0; (await page.locator(`.sq-row[data-candidate="${id}"]`).count()) === 0; top += 300) {
+          await page.locator(".sq-list").evaluate((list, top) => (list.scrollTop = top), top);
+          await wait(60);
+        }
+        await tap(`.sq-row[data-candidate="${id}"]`);
+      };
+      // A substitute for a starter: the two change places.
+      const before = await squad();
+      await tap('.pitch [data-slot="xi:8"] .card');
+      await take(before.bench[4]);
+      await wait(600);
+      const after = await squad();
+      if (after.xi[8] !== before.bench[4] || after.bench[4] !== before.xi[8]) throw new Error("échange avec le banc manqué");
+      await shot("echange");
+
+      // Two holes, and the sheet of one of them.
+      for (const slot of [2, 10]) {
+        await tap(`.pitch [data-slot="xi:${slot}"] .card`);
+        await tap(".sq-current-actions .btn--quiet");
+        await wait(500);
+      }
+      await shot("trous");
+      await tap('.pitch [data-slot="xi:2"]');
+      await shot("feuille-trou");
+      await tap(".sheet-close");
+
+      // The goalkeeper sent up front: out of position, the two of them.
+      const keeper = (await squad()).xi[0];
+      const now = await squad();
+      const xi = [...now.xi];
+      [xi[0], xi[9]] = [xi[9], keeper];
+      await setSave(page, { squads: { foot: { ...now, xi } } });
+      await wait(900);
+      await shot("hors-poste");
+
+      // The automatic team, then again: nothing left to change.
+      await tap(".squad-auto");
+      await wait(1200);
+      await shot("auto");
+      await tap(".squad-auto");
+      await shot("auto-rien");
+      await wait(2000);
+
+      // The Android back button closes the sheet, not the screen.
+      await tap('.pitch [data-slot="xi:5"] .card');
+      await page.keyboard.press("Escape");
+      await wait(600);
+      if ((await page.locator(".sheet").count()) !== 0) throw new Error("la feuille est restée ouverte");
+
+      // « Voir la fiche », then back to the team.
+      await tap('.pitch [data-slot="xi:5"] .card');
+      await tap(".sq-current-actions .btn--secondary");
+      await wait(700);
+      await shot("fiche-titulaire");
+      await tap(".det-team");
+      await wait(900);
+      await shot("retour-de-la-fiche");
+
+      // From the collection: a card that is not in the team goes in, and the team opens on it.
+      const state = await save();
+      const { cards } = require("../../public/data/foot.json");
+      const inTeam = new Set([...state.squads.foot.xi, ...state.squads.foot.bench]);
+      const newcomer = cards
+        .filter((c) => c.pos === "DG" && state.owned[c.id] && !inTeam.has(c.id))
+        .sort((a, b) => b.note - a.note)[0];
+      await page.evaluate((id) => window.__fc.go({ t: "push", s: { id: "card", cardId: id } }), newcomer.id);
+      await wait(900);
+      await shot("fiche-a-placer");
+      await tap(".det-team");
+      await wait(900);
+      await shot("arrivee");
+      if (!(await squad()).xi.includes(newcomer.id)) throw new Error("la carte n'est pas entrée dans le onze");
+
+      // A club without a card.
+      await setSave(page, { owned: {}, squads: { foot: { formation: "4-3-3", xi: [], bench: [] } } });
+      await wait(900);
+      await shot("sans-carte");
+      await tap(".squad-auto");
+      await shot("sans-carte-auto");
+      await tap('.pitch [data-slot="xi:0"]');
+      await shot("sans-carte-feuille");
+    },
+  },
+
+  // For video.cjs: a change of formation, a replacement, « Équipe auto ».
+  equipe: {
+    url: "?tab=squad",
+    ready: "[data-squad-ready]",
+    prepare: (page) => setSave(page, teamSave()),
+    async run({ page, shot, tap, wait }) {
+      // Comes in once more, the camera running.
+      await page.evaluate(() => window.__fc.go({ t: "tab", tab: "collection" }));
+      await page.waitForSelector("[data-collection-ready]");
+      await wait(600);
+      await page.evaluate(() => window.__fc.go({ t: "tab", tab: "squad" }));
+      await page.waitForSelector("[data-squad-ready]");
+      await wait(1600);
+      for (const f of ["4-2-3-1", "5-3-2", "4-4-2", "4-3-3"]) {
+        await tap(`[data-formation="${f}"]`);
+        await wait(600);
+      }
+      await tap('.pitch [data-slot="xi:9"] .card');
+      await wait(600);
+      await tap(".sq-row:not([data-in])");
+      await wait(1500);
+      await tap('.pitch [data-slot="xi:8"] .card');
+      await wait(400);
+      const bench = await page.evaluate(() => window.__fc.getSave().squads.foot.bench[4]);
+      const row = page.locator(`.sq-row[data-candidate="${bench}"]`);
+      for (let top = 0; (await row.count()) === 0; top += 300) {
+        await page.locator(".sq-list").evaluate((list, top) => list.scrollTo({ top, behavior: "smooth" }), top);
+        await wait(250);
+      }
+      await tap(`.sq-row[data-candidate="${bench}"]`);
+      await wait(1500);
+      await tap(".squad-auto");
+      await wait(2000);
       await shot("fin");
     },
   },

@@ -1,4 +1,4 @@
-// Frame rate of a scenario's list on a slow phone.
+// Frame rate of a scenario's list on a slow phone, and of its gestures when it names some (reported, not judged).
 //
 //   NODE_PATH=$(npm root -g):$PWD/node_modules node scripts/e2e/perf.cjs <scénario>
 //
@@ -26,6 +26,9 @@ const FLING_DISTANCE = 30000;
 /** Slow enough to read the cards as they go by: they are drawn while the list moves. */
 const READING = 600;
 const READING_DISTANCE = 6000;
+
+/** The club of the saves measured: without one, the game opens on its founding. */
+const CLUB = { name: "Racing Colmar" };
 
 /**
  * Runs in the page: scrolls `list` at `speed` for `distance` pixels, by the clock as a finger would (a late frame
@@ -63,6 +66,27 @@ function scroll({ list, rows, content, speed, distance }) {
       else resolve({ frames, blanks, pixels: end });
     };
     requestAnimationFrame(frame);
+  });
+}
+
+/**
+ * Runs in the page: presses `selector` and times the frames of the second that follows. The first one holds what the
+ * press computes.
+ */
+function press(selector) {
+  return new Promise((resolve) => {
+    const frames = [];
+    requestAnimationFrame((start) => {
+      let last = start;
+      document.querySelector(selector).click();
+      const frame = (now) => {
+        frames.push(now - last);
+        last = now;
+        if (now - start < 1200) requestAnimationFrame(frame);
+        else resolve(frames);
+      };
+      requestAnimationFrame(frame);
+    });
   });
 }
 
@@ -128,17 +152,30 @@ async function main() {
   const browser = await chromium.launch();
   const failures = [];
   try {
-    for (const [label, owned] of Object.entries(perf.saves())) {
+    for (const [label, saved] of Object.entries(perf.saves())) {
+      // The cards owned, or whole fields of a save when the screen needs more than them.
+      const fields = perf.gestures ? saved : { owned: saved };
       const { context, page, problems } = await openPage(browser, PHONE);
       // The save as the app reads it on the web: a release has no hook to set one.
-      await context.addInitScript((save) => localStorage.setItem("fc-save", save), JSON.stringify({ v: 1, owned }));
+      await context.addInitScript((save) => localStorage.setItem("fc-save", save), JSON.stringify({ v: 1, club: CLUB, ...fields }));
       await page.goto(server.url);
+      // A club that exists is taken to the game, on the collection: a scenario of another tab goes there by the bar.
+      if (perf.tab) await page.locator(`.navbar-tab:nth-of-type(${perf.tab})`).click({ timeout: 30_000 });
       await page.waitForSelector(SCENARIOS[name].ready, { timeout: 30_000 });
       await settle(page, 1500);
       const cdp = await context.newCDPSession(page);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
       console.log(`${name}, ${label} (processeur ralenti ${SLOWDOWN} fois, ${PHONE.width}×${PHONE.height}) :`);
 
+      for (const [gesture, selector] of perf.gestures ?? []) {
+        const frames = await page.evaluate(press, selector);
+        const slow = frames.filter((f) => f > SLOW_FRAME_MS).length;
+        console.log(
+          `  ${gesture} : ${frames.length} images, première ${n(frames[0])} ms, pire ${n(Math.max(...frames))} ms, ` +
+            `au-delà de ${SLOW_FRAME_MS} ms : ${slow}`,
+        );
+        await page.waitForTimeout(600);
+      }
       const where = { list: perf.list, content: perf.content, rows: perf.rows };
       const whole = await page.evaluate(scroll, { ...where, speed: CRUISE, distance: Infinity });
       const cruise = summary(whole);
@@ -146,11 +183,20 @@ async function main() {
       console.log(`    ${cruise.blanks}`);
       if (cruise.slow > SLOW_SHARE) failures.push(`${label} : ${n(cruise.slow * 100)} % d'images lentes`);
 
-      await page.evaluate((list) => (document.querySelector(list).scrollTop = 10000), perf.list);
+      // A short list is read and flung from its top.
+      const jump = (top, length) =>
+        page.evaluate(
+          ({ list, top, length }) => {
+            const box = document.querySelector(list);
+            box.scrollTop = Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight - length));
+          },
+          { list: perf.list, top, length },
+        );
+      await jump(10000, READING_DISTANCE);
       await page.waitForTimeout(1500);
       const reading = summary(await page.evaluate(scroll, { ...where, speed: READING, distance: READING_DISTANCE }));
       console.log(`  lecture (${READING} px/s) : ${reading.frames}`);
-      await page.evaluate((list) => (document.querySelector(list).scrollTop = 20000), perf.list);
+      await jump(20000, FLING_DISTANCE);
       await page.waitForTimeout(1000);
       const fling = summary(await page.evaluate(scroll, { ...where, speed: FLING, distance: FLING_DISTANCE }));
       console.log(`  grand élan (${FLING} px/s) : ${fling.frames}`);

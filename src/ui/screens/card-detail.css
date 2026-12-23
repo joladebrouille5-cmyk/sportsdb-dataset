@@ -33,6 +33,11 @@
   background: var(--ivory-3);
 }
 
+.det-team {
+  width: 100%;
+  margin-bottom: var(--sp-16);
+}
+
 .det-stats,
 .det-from {
   margin: 0;

@@ -1,0 +1,336 @@
+import { animate } from "motion/react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLayers } from "../../app/Layers";
+import { useScreenEntered, useScreenLeft } from "../../app/Stage";
+import { squadChemistry } from "../../club/chemistry";
+import { FORMATION_IDS, type FormationId } from "../../club/formations";
+import { movedCards, sameSquad } from "../../club/replace";
+import {
+  autoBuild, changeFormation, placeCard, removeCard, squadNote, type SlotRef, type Squad as Team,
+} from "../../club/squad";
+import { useGame } from "../../core/store";
+import type { Card, Catalog } from "../../data/catalog";
+import { haptic } from "../../fx/haptics";
+import { useReducedMotion } from "../../fx/motion";
+import { sound } from "../../fx/sound";
+import { Backdrop } from "../components/Backdrop";
+import { Button, usePressed } from "../components/Button";
+import { MiniCard } from "../components/MiniCard";
+import { Pitch } from "../components/Pitch";
+import { Sheet } from "../components/Sheet";
+import { TopBar } from "../components/TopBar";
+import { useFlights } from "./flights";
+import { useArrival } from "./squadArrival";
+import { SquadSheet } from "./SquadSheet";
+import "./squad.css";
+
+/** Between two cards of an automatic team, and for the sheet to be out of the way, in milliseconds. */
+const STEP = 45;
+const SHEET_AWAY = 150;
+/** The links are drawn once the cards are about to land. */
+const DRAW_AFTER = 360;
+const DRAW_AFTER_ENTRANCE = 560;
+
+const change = (next: Team) => useGame.getState().update((s) => ({ ...s, squads: { ...s.squads, foot: next } }));
+
+/** The player's football team: the eleven on the pitch, the collectif between them, and the bench. */
+export function Squad() {
+  const catalog = useGame((s) => s.catalog);
+  // The stadium of the screen: the same at each visit.
+  const photo = catalog?.backdrops[3 % catalog.backdrops.length];
+  if (!catalog || !photo) return <TopBar title="Équipe" />;
+  return (
+    <Backdrop src={photo}>
+      <TeamScreen catalog={catalog} />
+    </Backdrop>
+  );
+}
+
+function TeamScreen({ catalog }: { catalog: Catalog }) {
+  const squad = useGame((s) => s.save.squads.foot);
+  const owned = useGame((s) => s.save.owned);
+  const showToast = useLayers((s) => s.showToast);
+  const reduce = useReducedMotion();
+  const entered = useScreenEntered();
+  const left = useScreenLeft();
+  const root = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const take = useFlights(root, squad, reduce);
+
+  const cards = useMemo(() => Object.keys(owned).flatMap((id) => catalog.byId.get(id) ?? []), [catalog, owned]);
+  const chemistry = useMemo(() => squadChemistry(squad, catalog), [squad, catalog]);
+  const note = squadNote(squad, catalog);
+
+  /** The place whose sheet is open. */
+  const [open, setOpen] = useState<SlotRef | null>(null);
+  /** The place another screen asked to see, ringed for a moment. */
+  const [shown, setShown] = useState<SlotRef | null>(null);
+  const [drawAfter, setDrawAfter] = useState(DRAW_AFTER_ENTRANCE);
+  const onSlot = useCallback((ref: SlotRef) => setOpen(ref), []);
+  // Gone to another screen, the sheet does not stay over it.
+  useEffect(() => {
+    if (left) setOpen(null);
+  }, [left]);
+
+  /** The sounds of the cards on their way. */
+  const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const hush = () => ticks.current.splice(0).forEach(clearTimeout);
+  useEffect(() => hush, []);
+
+  /** Plays the way from the team on view to `next`. */
+  const play = (next: Team, { delay = 0, order, step = 0 }: { delay?: number; order?: string[]; step?: number } = {}) => {
+    if (next === squad) return;
+    hush();
+    setShown(null);
+    setDrawAfter(DRAW_AFTER + delay + (order?.length ?? 0) * step);
+    take({ delay, order, step });
+    change(next);
+  };
+
+  const pickFormation = (f: FormationId) => {
+    sound.play("swap");
+    haptic("light");
+    play(changeFormation(squad, f, catalog));
+  };
+
+  const auto = () => {
+    if (cards.length === 0) return showToast("Ton club n’a pas encore de joueur.");
+    const next = autoBuild(cards, squad.formation, catalog);
+    if (sameSquad(next, squad)) return showToast("C’est déjà ton meilleur onze.");
+    const order = movedCards(squad, next);
+    play(next, { order, step: STEP });
+    if (!reduce) {
+      ticks.current = order.map((_, i) =>
+        setTimeout(() => sound.play("card_flip", { volume: 0.4 }), i * STEP + 120),
+      );
+    }
+  };
+
+  const choose = (ref: SlotRef, cardId: string) => {
+    setOpen(null);
+    sound.play("card_flip", { volume: 0.8 });
+    haptic("medium");
+    play(placeCard(squad, cardId, ref), { delay: SHEET_AWAY });
+  };
+
+  const remove = (cardId: string) => {
+    setOpen(null);
+    play(removeCard(squad, cardId), { delay: SHEET_AWAY });
+  };
+
+  // Asked from a card's screen: the list is on the place before the screen comes in.
+  const arrival = useArrival((s) => s.slot);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!arrival || left || !box) return;
+    const place = box.querySelector(`[data-slot="${arrival.zone}:${arrival.index}"]`);
+    if (!place) return;
+    const to = place.getBoundingClientRect();
+    const from = box.getBoundingClientRect();
+    box.scrollTop = arrival.zone === "bench" ? box.scrollHeight : box.scrollTop + to.top + to.height / 2 - from.top - from.height / 2;
+  }, [arrival, left]);
+  useEffect(() => {
+    if (!arrival || left || !entered) return;
+    setShown(arrival);
+    useArrival.setState({ slot: null });
+  }, [arrival, left, entered]);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setShown(null), 2600);
+    return () => clearTimeout(timer);
+  }, [shown]);
+
+  // The team runs out: the keeper first, then line by line.
+  useLayoutEffect(() => {
+    if (!entered || reduce) return;
+    const players = [...root.current!.querySelectorAll(".pitch-player")];
+    const run = players.map((el, i) =>
+      el.animate(
+        [{ transform: "translateY(-24px) scale(1.22)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 380, delay: i * 32, easing: "cubic-bezier(0.3, 1.2, 0.4, 1)", fill: "backwards" },
+      ),
+    );
+    sound.play("swap", { volume: 0.6 });
+    return () => run.forEach((a) => a.cancel());
+  }, [entered]);
+
+  return (
+    <div ref={root} className="squad" data-waiting={!entered || undefined} data-sheet={open !== null || undefined} data-squad-ready="">
+      <TopBar
+        title="Équipe"
+        right={
+          <>
+            <Figure label="Note" value={note} gold />
+            <Figure label="Collectif" value={chemistry.total} />
+          </>
+        }
+      />
+      <Formations current={squad.formation} onPick={pickFormation} />
+      <div ref={scroller} className="squad-scroll">
+        <div className="squad-field" style={{ "--draw-delay": `${drawAfter}ms` } as CSSProperties}>
+          <Pitch
+            squad={squad}
+            cat={catalog}
+            chemistry={chemistry}
+            selected={open ?? shown ?? undefined}
+            onSlot={onSlot}
+          />
+        </div>
+        <Bench squad={squad} cat={catalog} selected={open ?? shown} onSlot={onSlot} onAuto={auto} />
+      </div>
+      <Sheet open={open !== null} onClose={() => setOpen(null)} title={open && squad[open.zone][open.index] ? "Remplacer" : "Choisir un joueur"}>
+        {open && (
+          <SquadSheet
+            slot={open}
+            squad={squad}
+            cards={cards}
+            cat={catalog}
+            onChoose={(id) => choose(open, id)}
+            onRemove={remove}
+            onClose={() => setOpen(null)}
+          />
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+const signed = (n: number) => (n > 0 ? `+${n}` : `\u2212${-n}`);
+
+/** A figure of the head: it runs to its new value, and what it gained or lost shows for a moment. */
+function Figure({ label, value, gold = false }: { label: string; value: number; gold?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion();
+  const entered = useScreenEntered();
+  const shown = useRef(0);
+  const last = useRef<number | null>(null);
+  const [delta, setDelta] = useState<{ by: number; n: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const write = (v: number) => {
+      shown.current = v;
+      el.textContent = String(Math.round(v));
+    };
+    if (reduce) return write(value);
+    write(shown.current);
+    if (!entered) return;
+    const run = animate(shown.current, value, { duration: 0.7, ease: [0.22, 1, 0.36, 1], onUpdate: write });
+    return () => run.stop();
+  }, [value, reduce, entered]);
+
+  // The value the screen opens with is no change.
+  useEffect(() => {
+    if (!entered) return;
+    const was = last.current;
+    last.current = value;
+    if (was !== null && was !== value) setDelta((d) => ({ by: value - was, n: (d?.n ?? 0) + 1 }));
+  }, [value, entered]);
+  useEffect(() => {
+    if (!delta) return;
+    const timer = setTimeout(() => setDelta(null), 2200);
+    return () => clearTimeout(timer);
+  }, [delta]);
+
+  return (
+    <p className="squad-figure" data-figure={label.toLowerCase()} aria-label={`${label} : ${value}`}>
+      <span className="label" aria-hidden="true">
+        {label}
+      </span>
+      <span ref={ref} className={gold ? "squad-figure-value display num note-gold" : "squad-figure-value display num"} aria-hidden="true" />
+      {delta && (
+        <span key={delta.n} className="squad-delta num" data-down={delta.by < 0 || undefined} aria-hidden="true">
+          {signed(delta.by)}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** The five formations on one line, the one played under an ivory block that slides. */
+function Formations({ current, onPick }: { current: FormationId; onPick: (f: FormationId) => void }) {
+  return (
+    <div className="squad-forms cut cut-line" role="group" aria-label="Formation">
+      <span
+        className="squad-forms-mark"
+        aria-hidden="true"
+        style={{ transform: `translateX(${FORMATION_IDS.indexOf(current) * 100}%)` }}
+      />
+      {FORMATION_IDS.map((f) => (
+        <button
+          key={f}
+          type="button"
+          className="num"
+          data-formation={f}
+          aria-pressed={f === current}
+          onClick={() => f !== current && onPick(f)}
+        >
+          {f}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface BenchProps {
+  squad: Team;
+  cat: Catalog;
+  selected: SlotRef | null;
+  onSlot: (ref: SlotRef) => void;
+  onAuto: () => void;
+}
+
+/** The five substitutes. Its head stays above the navigation bar while the pitch scrolls (squad.css). */
+function Bench({ squad, cat, selected, onSlot, onAuto }: BenchProps) {
+  return (
+    <section className="squad-bench mat-ink grain" aria-label="Banc">
+      <header>
+        <h2 className="squad-bench-title display">
+          <span className="tick" aria-hidden="true" />
+          Banc
+        </h2>
+        <Button kind="secondary" sfx="swap" className="squad-auto" onPress={onAuto}>
+          Équipe auto
+        </Button>
+      </header>
+      <ul>
+        {squad.bench.map((id, index) => {
+          const card: Card | undefined = id === null ? undefined : cat.byId.get(id);
+          const ref: SlotRef = { zone: "bench", index };
+          return (
+            <li key={index} data-slot={`bench:${index}`} data-selected={(selected?.zone === "bench" && selected.index === index) || undefined}>
+              {card ? (
+                <div key={card.id} className="squad-sub" data-flight={card.id}>
+                  <MiniCard card={card} onPress={() => onSlot(ref)} />
+                </div>
+              ) : (
+                <SubEmpty index={index} onPress={() => onSlot(ref)} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function SubEmpty({ index, onPress }: { index: number; onPress: () => void }) {
+  const pressed = usePressed();
+  return (
+    <button
+      type="button"
+      className="squad-sub-empty"
+      aria-label={`Remplaçant ${index + 1} : place libre`}
+      onClick={() => {
+        sound.play("tap");
+        haptic("selection");
+        onPress();
+      }}
+      {...pressed}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  );
+}
