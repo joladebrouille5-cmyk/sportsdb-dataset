@@ -59,11 +59,14 @@ export interface Opening {
   warm(): void;
 }
 
+type Burst = (x: number, y: number, o: { count: number; colors: string[]; power: number }) => void;
 export interface OpeningOptions {
   reduced: boolean;
   stage: StageSize;
   /** Throws flakes from a point of the screen (useBurst). */
-  burst?: (x: number, y: number, o: { count: number; colors: string[]; power: number }) => void;
+  burst?: Burst;
+  /** The same for the few that the blade throws, near the cut. */
+  chip?: Burst;
   /** Called with each label as it is reached. */
   onStep?: (label: string) => void;
 }
@@ -101,7 +104,7 @@ const colours = (names: string[]) => {
 export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalog, opts: OpeningOptions): Opening {
   // What the club owns changes the tags only, which are drawn already: not what happens, nor when.
   const plan = planOpening(pack, {}, cat);
-  const { reduced, stage, burst } = opts;
+  const { reduced, stage, burst, chip } = opts;
   const beats = rhythmOf(plan);
   const layout = layoutOf(plan.cards.length, plan.hero, stage);
   const unit = stage.pack.width / PICTURE.width;
@@ -215,7 +218,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   for (let k = 0; k < BITES; k++) {
     const at = cut + timeOf((k + 0.3) / BITES);
     cue(at, "foil_cut", k % 2 ? "selection" : "light", { volume: 0.5 + 0.3 * (k / BITES), rate: 0.86 + 0.34 * (k / BITES) });
-    if (k > 0) tl.call(() => burst?.(tip().x, tip().y, { count: 5, power: 0.42, colors: flakes }), undefined, at);
+    if (k > 0) tl.call(() => chip?.(tip().x, tip().y, { count: 5, power: 0.42, colors: flakes }), undefined, at);
   }
 
   /* The strip comes off: it flies away winding up, the light bursts out of the mouth, and the pouch goes down under it. */

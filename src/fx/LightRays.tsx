@@ -21,6 +21,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform vec3 uTint;
 uniform float uIntensity;
+uniform float uFade;
 
 // Sine-free hashes (Dave Hoskins): stable on mobile GPUs.
 float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
@@ -59,8 +60,9 @@ void main() {
   // The haze drifts and the light breathes with it.
   float h = 0.45 + 0.85 * haze(p * vec2(2.4, 3.2) + vec2(uTime * 0.018, -uTime * 0.011));
   float a = 1.0 - exp(-light * h * uIntensity * 0.9);
+  a *= smoothstep(0.0, 1.0, uv.y / max(uFade, 0.0001));
   // Dither against banding in the dark gradients of OLED screens.
-  a = clamp(a + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 0.0, 1.0);
+  a = clamp(a + (hash12(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.001, a), 0.0, 1.0);
   vec3 lamp = mix(vec3(1.0, 0.98, 0.94), uTint, 0.55);
   // The haze adds the light and veils only part of what is behind it: the photo stays readable between shafts.
   gl_FragColor = vec4(lamp * a, a * 0.6);
@@ -80,9 +82,11 @@ function rgb(hex: string): [number, number, number] {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
 }
 
-interface Renderer { draw(time: number): void; release(): void }
+interface Light { intensity: number; tint: string; fade: number }
+/** `resize` reads the size of the canvas: done at every frame, it would lay the page out one more time. */
+interface Renderer { resize(): void; draw(time: number): void; release(): void }
 
-function createRenderer(canvas: HTMLCanvasElement, props: { current: { intensity: number; tint: string } }): Renderer | null {
+function createRenderer(canvas: HTMLCanvasElement, props: { current: Light }): Renderer | null {
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!gl) return null;
   const shader = (type: number, source: string) => {
@@ -108,21 +112,27 @@ function createRenderer(canvas: HTMLCanvasElement, props: { current: { intensity
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const uRes = u("uRes"), uTime = u("uTime"), uTint = u("uTint"), uIntensity = u("uIntensity");
+  const uRes = u("uRes"), uTime = u("uTime"), uTint = u("uTint"), uIntensity = u("uIntensity"), uFade = u("uFade");
+
+  const resize = () => {
+    const w = Math.max(1, Math.round(canvas.clientWidth * SCALE));
+    const h = Math.max(1, Math.round(canvas.clientHeight * SCALE));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  };
+  resize();
 
   return {
+    resize,
     draw(time) {
-      const w = Math.max(1, Math.round(canvas.clientWidth * SCALE));
-      const h = Math.max(1, Math.round(canvas.clientHeight * SCALE));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      gl.viewport(0, 0, w, h);
-      gl.uniform2f(uRes, w, h);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTime, time % 3600);
       gl.uniform3fv(uTint, rgb(props.current.tint));
       gl.uniform1f(uIntensity, Math.max(0, props.current.intensity));
+      gl.uniform1f(uFade, props.current.fade);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     release() {
@@ -133,12 +143,13 @@ function createRenderer(canvas: HTMLCanvasElement, props: { current: { intensity
 
 /**
  * Floodlight shafts in the sport's colour, drawn with WebGL over the stadium backdrop. `className` places and
- * sizes the layer (usually absolute, inset 0). Still when motion is reduced; nothing at all without WebGL.
+ * sizes the layer (usually absolute, inset 0). A layer that ends in the middle of the screen needs `fade`: the share of
+ * its height, from its foot, over which the light dies out. Still when motion is reduced; nothing at all without WebGL.
  */
-export function LightRays({ intensity, tint, className }: { intensity: number; tint: string; className?: string }) {
+export function LightRays({ intensity, tint, fade = 0, className }: { intensity: number; tint: string; fade?: number; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
-  const props = useRef({ intensity, tint });
-  props.current = { intensity, tint };
+  const props = useRef<Light>({ intensity, tint, fade });
+  props.current = { intensity, tint, fade };
   const reduced = useReducedMotion();
   const redraw = useRef(() => {});
 
@@ -167,7 +178,11 @@ export function LightRays({ intensity, tint, className }: { intensity: number; t
     redraw.current = () => {
       if (reduced) renderer?.draw(STILL_TIME);
     };
-    const resize = new ResizeObserver(() => redraw.current());
+    const resize = new ResizeObserver(() => {
+      renderer?.resize();
+      // A new size clears the canvas: it is painted again at once.
+      renderer?.draw(reduced ? STILL_TIME : (performance.now() - start) / 1000);
+    });
     resize.observe(el);
     const onLost = (e: Event) => {
       e.preventDefault();
@@ -192,7 +207,7 @@ export function LightRays({ intensity, tint, className }: { intensity: number; t
     };
   }, [reduced]);
 
-  useEffect(() => redraw.current(), [intensity, tint]);
+  useEffect(() => redraw.current(), [intensity, tint, fade]);
 
   return <div ref={host} className={className} aria-hidden="true" style={{ pointerEvents: "none" }} />;
 }

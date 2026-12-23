@@ -33,8 +33,9 @@ function fit(canvas: HTMLCanvasElement, density: number): number {
  * CSS pixels; with `power` 1 flakes fly about a third of a phone screen. Nothing is emitted when motion is
  * reduced, and the animation loop only runs while flakes are in the air. `density` is the most buffer pixels per CSS
  * pixel: over a whole screen where other things move, 1.25 is not seen on pieces that spin, and costs a third as much.
+ * `life` is the share of their usual life that the flakes live: shorter, they stay near where they were thrown.
  */
-export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
+export function useBurst({ density = MAX_DPR, life = 1 }: { density?: number; life?: number } = {}): {
   canvasRef: RefObject<HTMLCanvasElement>;
   burst(x: number, y: number, o: { count: number; colors: string[]; power: number }): void;
 } {
@@ -45,6 +46,7 @@ export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
   const flakes = useRef<Flake[]>([]);
   const raf = useRef(0);
   const last = useRef(0);
+  const scale = useRef(1);
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
@@ -58,7 +60,7 @@ export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
     }
     const dt = Math.min(0.05, (now - last.current) / 1000);
     last.current = now;
-    const dpr = fit(canvas, density);
+    const dpr = scale.current;
     const drag = Math.exp(-DRAG * dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -84,11 +86,13 @@ export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
     }
     flakes.current = alive;
     raf.current = alive.length > 0 ? requestAnimationFrame(step) : 0;
-  }, [density]);
+  }, []);
 
   const burst = useCallback(
     (x: number, y: number, o: { count: number; colors: string[]; power: number }) => {
       if (!canvasRef.current || reducedRef.current || o.colors.length === 0) return;
+      // Here and not at every frame: reading the size of the box lays the page out.
+      scale.current = fit(canvasRef.current, density);
       const count = Math.min(Math.max(0, Math.round(o.count)), MAX_FLAKES - flakes.current.length);
       for (let i = 0; i < count; i++) {
         // Thrown all around, more upwards than down, like the contents of a pack that bursts open.
@@ -107,7 +111,7 @@ export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
           h: size * rand(0.35, 0.6),
           color: o.colors[Math.floor(Math.random() * o.colors.length)]!,
           age: 0,
-          life: rand(1.1, 2.1),
+          life: life * rand(1.1, 2.1),
         });
       }
       if (raf.current === 0 && flakes.current.length > 0) {
@@ -115,7 +119,7 @@ export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
         raf.current = requestAnimationFrame(step);
       }
     },
-    [step],
+    [step, density, life],
   );
 
   return { canvasRef, burst };

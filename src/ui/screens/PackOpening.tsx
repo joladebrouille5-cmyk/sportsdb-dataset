@@ -33,6 +33,10 @@ const HURRY = 5;
 const CATCH_UP = 34;
 /** Buffer pixels per CSS pixel of the flakes, which cover the whole screen (useBurst). */
 const FLAKE_DENSITY = 1.25;
+/** The few flakes that the blade throws live a short time around the cut, on a canvas of their own: the whole screen
+ *  painted again at every frame would cost more than the cut itself. */
+const CHIPS = { density: 1, life: 0.4 };
+const CHIPS_BOX = { over: 130, height: 400 };
 /** Cards taller than the phone: the list goes to its last row and back once they are in place, and stays that long there. */
 const LOOK_AFTER_MS = 1100;
 const LOOK_MS = 1000;
@@ -73,6 +77,8 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   const left = useScreenLeft();
   const reduced = useReducedMotion();
   const { canvasRef, burst } = useBurst({ density: FLAKE_DENSITY });
+  const chips = useBurst(CHIPS);
+  const throwChips = chips.burst;
   const [tint] = useState(() => getComputedStyle(document.documentElement).getPropertyValue("--sport").trim());
   const photo = catalog.backdrops[PACK_BACKDROP % catalog.backdrops.length]!;
 
@@ -98,6 +104,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       pack: { width: parseFloat(box.width), top: waiting.current!.offsetTop },
     });
   }, []);
+  const chipsTop = stage ? stage.pack.top - CHIPS_BOX.over : 0;
   const layout = useMemo(() => stage && layoutOf(plan.cards.length, plan.hero, stage), [plan, stage]);
 
   const played = useRef<Played | null>(null);
@@ -108,6 +115,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       reduced,
       stage,
       burst,
+      chip: (x, y, o) => throwChips(x, y - chipsTop, o),
       onStep: (label) => {
         el.dataset.step = label;
         tl.timeScale(1);
@@ -121,7 +129,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       tl.kill();
       if (window.__fc?.opening === tl) delete window.__fc.opening;
     };
-  }, [stage, layout, plan, pack, catalog, reduced, burst, turnTo]);
+  }, [stage, layout, plan, pack, catalog, reduced, burst, throwChips, chipsTop, turnTo]);
 
   // The pack touched in the store lands here; without one in the air, the pouch is simply there.
   const [landed, setLanded] = useState(() => !packAirborne());
@@ -336,7 +344,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
           <Backdrop src={photo} still flashEvery={PACK_FLASHES}>
             <div className="op-light" data-bleed="">
               <div className="op-rays" data-op="rays">
-                <LightRays intensity={0.8} tint={tint} />
+                <LightRays intensity={0.8} tint={tint} fade={0.45} />
               </div>
               <div className="op-dark" data-op="dark" />
               <img className="op-floor" data-op="floor" src={packArt("floor")} alt="" draggable={false} />
@@ -400,6 +408,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       </div>
 
       <canvas ref={canvasRef} className="op-flakes" aria-hidden="true" />
+      <canvas ref={chips.canvasRef} className="op-chips" style={{ top: chipsTop, height: CHIPS_BOX.height }} aria-hidden="true" />
       <div className="op-glare" data-bleed="">
         <div className="op-flash" data-op="flash" />
       </div>

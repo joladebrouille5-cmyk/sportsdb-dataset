@@ -49,14 +49,14 @@ const smooth = (hi: number, v: number) => {
 
 /**
  * The strip behind the tip: foil keeps the bend of the blade, so it rolls towards the eye, and climbs as it rolls like
- * a ringlet. `fly`, from 0 to 1, winds it tighter once it is off.
+ * a ringlet. `fly`, from 0 to 1, winds it tighter once it is off. Its points are `piece` units apart along it.
  */
-export function ribbon(length: number, fly: number): Node[] {
+export function ribbon(length: number, fly: number, piece = STEP): Node[] {
   const radius = 14.5 - 4 * fly;
   const climb = 0.36 + 0.1 * fly;
   const nodes: Node[] = [{ s: 0, x: 0, up: 0, z: 0, angle: 0.12 }];
   for (let s = 0; s < length - 1e-6; ) {
-    const step = Math.min(STEP, length - s);
+    const step = Math.min(piece, length - s);
     const { x, up, z, angle } = nodes[nodes.length - 1]!;
     const middle = angle + (step / 2 / radius) * smooth(16, s + step / 2);
     s += step;

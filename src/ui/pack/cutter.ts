@@ -57,8 +57,8 @@ interface Slice {
 }
 
 /** The curl in slices, the farthest from the eye first. */
-function slicesOf(length: number, fly: number): Slice[] {
-  const nodes = ribbon(length, fly);
+function slicesOf(length: number, fly: number, piece?: number): Slice[] {
+  const nodes = ribbon(length, fly, piece);
   return nodes
     .slice(1)
     .map((b, i): Slice => {
@@ -140,12 +140,12 @@ export function createCutter(parts: FoilParts, width: number): (state: FoilState
     ctx.fillRect(0, 0, w, tall);
   };
   /* As long as the blade holds it, the curl keeps its shape, and only gets longer: its slices are worked out once, and
-     the light on them is one picture. */
-  const still = slicesOf(EDGE.to, 0);
+     the light on them is one picture, finely drawn. */
+  const still = slicesOf(EDGE.to, 0, 3);
   const lit = canvasOf(CURL_BOX.width, CURL_BOX.height);
   {
     const ctx = lit.getContext("2d")!;
-    for (const c of still) {
+    for (const c of slicesOf(EDGE.to, 0, 1)) {
       const w = lay(ctx, c, c.long, 1);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "destination-out";
@@ -183,7 +183,9 @@ export function createCutter(parts: FoilParts, width: number): (state: FoilState
     if (fly > 0) return;
     ctx.setTransform(dir, 0, 0, 1, dir > 0 ? 0 : curl.width, 0);
     ctx.globalCompositeOperation = "source-atop";
-    ctx.drawImage(lit, 0, 0);
+    // Only where there is foil: it climbs as it gets longer.
+    const top = Math.max(0, Math.floor((-Math.max(...still.map((c) => (c.s < tip ? c.up : 0))) - 4 - CURL_BOX.top) * scale));
+    ctx.drawImage(lit, 0, top, lit.width, lit.height - top, 0, top, lit.width, lit.height - top);
   }
 
   function paintLip({ p, dir, open }: FoilState): void {

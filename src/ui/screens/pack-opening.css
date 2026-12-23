@@ -34,9 +34,9 @@
 .op-glare {
   pointer-events: none;
 }
-.op-rays > canvas {
-  width: 100%;
-  height: 100%;
+/* The lamps light the top of the screen: the light dies out before the foot of its layer (LightRays, fade). */
+.op-rays > div {
+  aspect-ratio: 2;
 }
 .op-dark,
 .op-veil {
@@ -372,6 +372,12 @@
 .op-flakes {
   width: 100%;
   height: 100%;
+  pointer-events: none;
+}
+.op-chips {
+  position: absolute;
+  left: 0;
+  width: 100%;
   pointer-events: none;
 }
 /* The light that comes out of the pouch, then out of a card: from there, not from everywhere. */
