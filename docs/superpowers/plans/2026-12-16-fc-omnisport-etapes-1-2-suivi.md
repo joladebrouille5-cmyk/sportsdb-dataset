@@ -367,3 +367,15 @@ Task 15: minor (deferred): the backdrop's focus starts at scale 1.06 where bandM
 Task 15: minor (deferred): the hub scenario asserts neither the toast, nor the season tab, nor « Compléter l'équipe »
 Task 15: minor (deferred): the toast covers the names of the slats for 2 s at 360×640
 Task 15: complete (commits abcf2a2..b084c59, review clean)
+Task 16: dispatched (base 5fe709c, implementer on) with task-16-brief.md + task-16-notes.md + common-notes.md
+Task 15: found by the controller on the film after the review: the title of a tab without a screen stays 0.3 s over the next one (`.screen` makes no stacking context at rest, pre-existing in the shell since T4). Carried to T17, which creates one of these two tabs
+Task 16: implementer DONE_WITH_CONCERNS (cec9aa6): 303 tests, resale 72.9 % of the price at most (Classique), longest run without an Élite 14
+Ruling: the welcome pack is refused as soon as `opened > 0` (replaces the wording of R11) — selling the sixteen cards and asking again was an endless source of coins — costs nothing: a club without a card still has the coins of the sale and the free pack
+Ruling: setting the clock forward gives one free pack per new day — the game is solo and offline, no trustworthy time — costs a few Bronze to someone who cheats alone
+Ruling: the store shows the chance per card, then the guarantee and the pity in words (T17, ruling 9) — the shares after the guarantee (20.7 % of Or in a Classique) would hide the rule that produces them — costs that the figures shown are lower than what comes out
+Task 16: welcome pack closed after the first one (6b124c0, test first, pushed). Review dispatched ([modèle], package review-5fe709c..6b124c0.diff)
+Task 16: review clean (spec ✅, quality Approved, no Critical or Important). ⚠️ for later tasks: rates in words and duplicates before the reveal are in the T17 notes; the welcome pack first of all is in the T24 notes
+Task 16: minor (deferred): a damaged `best` of a pending pack falls back to its first card, not its best (save.ts); initGame could recompute it
+Task 16: minor (deferred): the welcome line-up of football sits in the shared packs.ts; move it with the second sport
+Task 16: minor (deferred): no test that the rarities drawn follow `odds` for a pack without a minimum
+Task 16: complete (commits 5fe709c..6b124c0, review clean)
