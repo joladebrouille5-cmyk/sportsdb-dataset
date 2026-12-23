@@ -1,11 +1,9 @@
-import type { CSSProperties } from "react";
 import type { Card } from "../../data/catalog";
 import { imageCap } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
 import { flagUrl } from "../components/Flag";
+import { STRIPS } from "./flag";
 
-/** Also in pack-opening.css: the width of the flag in strips. */
-const STRIPS = 24;
 const BADGE_FILE = 160;
 const BADGE_MAX = 104;
 
@@ -27,9 +25,11 @@ export function Clues({ card }: { card: Card }) {
               width: `calc(${100 / STRIPS}% + 0.6px)`,
               backgroundImage: flag && `url("${flag}")`,
               backgroundPosition: `${(i * 100) / (STRIPS - 1)}% 0`,
-              "--at": i / STRIPS,
-            } as CSSProperties}
-          />
+              backgroundSize: `${STRIPS * 100}% 100%`,
+            }}
+          >
+            <b />
+          </i>
         ))}
       </div>
       <div className="op-clue op-badge" data-op="badge">

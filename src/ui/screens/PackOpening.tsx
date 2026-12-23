@@ -27,6 +27,8 @@ import "./pack-opening.css";
 
 /** How much faster a step goes once the player has touched the screen: until the next one. */
 const HURRY = 5;
+/** Buffer pixels per CSS pixel of the flakes, which cover the whole screen (useBurst). */
+const FLAKE_DENSITY = 1.25;
 /** « Passer »: the lights go out, and come back on the summary. */
 const OUT_MS = 160;
 /** When the counter starts to turn once the duplicates' coins have left, and how long it is looked at after the last. */
@@ -68,7 +70,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   const entered = useScreenEntered();
   const left = useScreenLeft();
   const reduced = useReducedMotion();
-  const { canvasRef, burst } = useBurst();
+  const { canvasRef, burst } = useBurst({ density: FLAKE_DENSITY });
   const [tint] = useState(() => getComputedStyle(document.documentElement).getPropertyValue("--sport").trim());
   const photo = catalog.backdrops[PACK_BACKDROP % catalog.backdrops.length]!;
 
@@ -224,32 +226,32 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       <div className="op-frame" data-bleed="">
         <div className="op-scene" data-op="scene">
           <Backdrop src={photo} still flashEvery={PACK_FLASHES}>
-          <div className="op-light" data-bleed="">
-            <div className="op-rays" data-op="rays">
-              <LightRays intensity={0.8} tint={tint} />
-            </div>
-            <div className="op-dark" data-op="dark" />
-            <img className="op-floor" data-op="floor" src={packArt("floor")} alt="" draggable={false} />
-            <img className="op-beam" data-op="beam" src={packArt("beam")} alt="" draggable={false} />
-          </div>
-        </Backdrop>
-        <div className="op-pack" data-op="pack" data-away={!landed || undefined}>
-          <div className="op-float">
-            <div data-op="whole">
-              <PackView ref={pouch} pack={pack.pack} live={landed && phase === "idle"} />
-              <img className="op-seams" data-op="seams" src={packArt("seams")} alt="" draggable={false} />
-              <svg className="op-tear" viewBox={TEAR_BOX} aria-hidden="true">
-                <path data-op="tear" d={TEAR_PATH} pathLength="1" />
-              </svg>
-            </div>
-            {(["top", "foot"] as const).map((half) => (
-              <div key={half} className="op-half" data-op={half} aria-hidden="true">
-                <img src={packArt(pack.pack)} alt="" draggable={false} style={{ clipPath: HALVES[half] }} />
-                <i style={{ clipPath: RIMS[half] }} />
+            <div className="op-light" data-bleed="">
+              <div className="op-rays" data-op="rays">
+                <LightRays intensity={0.8} tint={tint} />
               </div>
-            ))}
+              <div className="op-dark" data-op="dark" />
+              <img className="op-floor" data-op="floor" src={packArt("floor")} alt="" draggable={false} />
+              <img className="op-beam" data-op="beam" src={packArt("beam")} alt="" draggable={false} />
+            </div>
+          </Backdrop>
+          <div className="op-pack" data-op="pack" data-away={!landed || undefined}>
+            <div className="op-float">
+              <div data-op="whole">
+                <PackView ref={pouch} pack={pack.pack} live={landed && phase === "idle"} />
+                <img className="op-seams" data-op="seams" src={packArt("seams")} alt="" draggable={false} />
+                <svg className="op-tear" viewBox={TEAR_BOX} aria-hidden="true">
+                  <path data-op="tear" d={TEAR_PATH} pathLength="1" />
+                </svg>
+              </div>
+              {(["top", "foot"] as const).map((half) => (
+                <div key={half} className="op-half" data-op={half} aria-hidden="true">
+                  <img src={packArt(pack.pack)} alt="" draggable={false} style={{ clipPath: HALVES[half] }} />
+                  <i style={{ clipPath: RIMS[half] }} />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
         </div>
       </div>
 

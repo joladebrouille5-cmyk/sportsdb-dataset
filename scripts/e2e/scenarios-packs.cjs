@@ -80,17 +80,40 @@ module.exports = ({ setSave, clubOf, clubOf200 }) => {
     },
   });
 
+  /** An Élite, an Or that is new, one already owned, two Argent. */
+  const ELITE = waiting("w-elite", "elite", [
+    ...pick(3, false, 4, 1), ...pick(2, false, 20, 1), ...pick(2, true, 6, 1), ...pick(1, true, 8, 1), ...pick(1, false, 30, 1),
+  ]);
+  const BRONZE = waiting("w-bronze", "gratuit", [...pick(1, false, 12, 1), ...pick(0, true, 9, 1), ...pick(0, false, 40, 1)]);
+  const WELCOME = waiting("w-bienvenue", "bienvenue", [
+    ...pick(2, false, 60, 1), ...pick(1, false, 40, 5), ...pick(0, false, 60, 10),
+  ]);
+  /** What perf.cjs times of an opening: from the touch to the summary. */
+  const played = {
+    label: "ouverture, du toucher au résumé",
+    open: ".store-button",
+    ready: 'main[data-phase="there"] .opening',
+    press: ".op-touch",
+    until: '.opening[data-phase="summary"]',
+  };
+
   return {
-    "pack-elite": opening(waiting("w-elite", "elite", [
-      ...pick(3, false, 4, 1), ...pick(2, false, 20, 1), ...pick(2, true, 6, 1), ...pick(1, true, 8, 1), ...pick(1, false, 30, 1),
-    ])),
-    "pack-bronze": opening(waiting("w-bronze", "gratuit", [...pick(1, false, 12, 1), ...pick(0, true, 9, 1), ...pick(0, false, 40, 1)])),
-    "pack-bienvenue": opening(waiting("w-bienvenue", "bienvenue", [
-      ...pick(2, false, 60, 1), ...pick(1, false, 40, 5), ...pick(0, false, 60, 10),
-    ])),
+    "pack-elite": opening(ELITE),
+    "pack-bronze": opening(BRONZE),
+    "pack-bienvenue": opening(WELCOME),
 
     // The touchline of the store, in each of its states.
     store: {
+      // What perf.cjs times: the shelf under a finger, then the opening of each kind of pack.
+      perf: {
+        tab: 3,
+        ready: ".store",
+        saves: () => Object.fromEntries([["pack Élite", ELITE], ["pack de Bronze", BRONZE], ["pack de bienvenue", WELCOME]].map(
+          ([label, pack]) => [label, { ...club(), economy: economy({ freePackDay: today() }), pending: [pack] }],
+        )),
+        swipes: [["rayon sous le doigt", { selector: ".shelf", by: 220, count: 6 }]],
+        plays: [played],
+      },
       url: "?tab=store",
       ready: ".store",
       save: () => ({ ...club(), economy: economy() }),

@@ -12,6 +12,7 @@ import type { PackId, PendingPack } from "../../economy/packs";
 import { planOpening } from "../../economy/opening";
 import { haptic, type Haptic } from "../../fx/haptics";
 import { sound, type Sfx } from "../../fx/sound";
+import { wave } from "./flag";
 import { CARD_RATIO, layoutOf, MINI_RATIO, type Spot, type StageSize } from "./layout";
 import { rhythmOf, TURN } from "./rhythm";
 
@@ -46,8 +47,10 @@ export interface OpeningOptions {
   onStep?: (label: string) => void;
 }
 
-/** Painted ahead of time: what is not shown yet is there all the same, so that nothing is drawn at the last moment. */
+/** Painted ahead of time: what is about to come is there already, so that nothing is drawn at the last moment. */
 const UNSEEN = 0.001;
+/** What has had its moment, or is far from it, is not there at all: every layer costs time at every frame. */
+const AWAY = { display: "none" };
 /** How dark the stand is: behind the tear, behind the clues, behind the cards. */
 const DARK = { charge: 0.45, plain: 0.62, clues: 0.93, lit: 0.6 };
 
@@ -171,7 +174,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   cue(0, "pack_shake", "light", { volume: 0.9 });
   cue(T - 1.2, "riser", null, { volume: 0.75, rate: 1.5 });
   if (reduced) {
-    tl.to(el.seams, { opacity: 0.8, duration: T * 0.8 }, 0).to(el.pack, { opacity: 0, duration: 0.3 }, T);
+    tl.to(el.seams, { opacity: 0.8, duration: T * 0.8 }, 0).to(el.pack, { opacity: 0, duration: 0.3 }, T).set(el.pack, AWAY, T + 0.31);
   } else {
     for (const at of [0.34, 0.6, 0.82, 1]) cue(at * T * 0.9, null, at < 0.7 ? "light" : "medium");
     tl.to(el.whole, { keyframes: tremble(24), duration: T, ease: "none" }, 0)
@@ -188,7 +191,8 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
       .to(el.top, { keyframes: { y: [0, -stage.height * 0.2, -stage.height * 0.13] }, duration: 0.62, ease: "none" }, T)
       .to(el.foot, { x: stage.width * 0.6, rotation: 26, duration: 0.62, ease: "power2.out" }, T)
       .to(el.foot, { y: stage.height * 0.5, duration: 0.62, ease: "power1.in" }, T)
-      .to([el.top, el.foot], { opacity: 0, duration: 0.24 }, T + 0.4);
+      .to([el.top, el.foot], { opacity: 0, duration: 0.24 }, T + 0.4)
+      .set(el.pack, AWAY, T + 0.66);
     shock(T, 9);
     throwFlakes(T, [...FLAKES[pack.pack], ...(plan.hero ? GOLD : ["ivory"])], plan.hero ? 220 : 130, plan.hero ? 1.15 : 0.95, middle);
   }
@@ -207,7 +211,8 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     const out = 0.2;
     const show = (node: HTMLElement, at: number, end: number, from: gsap.TweenVars) => {
       tl.fromTo(node, { opacity: 0, ...(reduced ? {} : from) }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.32, ease: "power3.out", immediateRender: false }, at)
-        .to(node, { opacity: 0, ...(reduced ? {} : { y: -26 }), duration: out, ease: "power2.in" }, end - out);
+        .to(node, { opacity: 0, ...(reduced ? {} : { y: -26 }), duration: out, ease: "power2.in" }, end - out)
+        .set(node, AWAY, end + 0.02);
     };
 
     tl.to(el.dark, { opacity: DARK.clues, duration: 0.5 }, T + 0.25)
@@ -215,8 +220,16 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
       .to(el.floor, { opacity: 0.42, duration: 0.5 }, T + 0.25)
       .to(el.beam, { scaleX: reduced ? 1 : 0.8, duration: 0.5, ease: "power2.inOut" }, T + 0.25);
     tl.call(() => sound.swell(0.7, 500), undefined, T + 0.4);
+    // The other cards are drawn while the light goes down: the tear has enough to move.
+    const others = el.cards.slice(1).map((c) => c.box);
+    if (others.length) tl.set(others, AWAY, 0).set(others, { display: "block" }, clues.at);
 
     show(el.clues.flag, clues.flag, clues.badge, { y: 34, scale: 0.94 });
+    const { flag } = el.clues;
+    const wind = { at: 0 };
+    const blow = () => wave(flag, reduced ? 0 : wind.at);
+    blow();
+    tl.fromTo(wind, { at: 0 }, { at: clues.badge - clues.flag, duration: clues.badge - clues.flag, ease: "none", onUpdate: blow, immediateRender: false }, clues.flag);
     cue(clues.flag, "swap", "light", { volume: 0.9, rate: 0.85 });
     show(el.clues.badge, clues.badge, clues.note, { scale: 1.35 });
     tl.fromTo(el.clues.chalk, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: reduced ? 0.01 : 0.55, ease: "power2.inOut", immediateRender: false }, clues.badge);
@@ -260,9 +273,13 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     if (!reduced) {
       if (elite) shock(seen, 7);
       throwFlakes(seen, elite ? LEAF : GOLD, elite ? 260 : 90, elite ? 1.2 : 0.8, layout.reveal);
-      // The light goes across it: the reflections of the card follow the same two figures as a phone that leans.
-      tl.fromTo(hero.box, { "--tilt-x": -1 }, { "--tilt-x": 1, duration: elite ? 1.2 : 0.9, ease: "sine.inOut", immediateRender: false }, seen)
-        .to(hero.box, { "--tilt-x": 0, duration: 0.7, ease: "sine.inOut" }, seen + (elite ? 1.2 : 0.9));
+      // The light goes across it: its reflections follow the same figure as a phone that leans (card.css). It is given to
+      // the three that read it, not to the card: the whole of it would be worked out again at every frame.
+      const mirrors = [...hero.front.querySelectorAll<HTMLElement>(".card-sheen i, .card-bust, .card-glare i")];
+      const across = elite ? 1.2 : 0.9;
+      tl.fromTo(mirrors, { "--tilt-x": -1 }, { "--tilt-x": 1, duration: across, ease: "sine.inOut", immediateRender: false }, seen)
+        .to(mirrors, { "--tilt-x": 0, duration: 0.7, ease: "sine.inOut" }, seen + across)
+        .set(mirrors, { clearProps: "--tilt-x" }, seen + across + 0.71);
     }
     if (beats.hands.length) {
       tl.to(hero.box, { ...place(0, layout.summary[0]!), duration: reduced ? 0.01 : 0.55, ease: "power3.inOut" }, firstHand);

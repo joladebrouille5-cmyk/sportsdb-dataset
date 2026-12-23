@@ -132,61 +132,23 @@
   left: 50%;
   will-change: transform, opacity;
 }
-/* A flag in the wind: upright strips of it, each a little later than the one before in the same wave and leaning as the
-   wave does there, so that their edges join. The folds in the shade are darker. */
+/* A flag in the wind: its strips are placed by flag.ts, and all drawn on its one layer. */
 .op-flag {
   width: 224px;
   height: 168px;
   margin: -84px 0 0 -112px;
 }
-.op-flag i {
-  --slack: calc(0.35 + var(--at) * 0.75);
+.op-flag > i,
+.op-flag b {
   position: absolute;
   top: 0;
   bottom: 0;
-  background-size: 2400% 100%;
-  animation: op-wave 1.3s linear calc(var(--at) * -1.17s) infinite paused;
 }
-.op-flag i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.op-flag b {
+  left: 0;
+  right: 0;
   background: var(--ink);
-  animation: op-fold 1.3s linear calc(var(--at) * -1.17s) infinite paused;
-}
-.opening[data-step="flag"] .op-flag i,
-.opening[data-step="flag"] .op-flag i::after {
-  animation-play-state: running;
-}
-@keyframes op-wave {
-  0.00% { transform: translateY(calc(0.00px * var(--slack))) skewY(calc(-9.60deg * var(--slack))); }
-  8.33% { transform: translateY(calc(-3.50px * var(--slack))) skewY(calc(-8.31deg * var(--slack))); }
-  16.67% { transform: translateY(calc(-6.06px * var(--slack))) skewY(calc(-4.80deg * var(--slack))); }
-  25.00% { transform: translateY(calc(-7.00px * var(--slack))) skewY(calc(0.00deg * var(--slack))); }
-  33.33% { transform: translateY(calc(-6.06px * var(--slack))) skewY(calc(4.80deg * var(--slack))); }
-  41.67% { transform: translateY(calc(-3.50px * var(--slack))) skewY(calc(8.31deg * var(--slack))); }
-  50.00% { transform: translateY(calc(0.00px * var(--slack))) skewY(calc(9.60deg * var(--slack))); }
-  58.33% { transform: translateY(calc(3.50px * var(--slack))) skewY(calc(8.31deg * var(--slack))); }
-  66.67% { transform: translateY(calc(6.06px * var(--slack))) skewY(calc(4.80deg * var(--slack))); }
-  75.00% { transform: translateY(calc(7.00px * var(--slack))) skewY(calc(0.00deg * var(--slack))); }
-  83.33% { transform: translateY(calc(6.06px * var(--slack))) skewY(calc(-4.80deg * var(--slack))); }
-  91.67% { transform: translateY(calc(3.50px * var(--slack))) skewY(calc(-8.31deg * var(--slack))); }
-  100.00% { transform: translateY(calc(0.00px * var(--slack))) skewY(calc(-9.60deg * var(--slack))); }
-}
-@keyframes op-fold {
-  0.00% { opacity: 0.346; }
-  8.33% { opacity: 0.395; }
-  16.67% { opacity: 0.391; }
-  25.00% { opacity: 0.337; }
-  33.33% { opacity: 0.246; }
-  41.67% { opacity: 0.142; }
-  50.00% { opacity: 0.054; }
-  58.33% { opacity: 0.005; }
-  66.67% { opacity: 0.009; }
-  75.00% { opacity: 0.063; }
-  83.33% { opacity: 0.154; }
-  91.67% { opacity: 0.258; }
-  100.00% { opacity: 0.346; }
+  opacity: 0;
 }
 .op-badge {
   display: grid;

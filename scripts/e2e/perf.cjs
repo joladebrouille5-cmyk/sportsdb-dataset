@@ -102,6 +102,46 @@ function press(selector) {
   });
 }
 
+/**
+ * Runs in the page: times every frame until the returned function is called, or until `until` is in the page when it is
+ * given. Each frame goes with the step on screen, read from the first `[data-step]`.
+ */
+function record(until) {
+  const frames = [];
+  let last = null;
+  let on = true;
+  const done = new Promise((resolve) => {
+    const frame = (now) => {
+      if (last !== null) frames.push({ ms: now - last, step: document.querySelector("[data-step]")?.dataset.step ?? "" });
+      last = now;
+      if (on && !(until && document.querySelector(until))) requestAnimationFrame(frame);
+      else resolve(frames);
+    };
+    requestAnimationFrame(frame);
+  });
+  window.__record = { stop: () => ((on = false), done), done };
+}
+
+/** A finger that pushes `selector` sideways, `count` times, one way then the other, and lets go: the touch of a phone. */
+async function swipe(page, cdp, { selector, by, count }) {
+  const box = await page.locator(selector).first().boundingBox();
+  const y = box.y + box.height / 2;
+  await page.evaluate(record);
+  for (let i = 0; i < count; i++) {
+    const way = i % (2 * 2) < 2 ? -1 : 1;
+    const x = box.x + box.width / 2 - (way * by) / 2;
+    await cdp.send("Input.synthesizeScrollGesture", { x, y, xDistance: way * by, yDistance: 0, speed: 900, gestureSourceType: "touch" });
+    await page.waitForTimeout(350);
+  }
+  return page.evaluate(() => window.__record.stop());
+}
+
+/** One line for a run of frames. */
+function line(frames) {
+  const { frames: text } = summary({ frames: frames.map((f) => f.ms), blanks: [0] });
+  return text;
+}
+
 const n = (x, digits = 1) => x.toFixed(digits).replace(".", ",");
 
 function summary({ frames, blanks }) {
@@ -166,7 +206,7 @@ async function main() {
   try {
     for (const [label, saved] of Object.entries(perf.saves())) {
       // The cards owned, or whole fields of a save when the screen needs more than them.
-      const fields = perf.gestures ? saved : { owned: saved };
+      const fields = perf.list && !perf.gestures ? { owned: saved } : saved;
       const { context, page, problems } = await openPage(browser, PHONE);
       // The save as the app reads it on the web: a release has no hook to set one.
       await context.addInitScript((save) => localStorage.setItem("fc-save", save), JSON.stringify({ v: 1, club: CLUB, ...fields }));
@@ -187,6 +227,25 @@ async function main() {
             `au-delà de ${SLOW_FRAME_MS} ms : ${slow}`,
         );
         await page.waitForTimeout(600);
+      }
+      for (const [label, how] of perf.swipes ?? []) {
+        const frames = await swipe(page, cdp, how);
+        console.log(`  ${label} : ${line(frames)}`);
+        await page.waitForTimeout(600);
+      }
+      // Something that plays by itself once pressed: all of it, then step by step.
+      for (const { label, open, ready, press: start, until } of perf.plays ?? []) {
+        await page.evaluate((s) => document.querySelector(s).click(), open);
+        await page.waitForSelector(ready, { timeout: 30_000 });
+        await page.waitForTimeout(2500);
+        await page.evaluate(record, until);
+        await page.evaluate((s) => document.querySelector(s).click(), start);
+        const frames = await page.evaluate(() => window.__record.done);
+        console.log(`  ${label} : ${n(frames.reduce((t, f) => t + f.ms, 0) / 1000, 2)} s, ${line(frames)}`);
+        for (const step of new Set(frames.map((f) => f.step))) {
+          const of = frames.filter((f) => f.step === step);
+          console.log(`    ${step.padEnd(8)} ${line(of)}`);
+        }
       }
       // A screen with no list to scroll is timed on its gestures alone.
       if (!perf.list) {

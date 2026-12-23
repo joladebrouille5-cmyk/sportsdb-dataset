@@ -17,8 +17,8 @@ const MAX_DPR = 2;
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
 /** Sizes the canvas buffer to its CSS box; returns the scale from CSS pixels to buffer pixels. */
-function fit(canvas: HTMLCanvasElement): number {
-  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+function fit(canvas: HTMLCanvasElement, density: number): number {
+  const dpr = Math.min(window.devicePixelRatio || 1, density);
   const w = Math.round(canvas.clientWidth * dpr);
   const h = Math.round(canvas.clientHeight * dpr);
   if (canvas.width !== w || canvas.height !== h) {
@@ -31,9 +31,10 @@ function fit(canvas: HTMLCanvasElement): number {
 /**
  * Bursts of foil flakes on a canvas the caller places over the scene. `burst(x, y)` takes canvas coordinates in
  * CSS pixels; with `power` 1 flakes fly about a third of a phone screen. Nothing is emitted when motion is
- * reduced, and the animation loop only runs while flakes are in the air.
+ * reduced, and the animation loop only runs while flakes are in the air. `density` is the most buffer pixels per CSS
+ * pixel: over a whole screen where other things move, 1.25 is not seen on pieces that spin, and costs a third as much.
  */
-export function useBurst(): {
+export function useBurst({ density = MAX_DPR }: { density?: number } = {}): {
   canvasRef: RefObject<HTMLCanvasElement>;
   burst(x: number, y: number, o: { count: number; colors: string[]; power: number }): void;
 } {
@@ -57,7 +58,7 @@ export function useBurst(): {
     }
     const dt = Math.min(0.05, (now - last.current) / 1000);
     last.current = now;
-    const dpr = fit(canvas);
+    const dpr = fit(canvas, density);
     const drag = Math.exp(-DRAG * dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -83,7 +84,7 @@ export function useBurst(): {
     }
     flakes.current = alive;
     raf.current = alive.length > 0 ? requestAnimationFrame(step) : 0;
-  }, []);
+  }, [density]);
 
   const burst = useCallback(
     (x: number, y: number, o: { count: number; colors: string[]; power: number }) => {
