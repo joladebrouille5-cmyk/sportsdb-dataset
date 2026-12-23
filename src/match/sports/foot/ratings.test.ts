@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeRng } from "../../../core/rng";
 import type { Card, FootPos } from "../../../data/types";
+import type { Placed } from "./forces";
 import { bestPlayer, duel, emptyTally, eventRating, rate, Scorebook, type Rated } from "./ratings";
 
 const rated = (more: Partial<Rated> = {}, tally: Partial<Rated["tally"]> = {}): Rated => ({
@@ -61,10 +62,11 @@ describe("feuille de notes", () => {
     club: "c", league: "l", born: null, img: "", imgHi: null, facts: [],
   });
   const cards = [card("g", "G"), card("dc", "DC"), card("bu", "BU"), card("banc", "MC")];
+  const at = (c: Card, pos = c.pos, slot = 0): Placed => ({ slot, pos, player: { card: c, stamina: 100, booked: false } });
   const level = { att: 70, mid: 70, def: 70 };
   const match = { margin: 0, cleanSheet: false, rivalLines: level, end: 90 };
   const book = () => {
-    const b = new Scorebook(cards.slice(0, 3));
+    const b = new Scorebook(cards.slice(0, 3).map((c) => at(c)));
     b.quarter(level);
     return b;
   };
@@ -72,14 +74,27 @@ describe("feuille de notes", () => {
   it("note ceux qui sont entrés, et eux seuls", () => {
     const b = book();
     expect(Object.keys(b.marks(cards, match, makeRng(1)))).toEqual(["g", "dc", "bu"]);
-    b.enter("banc", 60);
+    b.enter("banc", "MC", 60);
     expect(Object.keys(b.marks(cards, match, makeRng(1)))).toEqual(["g", "dc", "bu", "banc"]);
+  });
+
+  it("chacun est noté à la place qu'il tient, pas à celle de sa carte", () => {
+    // Nothing let in: worth half a point to a defender, nothing to a forward.
+    const shut = { ...match, cleanSheet: true };
+    const marks = (pos: FootPos) => {
+      const b = new Scorebook([at(cards[2]!, pos)]);
+      b.quarter(level);
+      b.enter("banc", pos, 45);
+      return b.marks(cards, shut, makeRng(1));
+    };
+    expect(marks("DC").bu! - marks("BU").bu!).toBeCloseTo(0.5);
+    expect(marks("DC").banc! - marks("MC").banc!).toBeCloseTo(0.5);
   });
 
   it("un changement ne déplace le tirage de personne", () => {
     const before = book().marks(cards, match, makeRng(1));
     const changed = book();
-    changed.enter("banc", 60);
+    changed.enter("banc", "MC", 60);
     changed.leave("dc", 60);
     expect(changed.marks(cards, match, makeRng(1)).bu).toBe(before.bu);
   });
@@ -87,7 +102,7 @@ describe("feuille de notes", () => {
   it("ce qu'un joueur a fait et le temps passé sur le terrain comptent", () => {
     const b = book();
     b.tally("bu").goals++;
-    b.enter("banc", 88);
+    b.enter("banc", "MC", 88);
     const marks = b.marks(cards, match, makeRng(1));
     expect(marks.bu).toBeGreaterThanOrEqual(6.3);
     expect(Math.abs(marks.banc! - 6)).toBeLessThanOrEqual(0.1);

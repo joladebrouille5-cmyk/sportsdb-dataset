@@ -199,6 +199,24 @@ describe("FootMatch", () => {
     expect(shared / (2 * many.length)).toBeLessThanOrEqual(3);
   });
 
+  it("un avant-centre aligné en défense centrale est noté comme le défenseur à côté de lui", () => {
+    const slots = FORMATIONS[home.squad.formation];
+    const [back, mate] = slots.flatMap((s, i) => (s.pos === "DC" ? [i] : [])) as [number, number];
+    const front = slots.findIndex((s) => s.pos === "BU");
+    const xi = [...home.xi];
+    [xi[back], xi[front]] = [home.xi[front]!, home.xi[back]!];
+    const gaps: number[] = [];
+    for (let seed = 0; seed < 1500; seed++) {
+      const { ratings, score, events } = simulateQuick(setup(seed, { home: { ...home, xi, squad: { ...home.squad, xi: xi.map((c) => c.id) } } }));
+      const pair = [xi[back]!.id, xi[mate]!.id];
+      // Only what the match gives everyone: neither of the two did anything of note.
+      if (score[1] > 0 || events.some((e) => pair.some((id) => JSON.stringify(e).includes(`"${id}"`)))) continue;
+      gaps.push(ratings[0][pair[0]!]! - ratings[0][pair[1]!]!);
+    }
+    expect(gaps.length).toBeGreaterThan(100);
+    expect(Math.abs(gaps.reduce((a, b) => a + b, 0) / gaps.length)).toBeLessThan(0.1);
+  });
+
   it("la même carte dans les deux équipes : chacune sa note et son compte", () => {
     const twin = { ...away, xi: [...home.xi], bench: [...home.bench], squad: home.squad };
     let apart = 0;

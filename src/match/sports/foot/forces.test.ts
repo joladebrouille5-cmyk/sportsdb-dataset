@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chemistryFactor } from "../../../club/chemistry";
 import { FORMATIONS } from "../../../club/formations";
 import type { Card, FootPos } from "../../../data/types";
-import { forces, keeper, lineForms, openDefence, placed } from "./forces";
+import { fatigueFactor, forces, keeper, lineForms, openDefence, placed, slotPos } from "./forces";
 import type { TeamSheet, TeamState } from "./types";
 
 const card = (id: string, pos: FootPos): Card => ({
@@ -25,6 +25,13 @@ describe("forces", () => {
   it("onze au poste, collectif 50 : les stats telles quelles", () => {
     expect(forces(team())).toEqual({ attack: 70, creation: 70, defence: 70 });
     expect(lineForms(team())).toEqual({ att: 70, mid: 70, def: 70 });
+  });
+
+  it("la place d'un joueur est celle de la formation, la fatigue coûte 15 % au plus", () => {
+    expect(slotPos(team(), 0)).toBe("G");
+    expect(slotPos(team(), 9)).toBe("BU");
+    expect(fatigueFactor(100)).toBe(1);
+    expect(fatigueFactor(0)).toBe(0.85);
   });
 
   it("collectif des titulaires seulement, et fatigue", () => {

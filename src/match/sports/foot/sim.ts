@@ -10,10 +10,10 @@ import type { Card } from "../../../data/types";
 import type { DecisionEvent, MatchRunner, Side } from "../../engine";
 import {
   canChange, computerChanges, endChoices, halfTimeChoices, hourChoices, injuryChoices, MAX_CHANGES, redCardChoices,
-  replacements, slotPos, tiredFirst, type Change, type Choice,
+  replacements, tiredFirst, type Change, type Choice,
 } from "./decisions";
 import {
-  factor, forces, FOULS, keeper, lineForms, openDefence, PASSES, placed, ROLE, SHOOTS, type Forces, type Placed,
+  factor, forces, FOULS, keeper, lineForms, openDefence, PASSES, placed, ROLE, SHOOTS, slotPos, type Forces, type Placed,
 } from "./forces";
 import { bestPlayer, Scorebook } from "./ratings";
 import { computerTactic, staminaCost, tacticEdge } from "./tactics";
@@ -90,7 +90,7 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
         slots: sheet.xi.map((card) => ({ card, stamina: 100, booked: false })),
       };
     }) as [TeamState, TeamState];
-    this.books = [new Scorebook(setup.home.xi), new Scorebook(setup.away.xi)];
+    this.books = [new Scorebook(placed(this.teams[0])), new Scorebook(placed(this.teams[1]))];
     this.shotDraws = SIDES.map((s) => this.rng.fork(`tirs:${s}`));
     this.cardDraws = SIDES.map((s) => this.rng.fork(`cartons:${s}`));
     this.injuryDraws = SIDES.map((s) => this.rng.fork(`blessures:${s}`));
@@ -457,7 +457,7 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     this.strength[i] = null;
     team.bench = team.bench.filter((c) => c.id !== card.id);
     team.changes++;
-    this.books[i]!.enter(card.id, min);
+    this.books[i]!.enter(card.id, slotPos(team, slot), min);
     const text = this.text(i, min, { type: "sub", out, in: card });
     this.emit({ t: "sub", min, side: team.side, out: out.id, in: card.id, text });
   }

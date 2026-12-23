@@ -4,7 +4,6 @@
 import { chemistryFactor, linkBetween } from "../../../club/chemistry";
 import { fit, FORMATIONS } from "../../../club/formations";
 import type { FootPos } from "../../../data/types";
-import { fatigueFactor, slotPos } from "./decisions";
 import type { Player, TeamState } from "./types";
 
 export type Role = "g" | "def" | "mid" | "att";
@@ -29,6 +28,9 @@ export interface Placed { slot: number; player: Player; pos: FootPos }
 export interface Forces { attack: number; creation: number; defence: number }
 /** What each outfield line is worth at its own job: the attack's Attaque, the midfield's Création, the defence's Défense. */
 export interface LineForms { att: number; mid: number; def: number }
+
+export const fatigueFactor = (stamina: number): number => 0.85 + (0.15 * stamina) / 100;
+export const slotPos = (team: TeamState, slot: number): FootPos => FORMATIONS[team.sheet.squad.formation][slot]!.pos;
 
 export function placed(team: TeamState): Placed[] {
   return team.slots.flatMap((player, slot) => (player ? [{ slot, player, pos: slotPos(team, slot) }] : []));

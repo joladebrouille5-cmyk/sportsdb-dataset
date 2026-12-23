@@ -3,9 +3,10 @@
  * computer makes on its own bench. Nothing here draws a random number.
  */
 import { chemistryFactor } from "../../../club/chemistry";
-import { fit, FORMATIONS } from "../../../club/formations";
+import { fit } from "../../../club/formations";
 import type { Card, FootPos } from "../../../data/types";
 import type { DecisionOption } from "../../engine";
+import { fatigueFactor, slotPos } from "./forces";
 import type { Mode, Player, TacticId, TeamState } from "./types";
 
 export const MAX_CHANGES = 5;
@@ -18,9 +19,6 @@ const WORTH = 0.97;
 export interface Change { slot: number; card: Card }
 /** An option of a decision, and what choosing it does. */
 export interface Choice { option: DecisionOption; sub?: Change; mode?: Mode; tactic?: TacticId }
-
-export const fatigueFactor = (stamina: number): number => 0.85 + (0.15 * stamina) / 100;
-export const slotPos = (team: TeamState, slot: number): FootPos => FORMATIONS[team.sheet.squad.formation][slot]!.pos;
 
 /** How far up the pitch a position is. */
 const RANK: Record<FootPos, number> = { G: 0, DD: 1, DC: 1, DG: 1, MDC: 2, MC: 3, MOC: 4, AD: 5, AG: 5, BU: 5 };
@@ -150,14 +148,16 @@ export function replacements(team: TeamState, slot: number): Card[] {
 }
 
 /**
- * Who comes on for an injured player: position for position, more attacking, more defensive. Without such a player on the
- * bench, the same one comes on with a change of posture. `cards` comes from `replacements` and is not empty.
+ * Who comes on for an injured player: position for position, more attacking, more defensive. The words hold against the
+ * player who leaves, and against the one who comes on by default. Without such a player on the bench, that one comes on
+ * with a change of posture. `cards` comes from `replacements` and is not empty.
  */
 export function injuryChoices(team: TeamState, slot: number, cards: Card[]): Choice[] {
   const pos = slotPos(team, slot);
   const like = cards[0]!;
+  const ranks = [RANK[team.slots[slot]!.card.pos], RANK[like.pos]];
   const further = (up: boolean) =>
-    pos === "G" ? undefined : cards.find((c) => c !== like && (up ? RANK[c.pos] > RANK[like.pos] : RANK[c.pos] < RANK[like.pos]));
+    pos === "G" ? undefined : cards.find((c) => (up ? RANK[c.pos] > Math.max(...ranks) : RANK[c.pos] < Math.min(...ranks)));
   const come = (id: string, card: Card, effect: string) =>
     entrance(team, id, card.short, placing(team, { slot, card }, `${effect}, mais pas à son poste`) ?? effect, { slot, card });
   /** The same player, with a change of posture: back to level if the team already has it. */

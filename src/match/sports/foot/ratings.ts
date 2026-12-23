@@ -3,15 +3,16 @@
  * stood up to the one in front, the goals let in behind, and a little of their own. Pure.
  */
 import type { Rng } from "../../../core/rng";
-import type { Card } from "../../../data/types";
+import type { Card, FootPos } from "../../../data/types";
 import type { Side } from "../../engine";
-import { ROLE, type LineForms, type Role } from "./forces";
+import { ROLE, type LineForms, type Placed, type Role } from "./forces";
 
 export interface Tally { goals: number; assists: number; saves: number; yellow: number; red: number; conceded: number }
 export const emptyTally = (): Tally => ({ goals: 0, assists: 0, saves: 0, yellow: 0, red: 0, conceded: 0 });
 
 export interface Rated {
   tally: Tally;
+  /** The line the player stood in, whatever the card says. */
   role: Role;
   /** Goals of the player's side less those of the other. */
   margin: number;
@@ -62,14 +63,15 @@ export function rate(who: Rated): number {
 /** What one side's marks are made of, noted down as the match goes. One book per side: both may field the same card. */
 export class Scorebook {
   private readonly tallies = new Map<string, Tally>();
-  private readonly came: Map<string, number>;
+  /** When each player came on, and in which line: putting the gloves on later does not make a goalkeeper. */
+  private readonly came = new Map<string, { min: number; role: Role }>();
   private readonly left = new Map<string, number>();
   /** The side's lines, added up quarter after quarter. */
   private readonly lines: LineForms = { att: 0, mid: 0, def: 0 };
   private quarters = 0;
 
-  constructor(starters: Card[]) {
-    this.came = new Map(starters.map((c) => [c.id, 0]));
+  constructor(starters: Placed[]) {
+    for (const { player, pos } of starters) this.enter(player.card.id, pos, 0);
   }
 
   tally(id: string): Tally {
@@ -78,8 +80,9 @@ export class Scorebook {
     return t;
   }
 
-  enter(id: string, min: number): void {
-    this.came.set(id, min);
+  /** `pos` is the place taken. */
+  enter(id: string, pos: FootPos, min: number): void {
+    this.came.set(id, { min, role: ROLE[pos] });
   }
 
   /** The first time a player leaves is the one that counts. */
@@ -112,10 +115,10 @@ export class Scorebook {
       const draw = luck.next();
       const came = this.came.get(card.id);
       if (came === undefined) continue;
-      const role = ROLE[card.pos];
+      const { role, min } = came;
       marks[card.id] = rate({
         tally: this.tally(card.id), role, margin, cleanSheet, draw,
-        duel: duel(role, own, rivalLines), minutes: (this.left.get(card.id) ?? end) - came,
+        duel: duel(role, own, rivalLines), minutes: (this.left.get(card.id) ?? end) - min,
       });
     }
     return marks;
