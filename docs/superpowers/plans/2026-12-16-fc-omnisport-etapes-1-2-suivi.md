@@ -421,3 +421,16 @@ Task 18: fix round 1/5 (2 addressed, 0 open; commits 6ba5e02..12ac3b2)
 Task 18: minor (deferred): with an outfield player in goal, the three injury options show the same effect (their labels still name the posture)
 Task 18: minor (carried to T19): on an injury, « Plus offensif » and « Plus défensif » compare with the neutral replacement, not with the player who leaves
 Task 18: complete (commits 8e44972..12ac3b2, review clean)
+Task 19: started, BASE aca4d9a, implementer dispatched on the most capable model (ruling: French text quality)
+Task 19: implementer reported DONE_WITH_CONCERNS (1106ace, 2d889ff; 621/621, balance and events of 3 000 matches unchanged), checked and pushed. Concerns read: a match takes 0.55 ms instead of 0.21 (harmless: a season round is a few matches); two long tests given 30 s; hole told for 47 % of the goals concerned (brief: one in two); extra file french.ts accepted
+Task 19: review dispatched on aca4d9a..2d889ff; the controller reads every line of lines.ts
+Task 19: controller read all of lines.ts, text.ts, french.ts and the three matches: no line to send back; full suite re-run, 621/621 in 23 s
+Task 19: minor (carried to T25): the commentary uses the typographic apostrophe (’), most of the rest of the interface and 9 names (O'Riley) the straight one: one pass over the visible text
+Task 19: review of aca4d9a..2d889ff: 4 Important, all lines that can be false (« charnière » for a full-back, « recollait à peine » 25 minutes later, « endort le match » while losing, « à dix » after a late red card), sent back (fix round 1) with six lines of the same kind the review listed as minor (same rule, note 4)
+Task 19: ⚠️ resolved: balance and events unchanged by the implementer's hash of 3 000 matches; full suite re-run by the controller, 621/621
+Task 19: minor (deferred): the no-repeat test does not mask the gesture (the code tracks the templates themselves)
+Task 19: minor (deferred): `line()` throws when no sentence is possible; every « arrêt » line names the keeper (never met in 60 000 matches)
+Task 19: fix round 1 committed (900c0c6, 694/694, events of 3 000 matches unchanged; about 45 more lines given a condition), read by the controller, checked and pushed; scoped re-review dispatched on 2d889ff..900c0c6
+Task 19: fix round 1/5 (5 addressed, 0 open; commits 2d889ff..900c0c6)
+Task 19: minor (carried to T20): « À dix, {team} sauve un nul » can be said of a team that led while at ten: ask for `f.led === 0`
+Task 19: complete (commits aca4d9a..900c0c6, review clean)
