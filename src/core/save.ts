@@ -2,6 +2,8 @@ import {
   cleanClubName, CREST_COLORS, CREST_PATTERNS, CREST_SHAPES, legible, MAX_NAME, monogram, shortName,
   type ClubProfile, type Crest,
 } from "../club/crest";
+import { FORMATION_IDS } from "../club/formations";
+import { emptySquad, type Squad } from "../club/squad";
 
 export const SAVE_VERSION = 1;
 
@@ -22,6 +24,8 @@ export interface Save {
   stats: { matches: number; wins: number; goals: number };
   /** Null until the player has founded one. */
   club: ClubProfile | null;
+  /** One team per sport. */
+  squads: { foot: Squad };
 }
 
 export function newSave(now: number): Save {
@@ -33,6 +37,7 @@ export function newSave(now: number): Save {
     settings: { sfx: 0.8, ambience: 0.5, haptics: true, reduceMotion: false, speed: 1 },
     stats: { matches: 0, wins: 0, goals: 0 },
     club: null,
+    squads: { foot: emptySquad() },
   };
 }
 
@@ -82,6 +87,21 @@ function repairClub(x: unknown, createdAt: number): ClubProfile | null {
   };
 }
 
+/** Unknown formation: 4-3-3. The lists get their 11 and 5 places; a card keeps its first place only. */
+function repairSquad(x: unknown): Squad {
+  const s = isObj(x) ? x : {};
+  const empty = emptySquad(oneOf(s.formation, FORMATION_IDS, "4-3-3"));
+  const seen = new Set<string>();
+  const places = (list: unknown, blank: (string | null)[]) =>
+    blank.map((_, i) => {
+      const id: unknown = Array.isArray(list) ? list[i] : null;
+      if (typeof id !== "string" || id === "" || seen.has(id)) return null;
+      seen.add(id);
+      return id;
+    });
+  return { formation: empty.formation, xi: places(s.xi, empty.xi), bench: places(s.bench, empty.bench) };
+}
+
 /**
  * Rebuilds a save from the known fields only, repairing each one on its own.
  * A new field of `Save` is added here next to its default in `newSave`.
@@ -112,6 +132,7 @@ export function migrate(raw: unknown): Save {
       goals: count(stats.goals, 0),
     },
     club: repairClub(raw.club, createdAt),
+    squads: { foot: repairSquad(isObj(raw.squads) ? raw.squads.foot : undefined) },
   };
 }
 

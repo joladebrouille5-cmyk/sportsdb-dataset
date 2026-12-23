@@ -33,4 +33,18 @@ describe("store", () => {
     // The save is read once: a second attempt does not undo what changed since.
     expect(useGame.getState().save.coins).toBe(9);
   });
+
+  it("retire de l'équipe les cartes qui ont quitté le catalogue", async () => {
+    const { initGame, useGame } = await import("./store");
+    const xi = ["kept", "gone", ...Array(9).fill(null)];
+    useGame.setState({ saveRead: true });
+    useGame.getState().update((s) => ({
+      ...s, squads: { foot: { formation: "4-4-2", xi, bench: ["gone-too", null, null, null, null] } },
+    }));
+    loadCatalog.mockResolvedValueOnce({ byId: new Map([["kept", {}]]) } as never);
+    await initGame();
+    expect(useGame.getState().save.squads.foot).toEqual({
+      formation: "4-4-2", xi: ["kept", ...Array(10).fill(null)], bench: Array(5).fill(null),
+    });
+  });
 });

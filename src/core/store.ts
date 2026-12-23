@@ -1,6 +1,7 @@
 import { App } from "@capacitor/app";
 import { create } from "zustand";
 import { useNav, type NavAction } from "../app/nav";
+import { removeCard } from "../club/squad";
 import { loadCatalog, type Catalog } from "../data/catalog";
 import { migrate, newSave, type Save } from "./save";
 import { saveStorage } from "./storage";
@@ -80,12 +81,23 @@ async function readSave(): Promise<void> {
   useGame.setState({ saveRead: true });
 }
 
+/** A card that is no longer in the catalogue leaves the teams; the player's collection keeps its entry. */
+function pruneSquads(catalog: Catalog): void {
+  const { foot } = useGame.getState().save.squads;
+  let kept = foot;
+  for (const id of [...foot.xi, ...foot.bench]) {
+    if (id !== null && !catalog.byId.has(id)) kept = removeCard(kept, id);
+  }
+  if (kept !== foot) useGame.getState().update((s) => ({ ...s, squads: { ...s.squads, foot: kept } }));
+}
+
 /** Reads the save, then the catalogue. After a failure it can be called again: the save is read once only. */
 export async function initGame(): Promise<void> {
   useGame.setState({ failed: false });
   try {
     if (!useGame.getState().saveRead) await readSave();
     const catalog = await loadCatalog();
+    pruneSquads(catalog);
     useGame.setState({ catalog, ready: true });
   } catch (e) {
     useGame.setState({ failed: true });

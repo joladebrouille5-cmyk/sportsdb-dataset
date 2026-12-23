@@ -65,6 +65,27 @@ describe("save", () => {
     expect(repaired.c2).not.toBe(repaired.c1);
     expect(contrast(repaired.c3, repaired.c1)).toBeGreaterThanOrEqual(3);
   });
+  it("une sauvegarde neuve a un 4-3-3 vide", () => {
+    expect(newSave(0).squads.foot).toEqual({ formation: "4-3-3", xi: Array(11).fill(null), bench: Array(5).fill(null) });
+  });
+  it("une équipe composée survit à l'aller-retour", () => {
+    const foot = { formation: "3-5-2" as const, xi: ["a", ...Array(9).fill(null), "b"], bench: [null, "c", null, null, null] };
+    const s = { ...newSave(5), squads: { foot } };
+    expect(importSave(exportSave(s))).toEqual(s);
+  });
+  it("répare une équipe abîmée sans perdre le reste", () => {
+    const foot = { formation: "2-3-5", xi: ["a", 4, "a", "b"], bench: ["b", "c", "", "d", "e", "f", "g"] };
+    const s = migrate({ ...newSave(5), coins: 77, squads: { foot } });
+    expect(s.squads.foot).toEqual({
+      formation: "4-3-3",
+      xi: ["a", null, null, "b", ...Array(7).fill(null)],
+      bench: [null, "c", null, "d", "e"],
+    });
+    expect(s.coins).toBe(77);
+    for (const squads of [undefined, 3, {}, { foot: [] }, { foot: { xi: "a" } }]) {
+      expect(migrate({ ...newSave(5), squads }).squads).toEqual(newSave(5).squads);
+    }
+  });
   it("oublie un club sans nom, sans perdre le reste", () => {
     for (const club of [undefined, 3, {}, { ...CLUB, name: "   " }, { ...CLUB, name: 8 }]) {
       const s = migrate({ ...newSave(5), coins: 77, club });
