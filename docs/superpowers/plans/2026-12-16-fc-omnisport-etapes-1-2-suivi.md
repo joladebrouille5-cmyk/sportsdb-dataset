@@ -402,3 +402,22 @@ Task 17: fix round 1/5 (2 addressed, 0 open — sound of the hurrying touch, wil
 Task 17: minor (deferred): the layers stay ready while the opening waits for the player's touch (13 and 7 elements)
 Task 17: minor (carried to T25): perf of the cut measured from 0 to 25 % of slow frames from one hour to the next on this machine, old code included; to measure again, and on a real phone
 Task 17: complete (commits ddf6ed5..b1d5868, review clean after 1 round)
+Task 18: BASE 8e44972, implementer dispatched 14:38 UTC 
+Task 18: implementer DONE_WITH_CONCERNS (2b14ca8, 536/536, checked and pushed; balance on target for seeds 1 to 4; 0.25 ms a match); read by the controller; rulings 9 to 16 of the T18 notes sent back before the review
+Ruling: ratings and player of the match per side, `cards` on an option, `penalty` on a chance, `tactics` getter — the same card can be in both teams all season; the screens need the faces and the true tactics — types changed before anything uses them
+Ruling: no option without an effect, effects that tell the truth, ratings that vary without an event (±0.7) — a choice that does nothing and eight players on 6.0 would read as fake content — cheap to tune
+Ruling: T19 (commentary) goes to the most capable model — « textes de robot » is one of the four things to avoid, and the task is almost only French writing — costs a little more usage
+Task 18: implementer stopped by the usage limit during rulings 9 to 16 (work kept, uncommitted, 37/37); same agent resumed 23 Dec 18:39 UTC
+Task 18: rulings 9 to 16 applied (6ba5e02, 555/555, balance unchanged on seeds 1 to 4), checked and pushed; review dispatched on 8e44972..6ba5e02
+Task 18: review of 8e44972..6ba5e02: 1 Important (the injury decision says « Poste pour poste » for a player out of position, 47 % of the cases measured), sent back (fix round 1); quality otherwise praised
+Task 18: ⚠️ resolved: tests, tsc and timing re-run by the controller on the same code (37/37 before the last commit, 9.6 s in all); narrow margins accepted (ruling 9)
+Task 18: minor (carried to T19): ratings.ts takes a player's role from the card's own position, forces from the slot: a forward at centre-back is rated as a forward
+Task 18: minor (carried to T19): forces.ts imports fatigueFactor and slotPos from decisions.ts: they belong in forces.ts
+Task 18: minor (deferred): no test for the best defender putting the gloves on
+Task 18: minor (deferred): balance.test.ts simulates its table at module load, outside any test
+Task 18: minor (deferred): sim.ts still 506 lines, ballPath could be its own module
+Task 18: fix round 1 committed (12ac3b2, 556/556, seed 1 table identical), checked and pushed; src/match re-run by the controller, 43/43; scoped re-review dispatched on 6ba5e02..12ac3b2
+Task 18: fix round 1/5 (2 addressed, 0 open; commits 6ba5e02..12ac3b2)
+Task 18: minor (deferred): with an outfield player in goal, the three injury options show the same effect (their labels still name the posture)
+Task 18: minor (carried to T19): on an injury, « Plus offensif » and « Plus défensif » compare with the neutral replacement, not with the player who leaves
+Task 18: complete (commits 8e44972..12ac3b2, review clean)
