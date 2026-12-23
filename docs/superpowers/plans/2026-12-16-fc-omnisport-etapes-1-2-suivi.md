@@ -379,3 +379,26 @@ Task 16: minor (deferred): a damaged `best` of a pending pack falls back to its 
 Task 16: minor (deferred): the welcome line-up of football sits in the shared packs.ts; move it with the second sport
 Task 16: minor (deferred): no test that the rarities drawn follow `odds` for a pack without a minimum
 Task 16: complete (commits 5fe709c..6b124c0, review clean)
+Task 17: dispatched (base ddf6ed5, implementer on [modèle]: the signature moment of the game) with task-17-brief.md + task-17-notes.md + common-notes.md
+Task 17: implementer stopped by the 5-hour usage limit (resets 10:30 UTC) before its report; six commits 19859aa..6ce47b9 checked by the controller (no key, no network call, 458 tests, tsc and build clean) and pushed; same agent resumed at 10:40 UTC for the report and one finding on the captures
+Task 17: film of the Élite opening and view of the four packs sent to the user (state 6ce47b9, before the review); finding of the controller sent to the implementer: « Touche le pack pour l'ouvrir » unreadable over the chalk
+Ruling: the opening is revised before the review (sections A to F of the T17 notes): the top strip is cut with the finger (a touch does it too), the cards rise one by one from the weakest to the best, the clues come before the last one — requested change; the clues, the silence and the turn are kept — the summary, the store and the proofs do not move
+Task 17: revised opening (ef75a4e, eb01ef3) looked at by the controller: matches the request; two small defects sent to the implementer (gold hairline at the mouth on the captures, straight edge of a layer in the backdrop); film v2 of the Élite sent to the user
+Task 17: implementer stopped by the usage limit again before its report; db50ff6..e6f5573 checked (no key, no network call) and pushed; the controller re-ran pack-preuves: all the proofs pass, one check fails (the flakes' canvas 16 px past the top at 360×640); same agent resumed at 13:46 UTC
+Task 17: implementer DONE_WITH_CONCERNS (513/513, tsc and build clean, pack-preuves and pack-elite pass); 26dc70f checked and pushed; captures looked at by the controller: hairline and straight edge gone
+Ruling: two flakes canvases on the opening, and the pouch goes down once open — a small canvas costs less than repainting the screen; a large card needs the room on a 640 px phone — cheap to undo
+Task 17: to try on a real phone (T25, T26): feel of the cut, vibrations, sound of the foil
+Spec 9.3 and the plan (T17, T24) follow the revised opening; brief of T24 written again
+Task 17: review of ddf6ed5..26dc70f: quality approved, no Critical or Important; spec gaps: no sound on the touch that hurries a step, permanent will-change (fix round 1), soft lights over 1.25×
+Ruling: soft light without detail (glow, beam, shade) is exempt from the 1.25× rule — the rule is there against blurred photos, badges and prints — cheap to undo (render the pictures larger)
+Ruling: a card of the team shows why it cannot be sold on its own screen, without opening a sheet — one gesture less for the same information
+Task 17: ⚠️ resolved: Season → Club filmed by the controller frame by frame, every .screen isolated, no title of the season over the hub; kit, hub, collection, squad re-run on 26dc70f: no failure (kit and hub had not started the first time: one Vite server at a time)
+Task 17: ⚠️ carried to T25/T26: feel of the cut, vibrations, sound and 60 images/s on a real phone
+Task 17: minor (deferred): « Le prochain dans » counts to midnight when freePackDay is later than today (clock set back): wrong text, no extra pack (carried to T23, which opens Store.tsx)
+Task 17: minor (deferred): a waiting pack whose cards have all left the catalogue stays on the shelf for good (carried to T25, hard cases)
+Task 17: minor (deferred): scenarios-packs.cjs:239 accepts either count of opened packs
+Task 17: minor (deferred): buildOpening is one function of about 350 lines, the cut gesture is inline in PackOpening.tsx (465 lines)
+Task 17: fix round 1/5 (2 addressed, 0 open — sound of the hurrying touch, will-change only while something moves; commits 0aebbdb..b1d5868)
+Task 17: minor (deferred): the layers stay ready while the opening waits for the player's touch (13 and 7 elements)
+Task 17: minor (carried to T25): perf of the cut measured from 0 to 25 % of slow frames from one hour to the next on this machine, old code included; to measure again, and on a real phone
+Task 17: complete (commits ddf6ed5..b1d5868, review clean after 1 round)
