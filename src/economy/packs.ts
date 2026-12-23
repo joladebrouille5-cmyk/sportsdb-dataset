@@ -56,7 +56,9 @@ export interface PendingPack {
 }
 
 /** One Classique in this many, at the latest, holds an Élite. */
-const PITY = 15;
+export const PITY = 15;
+/** How many Classiques at most until one holds an Élite, that one included, after `pity` without. */
+export const classiquesToElite = (pity: number): number => Math.max(1, PITY - pity);
 const RARITIES: Rarity[] = [0, 1, 2, 3];
 
 /** Lowest rarity, then lowest note, first. */
@@ -182,14 +184,17 @@ export function buyPack(s: Save, pack: PackId, rng: Rng, cat: Catalog, now: numb
   return addPack(s, def, rng, cat, now);
 }
 
-/** One free pack a day. A day at or before the last one claimed gives nothing: the clock was set back. */
+/** Whether the free pack of the day is there. A day at or before the last one claimed: the clock was set back. */
+export function freePackReady(freePackDay: string | null, now: Date): boolean {
+  if (Number.isNaN(now.getTime())) return false;
+  return freePackDay === null || dayKey(now) > freePackDay;
+}
+
+/** One free pack a day. */
 export function claimFreePack(s: Save, rng: Rng, cat: Catalog, now: Date): Save {
-  if (Number.isNaN(now.getTime())) return s;
-  const today = dayKey(now);
-  const last = s.economy.freePackDay;
-  if (last !== null && today <= last) return s;
+  if (!freePackReady(s.economy.freePackDay, now)) return s;
   const next = addPack(s, PACKS.gratuit, rng, cat, now.getTime());
-  return next === s ? s : { ...next, economy: { ...next.economy, freePackDay: today } };
+  return next === s ? s : { ...next, economy: { ...next.economy, freePackDay: dayKey(now) } };
 }
 
 /**
