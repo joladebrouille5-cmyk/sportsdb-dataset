@@ -79,9 +79,10 @@ describe("autoBuild", () => {
     expect(s.xi.slice(1, 5)).toEqual(["p1", "p3", "p2", "p4"]);
   });
   it("ne fait jamais entrer un joueur de champ dans les cages, ni sortir le gardien, pour le collectif", () => {
-    const other = { club: "x", league: "x", nation: "x" };
-    const cards = [...eleven().map((c) => (c.pos === "G" ? { ...c, ...other } : c)), card("mate", "DC", 80)];
-    expect(xiOf(cards).xi[0]).toBe("p0");
+    // So weak a goalkeeper that the 5 points protect nothing: in goal, a team mate would be worth 72, over 45.
+    const keeper = { ...card("gk", "G", 50), club: "x", league: "x", nation: "x" };
+    const cards = [...eleven().filter((c) => c.pos !== "G"), keeper, card("mate", "DC", 90)];
+    expect(xiOf(cards).xi[0]).toBe("gk");
   });
   /** Note × fit of the player at a slot. */
   const worth = (cat: Catalog, f: FormationId, id: string, i: number) =>
