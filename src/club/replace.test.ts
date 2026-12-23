@@ -80,6 +80,17 @@ describe("candidatesFor", () => {
     expect(rank("near")).toBeLessThan(rank("far"));
     expect(list[rank("near")]!.gain).toBeGreaterThan(list[rank("best")]!.gain);
   });
+  it("un joueur bien plus faible ne passe pas devant pour un lien de plus, à note d'équipe égale", () => {
+    // Both leave the team's rating where it is: only the weak one shares p10's country.
+    const good = card("good", "BU", 75);
+    const weak = card("weak", "BU", 56, { nation: "fr" });
+    const all = [...starters, good, weak];
+    const list = candidatesFor(s, xi(9), all, catalogOf(all));
+    const at = (id: string) => list.findIndex((c) => c.card.id === id);
+    expect(list[at("weak")]!.dNote).toBe(list[at("good")]!.dNote);
+    expect(list[at("weak")]!.dChem).toBeGreaterThan(list[at("good")]!.dChem);
+    expect(at("good")).toBeLessThan(at("weak"));
+  });
   it("propose toutes les cartes du club sauf l'occupant, avec leur place actuelle", () => {
     const list = candidatesFor(s, xi(9), owned, cat);
     expect(list).toHaveLength(owned.length - 1);

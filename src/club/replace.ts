@@ -7,14 +7,24 @@ import { chemistryFactor, lineUpChemistry } from "./chemistry";
 import { fit, FORMATIONS } from "./formations";
 import { placeCard, squadNote, type Squad, type SlotRef } from "./squad";
 
-/** What a squad is worth: its rating, its collectif, and the two together, as the pitch counts them. */
+/**
+ * What a squad is worth: its rating and its collectif, as the screen shows them, and `value`, what places and cards
+ * are ranked by: the mean over the eleven places of note × fit (0 for an empty one), weighted by the collectif.
+ * Not the team's rating, which gives the stars more say and is rounded: one weak player hardly moves it, so that a
+ * link more would put him above a far better one.
+ */
 export interface Rating { note: number; chem: number; value: number }
 
 export function rateSquad(s: Squad, cat: Catalog): Rating {
   const note = squadNote(s, cat);
   const cards = s.xi.map((id) => (id === null ? null : cat.byId.get(id)));
   const chem = lineUpChemistry(s.formation, cards).total;
-  return { note, chem, value: note * chemistryFactor(chem) };
+  // In tenths, as whole numbers: two line-ups of the same worth compare as equal.
+  const tenths = FORMATIONS[s.formation].reduce((sum, { pos }, i) => {
+    const card = cards[i];
+    return card ? sum + Math.round(card.note * fit(card, pos) * 10) : sum;
+  }, 0);
+  return { note, chem, value: (tenths / (s.xi.length * 10)) * chemistryFactor(chem) };
 }
 
 export function findSlot(s: Squad, cardId: string): SlotRef | null {

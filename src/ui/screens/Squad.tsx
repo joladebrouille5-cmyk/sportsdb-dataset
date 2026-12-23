@@ -68,7 +68,12 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
   /** The place another screen asked to see, ringed for a moment. */
   const [shown, setShown] = useState<SlotRef | null>(null);
   const [drawAfter, setDrawAfter] = useState(DRAW_AFTER_ENTRANCE);
-  const onSlot = useCallback((ref: SlotRef) => setOpen(ref), []);
+  /** The sheet closes on a choice or a removal, which are heard and felt for themselves. */
+  const [answered, setAnswered] = useState(false);
+  const onSlot = useCallback((ref: SlotRef) => {
+    setAnswered(false);
+    setOpen(ref);
+  }, []);
   // Gone to another screen, the sheet does not stay over it.
   useEffect(() => {
     if (left) setOpen(null);
@@ -124,6 +129,7 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
   };
 
   const choose = (ref: SlotRef, cardId: string) => {
+    setAnswered(true);
     setOpen(null);
     sound.play("card_flip", { volume: 0.8 });
     haptic("medium");
@@ -131,6 +137,7 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
   };
 
   const remove = (cardId: string) => {
+    setAnswered(true);
     setOpen(null);
     play((now) => removeCard(now, cardId), { delay: SHEET_AWAY });
   };
@@ -195,7 +202,7 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
         </div>
         <Bench squad={squad} cat={catalog} selected={open ?? shown} onSlot={onSlot} onAuto={auto} />
       </div>
-      <Sheet open={open !== null} onClose={() => setOpen(null)} title={open && squad[open.zone][open.index] ? "Remplacer" : "Choisir un joueur"}>
+      <Sheet open={open !== null} silentClose={answered} onClose={() => setOpen(null)} title={open && squad[open.zone][open.index] ? "Remplacer" : "Choisir un joueur"}>
         {open && (
           <SquadSheet
             slot={open}

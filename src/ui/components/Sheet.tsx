@@ -44,6 +44,8 @@ export interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** This close is the answer to a gesture that has its own sound and vibration: the sheet adds none. */
+  silentClose?: boolean;
   children: ReactNode;
 }
 
@@ -51,7 +53,7 @@ export interface SheetProps {
  * Panel that slides up from the bottom of the phone, above every screen. Closed by dragging it down, by the
  * scrim, by its close button, by Escape or by the Android back button; the content stays clear of the system bar.
  */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, silentClose = false, children }: SheetProps) {
   const reduce = useReducedMotion();
   const drag = useDragControls();
   const titleId = useId();
@@ -65,6 +67,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   useEffect(() => {
     if (wasOpen.current === open) return;
     wasOpen.current = open;
+    if (!open && silentClose) return;
     sound.play("swap", open ? { volume: 0.8 } : { volume: 0.55, rate: 0.88 });
     haptic(open ? "light" : "selection");
   }, [open]);
