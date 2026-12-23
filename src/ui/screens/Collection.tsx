@@ -19,6 +19,7 @@ import { ClubBadge } from "../components/ClubBadge";
 import { Flag } from "../components/Flag";
 import { closeOnBack } from "../components/Sheet";
 import { TopBar } from "../components/TopBar";
+import { createPace } from "./pace";
 import "./collection.css";
 
 const COLUMNS = 3;
@@ -30,44 +31,10 @@ const OVERSCAN = 3;
 /** More rows than a phone ever mounts: their places in the list are given out in turn. */
 const ROW_POOL = 16;
 
-/** Past this speed, in pixels a second, the list only shows sketches: nobody reads a card going by that fast. */
-const RUSHING = 1500;
-
 const number = new Intl.NumberFormat("fr-FR");
 
-/* --- Drawing the cards at the pace of the list ------------------------------------------------------------------
- * Drawing a card takes a slow phone more than a frame. A place mounted while the list moves shows a sketch of the
- * card first (a few boxes), and the sketches are drawn in full one per frame, as soon as the list is slow enough.
- */
-
-const pace = { moving: false, rushing: false, y: 0, time: 0 };
-/** The places still sketched, the oldest first. */
-const sketches = new Set<() => void>();
-let drawing = 0;
-
-/** Draws one sketched place per frame while the list is not rushing. */
-function draw(): void {
-  if (drawing || pace.rushing || sketches.size === 0) return;
-  drawing = requestAnimationFrame(() => {
-    drawing = 0;
-    const [next] = sketches;
-    if (next && !pace.rushing) {
-      sketches.delete(next);
-      next();
-    }
-    draw();
-  });
-}
-
-/** Reads the list's speed from where it is now. */
-function follow(y: number): void {
-  const now = performance.now();
-  // A first move, or one after a rest, has no speed yet.
-  const elapsed = now - pace.time;
-  pace.rushing = elapsed < 200 && (Math.abs(y - pace.y) / Math.max(elapsed, 8)) * 1000 > RUSHING;
-  pace.y = y;
-  pace.time = now;
-}
+/** The album's cards are drawn as the list allows (pace.ts). */
+const pace = createPace();
 
 /* --- What the screen is showing: kept while a card is open, and from one visit to the next ---------------------- */
 
@@ -580,8 +547,7 @@ function Grid({ catalog, owned, cards, view }: GridProps) {
   pace.moving = moving;
   useEffect(() => {
     if (moving) return;
-    pace.rushing = false;
-    draw();
+    pace.settle();
   }, [moving]);
   const searching = useView((v) => v.searching);
 
@@ -596,8 +562,7 @@ function Grid({ catalog, owned, cards, view }: GridProps) {
         if (restored.current) leftAt = y;
         if (arriving.current !== null && Math.abs(y - arriving.current) < 2) return;
         arriving.current = null;
-        follow(y);
-        draw();
+        pace.follow(y);
       }}
     >
       {/* The search has the screen to itself: the tally would push its results under the keyboard. */}
@@ -661,27 +626,14 @@ function preload(src: string): void {
 /** One place of the album: a card of the club, or the shape of a player still to get. */
 const Cell = memo(function Cell({ card, owned }: { card: Card; owned: boolean }) {
   const pressed = usePressed();
-  // Which card this place has drawn: it is given another one as the list moves.
-  const [drawn, setDrawn] = useState(() => (pace.moving ? "" : card.id));
-  if (!pace.moving && drawn !== card.id) setDrawn(card.id);
-  const sketched = pace.moving && drawn !== card.id;
-  /** Drawn after a sketch: it comes in with a short fade. */
-  const filled = useRef("");
-  if (sketched) filled.current = card.id;
-  useEffect(() => {
-    if (drawn === card.id) return;
-    const fill = () => setDrawn(card.id);
-    sketches.add(fill);
-    draw();
-    return () => void sketches.delete(fill);
-  }, [drawn, card.id]);
+  const { sketched, filled } = pace.useSketch(card.id);
   return (
     <button
       type="button"
       className="col-cell"
       data-card={card.id}
       data-owned={owned || undefined}
-      data-filled={(filled.current === card.id && !sketched) || undefined}
+      data-filled={filled || undefined}
       aria-label={`${card.name}, ${card.note}, ${RARITY_NAMES[card.rarity]}, ${owned ? "dans ton club" : "à trouver"}`}
       onClick={() => {
         tick();

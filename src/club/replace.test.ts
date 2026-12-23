@@ -60,8 +60,25 @@ describe("candidatesFor", () => {
     expect(linked.dNote).toBe(0);
     expect(linked.dChem).toBe(squadChemistry(placeCard(s, "mate", xi(9)), cat).total);
     expect(linked.dChem).toBeGreaterThan(0);
-    for (let i = 1; i < list.length; i++) expect(list[i - 1]!.gain).toBeGreaterThanOrEqual(list[i]!.gain);
-    expect(list[list.length - 1]!.gain).toBeLessThan(0);
+    for (let i = 1; i < list.length; i++) {
+      if (list[i - 1]!.fit === list[i]!.fit) expect(list[i - 1]!.gain).toBeGreaterThanOrEqual(list[i]!.gain);
+    }
+    expect(list.some((c) => c.gain < 0)).toBe(true);
+  });
+  it("ceux du poste d'abord, puis les postes voisins, puis les autres, même quand ils rapportent plus", () => {
+    // For the centre back of the 4-3-3: a weak man of the position, a neighbour and a great striker.
+    const own = card("own", "DC", 66);
+    const near = card("near", "MDC", 99);
+    const far = card("far", "BU", 97);
+    const best = card("best", "DC", 84);
+    const all = [...starters, own, near, far, best];
+    const list = candidatesFor(s, xi(3), all, catalogOf(all));
+    expect(list.map((c) => c.fit)).toEqual(list.map((c) => c.fit).sort((a, b) => b - a));
+    expect(list[0]!.card.id).toBe("best");
+    const rank = (id: string) => list.findIndex((c) => c.card.id === id);
+    expect(rank("own")).toBeLessThan(rank("near"));
+    expect(rank("near")).toBeLessThan(rank("far"));
+    expect(list[rank("near")]!.gain).toBeGreaterThan(list[rank("best")]!.gain);
   });
   it("propose toutes les cartes du club sauf l'occupant, avec leur place actuelle", () => {
     const list = candidatesFor(s, xi(9), owned, cat);

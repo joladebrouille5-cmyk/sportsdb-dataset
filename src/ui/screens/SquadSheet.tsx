@@ -5,14 +5,15 @@ import { FORMATIONS } from "../../club/formations";
 import { candidatesFor, type Candidate } from "../../club/replace";
 import type { SlotRef, Squad } from "../../club/squad";
 import type { Card, Catalog } from "../../data/catalog";
-import { haptic } from "../../fx/haptics";
-import { sound } from "../../fx/sound";
 import { Button, usePressed } from "../components/Button";
+import { createPace } from "./pace";
 
 /** Height of a candidate's row, in pixels: the same in squad.css. */
 const ROW = 66;
 /** More rows than a phone ever mounts: their places in the list are given out in turn. */
 const ROW_POOL = 28;
+/** The rows' faces are drawn as the list allows (pace.ts). */
+const pace = createPace();
 
 export interface SquadSheetProps {
   slot: SlotRef;
@@ -119,9 +120,26 @@ function Candidates({ list, squad, cat, onChoose }: CandidatesProps) {
   const latest = useRef(onChoose);
   latest.current = onChoose;
   const take = useCallback((cardId: string) => latest.current(cardId), []);
+  const moving = virtual.isScrolling;
+  // Set while rendering: the rows of this very render read it.
+  pace.moving = moving;
+  useEffect(() => {
+    if (!moving) pace.settle();
+  }, [moving]);
+  // A list that scrolls fills its sheet, and the sheet then covers the team: not drawn while the list moves, it
+  // gives the list its frames (squad.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-list-moving", moving);
+    return () => document.documentElement.removeAttribute("data-list-moving");
+  }, [moving]);
 
   return (
-    <div ref={scroller} className="sq-list" style={{ "--count": list.length } as CSSProperties}>
+    <div
+      ref={scroller}
+      className="sq-list"
+      style={{ "--count": list.length } as CSSProperties}
+      onScroll={(e) => pace.follow(e.currentTarget.scrollTop)}
+    >
       <div style={{ height: virtual.getTotalSize(), position: "relative" }}>
         {virtual.getVirtualItems().map((row, _, mounted) => (
           <Row
@@ -153,36 +171,40 @@ interface RowProps {
 const Row = memo(function Row({ candidate, where, top, onChoose }: RowProps) {
   const { card, dNote, dChem, at, fit } = candidate;
   const pressed = usePressed();
+  const { sketched } = pace.useSketch(card.id);
   return (
     <button
       type="button"
       className="sq-row"
       data-candidate={card.id}
       data-in={at ? "" : undefined}
+      data-sketch={sketched || undefined}
       style={{ transform: `translateY(${top}px)` }}
-      onClick={() => {
-        haptic("selection");
-        sound.play("tap");
-        onChoose(card.id);
-      }}
+      // The choice has its own sound and vibration (Squad.tsx).
+      onClick={() => onChoose(card.id)}
       {...pressed}
     >
-      <Portrait card={card} />
+      {/* A sketch keeps the face's chip and leaves the photo for later. */}
+      {sketched ? <span className="sq-face" data-rarity={card.rarity} aria-hidden="true" /> : <Portrait card={card} />}
       <span className="sq-note">
         <span className="sq-figure display num">{card.note}</span>
-        <span className="sq-pos display" data-out={fit < 1 || undefined}>
-          {card.pos}
-          {fit < 1 && <span className="sr-only"> hors poste</span>}
-        </span>
+        {!sketched && (
+          <span className="sq-pos display" data-out={fit < 1 || undefined}>
+            {card.pos}
+            {fit < 1 && <span className="sr-only"> hors poste</span>}
+          </span>
+        )}
       </span>
       <span className="sq-who">
         <span className="sq-name display display-line">{card.short}</span>
-        <span className="sq-where display-line">{where}</span>
+        {!sketched && <span className="sq-where display-line">{where}</span>}
       </span>
-      <span className="sq-gain num">
-        <Difference value={dNote} unit="note" />
-        <Difference value={dChem} unit="collectif" />
-      </span>
+      {!sketched && (
+        <span className="sq-gain num">
+          <Difference value={dNote} unit="note" />
+          <Difference value={dChem} unit="collectif" />
+        </span>
+      )}
     </button>
   );
 });

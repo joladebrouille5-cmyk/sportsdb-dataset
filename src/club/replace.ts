@@ -41,8 +41,9 @@ export interface Candidate {
 const collator = new Intl.Collator("fr");
 
 /**
- * Every card of the club but the one in the place, the most useful to the team first. Equal gains: the best
- * for the position, then the highest rating.
+ * Every card of the club but the one in the place. Those of the position come first, then those of a
+ * neighbouring one, then the others; in each group, the most useful to the team first. Equal gains: the best
+ * for the position, then the highest rating. The bench has no position: one group, everyone in it.
  */
 export function candidatesFor(s: Squad, ref: SlotRef, owned: Card[], cat: Catalog): Candidate[] {
   const now = rateSquad(s, cat);
@@ -67,9 +68,9 @@ export function candidatesFor(s: Squad, ref: SlotRef, owned: Card[], cat: Catalo
     })
     .sort(
       (a, b) =>
-        b.gain - a.gain ||
-        b.card.note * b.fit - a.card.note * a.fit ||
         b.fit - a.fit ||
+        b.gain - a.gain ||
+        b.card.note - a.card.note ||
         collator.compare(a.card.name, b.card.name),
     );
 }

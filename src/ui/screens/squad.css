@@ -78,7 +78,7 @@
   flex: none;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  height: 40px;
+  height: 44px;
   margin: 0 calc(var(--sp-8) + var(--safe-right)) var(--sp-8) calc(var(--sp-8) + var(--safe-left));
   background: rgb(6 18 15 / 0.76);
 }
@@ -98,7 +98,11 @@
   font-weight: 750;
   letter-spacing: 0.02em;
   color: var(--ivory-2);
-  transition: color var(--dur-fast);
+  transition: color var(--dur-fast), scale var(--spring-ui-dur) var(--spring-ui);
+}
+.squad-forms button[data-pressed] {
+  scale: 0.92;
+  background: rgb(244 239 228 / 0.16);
 }
 .squad-forms button[aria-pressed="true"] {
   color: var(--ink);
@@ -114,6 +118,10 @@
 .squad[data-sheet] .pitch-beam,
 .squad[data-sheet] .pitch-chosen {
   display: none;
+}
+
+[data-list-moving] .squad[data-sheet] .squad-scroll {
+  visibility: hidden;
 }
 
 /* --- Pitch and bench ------------------------------------------------------------------------------------------ */
@@ -169,7 +177,7 @@
   font-size: var(--fs-18);
 }
 .squad .squad-auto {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--sp-16);
 }
 .squad-auto .btn-label {
@@ -224,10 +232,15 @@
 
 /* --- The sheet « Remplacer » ----------------------------------------------------------------------------------- */
 
+/* The list runs to the bottom edge of the screen: the sheet's own foot is left out, and kept at the end of the list. */
+.sheet-body:has(> .sq-sheet) {
+  padding-bottom: 0;
+}
 .sq-sheet {
+  --sq-foot: calc(var(--sp-12) + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 150px);
+  max-height: calc(100dvh - var(--safe-top) - 126px);
 }
 .sq-current {
   flex: none;
@@ -253,13 +266,20 @@
 }
 .sq-list {
   flex: 0 1 auto;
-  height: calc(var(--count) * 66px);
+  height: calc(var(--count) * 66px + var(--sq-foot));
+  padding-bottom: var(--sq-foot);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   /* Opaque and on its own layer: scrolling it paints nothing else. */
   background: var(--ink-2);
   will-change: transform;
+}
+/* Under the rows, their shapes: where a hard fling outruns them, rows are still seen. */
+.sq-list > div {
+  background:
+    linear-gradient(transparent 7px, rgb(244 239 228 / 0.08) 7px 59px, transparent 59px) 0 0 / 44px 66px repeat-y,
+    linear-gradient(transparent 26px, rgb(244 239 228 / 0.08) 26px 40px, transparent 40px) 92px 0 / 108px 66px repeat-y;
 }
 .sq-row {
   position: absolute;
@@ -271,10 +291,11 @@
   align-items: center;
   gap: var(--sp-8);
   border-bottom: 1px solid var(--line);
+  background: var(--ink-2);
   text-align: left;
 }
 .sq-row[data-pressed] {
-  background: rgb(244 239 228 / 0.1);
+  background: color-mix(in oklab, var(--ivory) 10%, var(--ink-2));
 }
 .sq-face {
   flex: none;
@@ -370,5 +391,5 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sp-16);
-  padding: var(--sp-16) 0 var(--sp-8);
+  padding: var(--sp-16) 0 calc(var(--sp-24) + var(--safe-bottom));
 }

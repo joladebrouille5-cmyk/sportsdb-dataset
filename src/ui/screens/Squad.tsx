@@ -32,6 +32,8 @@ const DRAW_AFTER = 360;
 const DRAW_AFTER_ENTRANCE = 560;
 
 const change = (next: Team) => useGame.getState().update((s) => ({ ...s, squads: { ...s.squads, foot: next } }));
+/** Runs `work` once the frame that answers the finger has been painted: laying out a new team takes several. */
+const afterPaint = (work: () => void) => void requestAnimationFrame(() => setTimeout(work));
 
 /** The player's football team: the eleven on the pitch, the collectif between them, and the bench. */
 export function Squad() {
@@ -77,45 +79,60 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
   const hush = () => ticks.current.splice(0).forEach(clearTimeout);
   useEffect(() => hush, []);
 
-  /** Plays the way from the team on view to `next`. */
-  const play = (next: Team, { delay = 0, order, step = 0 }: { delay?: number; order?: string[]; step?: number } = {}) => {
-    if (next === squad) return;
-    hush();
-    setShown(null);
-    setDrawAfter(DRAW_AFTER + delay + (order?.length ?? 0) * step);
-    take({ delay, order, step });
-    change(next);
-  };
+  /**
+   * Plays the way from the team on view to the one `build` makes of it, after the press has been seen: the sheet
+   * starts to close, the formation's mark to slide.
+   */
+  const play = (
+    build: (now: Team) => Team,
+    { delay = 0, order, step = 0 }: { delay?: number; order?: (now: Team, next: Team) => string[]; step?: number } = {},
+  ) =>
+    afterPaint(() => {
+      const now = useGame.getState().save.squads.foot;
+      const next = build(now);
+      if (next === now) return;
+      hush();
+      setShown(null);
+      const moved = order?.(now, next);
+      setDrawAfter(DRAW_AFTER + delay + (moved?.length ?? 0) * step);
+      take({ delay, order: moved, step });
+      change(next);
+      if (moved && !reduce) {
+        ticks.current = moved.map((_, i) =>
+          setTimeout(() => sound.play("card_flip", { volume: 0.4 }), i * step + 120),
+        );
+      }
+    });
 
   const pickFormation = (f: FormationId) => {
     sound.play("swap");
     haptic("light");
-    play(changeFormation(squad, f, catalog));
+    play((now) => changeFormation(now, f, catalog));
   };
 
   const auto = () => {
     if (cards.length === 0) return showToast("Ton club n’a pas encore de joueur.");
-    const next = autoBuild(cards, squad.formation, catalog);
-    if (sameSquad(next, squad)) return showToast("C’est déjà ton meilleur onze.");
-    const order = movedCards(squad, next);
-    play(next, { order, step: STEP });
-    if (!reduce) {
-      ticks.current = order.map((_, i) =>
-        setTimeout(() => sound.play("card_flip", { volume: 0.4 }), i * STEP + 120),
-      );
-    }
+    play(
+      (now) => {
+        const next = autoBuild(cards, now.formation, catalog);
+        if (!sameSquad(next, now)) return next;
+        showToast("C’est déjà ton meilleur onze.");
+        return now;
+      },
+      { order: movedCards, step: STEP },
+    );
   };
 
   const choose = (ref: SlotRef, cardId: string) => {
     setOpen(null);
     sound.play("card_flip", { volume: 0.8 });
     haptic("medium");
-    play(placeCard(squad, cardId, ref), { delay: SHEET_AWAY });
+    play((now) => placeCard(now, cardId, ref), { delay: SHEET_AWAY });
   };
 
   const remove = (cardId: string) => {
     setOpen(null);
-    play(removeCard(squad, cardId), { delay: SHEET_AWAY });
+    play((now) => removeCard(now, cardId), { delay: SHEET_AWAY });
   };
 
   // Asked from a card's screen: the list is on the place before the screen comes in.
@@ -249,26 +266,42 @@ function Figure({ label, value, gold = false }: { label: string; value: number; 
 
 /** The five formations on one line, the one played under an ivory block that slides. */
 function Formations({ current, onPick }: { current: FormationId; onPick: (f: FormationId) => void }) {
+  // The block leaves for the one touched at once, ahead of the team.
+  const [picked, setPicked] = useState(current);
+  useEffect(() => setPicked(current), [current]);
   return (
     <div className="squad-forms cut cut-line" role="group" aria-label="Formation">
       <span
         className="squad-forms-mark"
         aria-hidden="true"
-        style={{ transform: `translateX(${FORMATION_IDS.indexOf(current) * 100}%)` }}
+        style={{ transform: `translateX(${FORMATION_IDS.indexOf(picked) * 100}%)` }}
       />
       {FORMATION_IDS.map((f) => (
-        <button
+        <FormationButton
           key={f}
-          type="button"
-          className="num"
-          data-formation={f}
-          aria-pressed={f === current}
-          onClick={() => f !== current && onPick(f)}
-        >
-          {f}
-        </button>
+          formation={f}
+          chosen={f === picked}
+          onPress={() => {
+            if (f === picked) {
+              sound.play("tap");
+              haptic("selection");
+              return;
+            }
+            setPicked(f);
+            onPick(f);
+          }}
+        />
       ))}
     </div>
+  );
+}
+
+function FormationButton({ formation, chosen, onPress }: { formation: FormationId; chosen: boolean; onPress: () => void }) {
+  const pressed = usePressed();
+  return (
+    <button type="button" className="num" data-formation={formation} aria-pressed={chosen} onClick={onPress} {...pressed}>
+      {formation}
+    </button>
   );
 }
 

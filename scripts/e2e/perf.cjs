@@ -70,20 +70,31 @@ function scroll({ list, rows, content, speed, distance }) {
 }
 
 /**
- * Runs in the page: presses `selector` and times the frames of the second that follows. The first one holds what the
- * press computes.
+ * Runs in the page: presses `selector` and times the frames of the second that follows. The first one is what answers
+ * the finger. `moved` is the time until the frame that first shows something in another place (a card gone to
+ * another slot, a sheet come up) is done.
  */
 function press(selector) {
   return new Promise((resolve) => {
     const frames = [];
+    // Read from the elements' attributes: nothing is laid out to look at it.
+    const places = () =>
+      [...document.querySelectorAll("[data-slot], .sheet")]
+        .map((e) => `${e.dataset.flight}@${e.dataset.slot}${e.getAttribute("style") ?? ""}`)
+        .join();
     requestAnimationFrame((start) => {
       let last = start;
+      let seen = null;
+      let moved = null;
+      const before = places();
       document.querySelector(selector).click();
       const frame = (now) => {
         frames.push(now - last);
         last = now;
+        if (seen !== null && moved === null) moved = now - start;
+        if (seen === null && places() !== before) seen = now;
         if (now - start < 1200) requestAnimationFrame(frame);
-        else resolve(frames);
+        else resolve({ frames, moved });
       };
       requestAnimationFrame(frame);
     });
@@ -168,10 +179,10 @@ async function main() {
       console.log(`${name}, ${label} (processeur ralenti ${SLOWDOWN} fois, ${PHONE.width}×${PHONE.height}) :`);
 
       for (const [gesture, selector] of perf.gestures ?? []) {
-        const frames = await page.evaluate(press, selector);
+        const { frames, moved } = await page.evaluate(press, selector);
         const slow = frames.filter((f) => f > SLOW_FRAME_MS).length;
         console.log(
-          `  ${gesture} : ${frames.length} images, première ${n(frames[0])} ms, pire ${n(Math.max(...frames))} ms, ` +
+          `  ${gesture} : réponse ${n(frames[0])} ms, en route ${moved === null ? "jamais" : `${n(moved)} ms`}, ${frames.length} images, pire ${n(Math.max(...frames))} ms, ` +
             `au-delà de ${SLOW_FRAME_MS} ms : ${slow}`,
         );
         await page.waitForTimeout(600);
