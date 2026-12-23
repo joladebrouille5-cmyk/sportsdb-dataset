@@ -170,14 +170,15 @@ function addPack(s: Save, def: PackDef, rng: Rng, cat: Catalog, at: number): Sav
   };
 }
 
-/**
- * Buys a pack. The free pack of the day is claimed, not bought. The welcome pack is for a player who has
- * no card yet and none waiting.
- */
+/** The welcome pack is given once per club: to a player who has had no pack, has no card and none waiting. */
+const welcomed = (s: Save): boolean =>
+  s.economy.opened > 0 || Object.keys(s.owned).length > 0 || s.pending.some((p) => p.pack === "bienvenue");
+
+/** Buys a pack. The free pack of the day is claimed, not bought. */
 export function buyPack(s: Save, pack: PackId, rng: Rng, cat: Catalog, now: number): Save {
   const def = PACKS[pack];
   if (pack === "gratuit" || s.coins < def.price) return s;
-  if (pack === "bienvenue" && (Object.keys(s.owned).length > 0 || s.pending.some((p) => p.pack === pack))) return s;
+  if (pack === "bienvenue" && welcomed(s)) return s;
   return addPack(s, def, rng, cat, now);
 }
 

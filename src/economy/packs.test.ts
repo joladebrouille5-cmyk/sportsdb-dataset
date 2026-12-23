@@ -8,7 +8,7 @@ import type { Card, Catalog, FootPos, Rarity, RawCatalog } from "../data/types";
 import {
   buyPack, claimFreePack, PACKS, packRng, prunePending, revealPack, rollPack, rollWelcome, type PackDef,
 } from "./packs";
-import { quickSellValue } from "./wallet";
+import { quickSellValue, sellCard } from "./wallet";
 
 const cat = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8")) as RawCatalog);
 const DRAWS = 20_000;
@@ -220,6 +220,15 @@ describe("buyPack", () => {
     const opened = revealPack(s, "bienvenue-1", cat).save;
     expect(Object.keys(opened.owned)).toHaveLength(16);
     expect(buy(opened, "bienvenue")).toBe(opened);
+  });
+  it("le pack de bienvenue ne revient pas à qui a tout vendu, ni après un autre pack", () => {
+    let s = revealPack(buy(newSave(0), "bienvenue"), "bienvenue-1", cat).save;
+    for (const id of Object.keys(s.owned)) s = sellCard(s, id, cat);
+    expect(s.owned).toEqual({});
+    expect(s.pending).toEqual([]);
+    expect(buy(s, "bienvenue")).toBe(s);
+    const claimed = claim(newSave(0), day(10));
+    expect(buy(claimed, "bienvenue")).toBe(claimed);
   });
 });
 
