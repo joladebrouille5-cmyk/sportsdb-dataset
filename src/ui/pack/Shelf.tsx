@@ -24,6 +24,9 @@ const TURNED = 26;
 const CLOSER = 0.13;
 const DARKER = 0.66;
 
+/** The shelf has stopped when it has not moved for this long. */
+const STOPPED_MS = 200;
+
 /**
  * The packs side by side on the touchline. The finger scrolls them, natively; each one takes the light as it comes to
  * the middle, written straight to its style once a frame.
@@ -33,6 +36,7 @@ export function Shelf({ items, index, onIndex, onPress, gone, packRef }: ShelfPr
   const scroller = useRef<HTMLDivElement>(null);
   const places = useRef<(HTMLElement | null)[]>([]);
   const frame = useRef(0);
+  const stopped = useRef<ReturnType<typeof setTimeout>>();
   const latest = useRef({ index, onIndex, count: items.length });
   latest.current = { index, onIndex, count: items.length };
 
@@ -70,10 +74,19 @@ export function Shelf({ items, index, onIndex, onPress, gone, packRef }: ShelfPr
     return () => {
       window.removeEventListener("resize", onResize);
       cancelAnimationFrame(frame.current);
+      clearTimeout(stopped.current);
     };
   }, [goTo]);
 
+  /** The packs get layers of their own while they move: from the finger, ahead of the first step, to the stop. */
+  const moves = () => {
+    const el = scroller.current!;
+    el.dataset.moving = "";
+    clearTimeout(stopped.current);
+    stopped.current = setTimeout(() => delete el.dataset.moving, STOPPED_MS);
+  };
   const onScroll = () => {
+    moves();
     frame.current ||= requestAnimationFrame(draw);
     const { index, onIndex, count } = latest.current;
     const near = Math.max(0, Math.min(count - 1, Math.round(scroller.current!.scrollLeft / step())));
@@ -90,7 +103,7 @@ export function Shelf({ items, index, onIndex, onPress, gone, packRef }: ShelfPr
   };
 
   return (
-    <div ref={scroller} className="shelf" data-scroll-x="" onScroll={onScroll}>
+    <div ref={scroller} className="shelf" data-scroll-x="" onPointerDown={moves} onScroll={onScroll}>
       <div className="shelf-row">
         <span className="shelf-turf" aria-hidden="true" />
         {items.map((item, i) => (

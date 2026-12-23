@@ -42,10 +42,6 @@
 .op-veil {
   background: var(--ink);
 }
-.op-dark,
-.op-flash {
-  will-change: opacity;
-}
 
 /* The centre spot of the drawing, at 42 % of its height, stands at 80 % of the screen's. */
 .op-floor {
@@ -80,7 +76,6 @@
   height: calc(var(--pack-w) * 1.4526);
   margin: calc(var(--pack-w) * -0.7263) 0 0 calc(var(--pack-w) / -2);
   z-index: 1;
-  will-change: transform;
 }
 /* Over the cards that are still in it. */
 .op-pack--front {
@@ -124,7 +119,6 @@
   left: 0;
   width: 100%;
   height: calc(var(--u) * 17);
-  will-change: transform;
 }
 .op-hold {
   position: absolute;
@@ -133,12 +127,10 @@
   width: 100%;
   height: calc(var(--u) * 17.5);
   overflow: hidden;
-  will-change: transform;
 }
 .op-hold > div {
   height: 100%;
   overflow: hidden;
-  will-change: transform;
 }
 .op-hold img {
   width: 100%;
@@ -147,7 +139,6 @@
 .op-strip {
   position: absolute;
   inset: 0;
-  will-change: transform, opacity;
 }
 .op-strip > canvas {
   position: absolute;
@@ -155,7 +146,6 @@
   left: calc(var(--u) * -23);
   width: calc(var(--u) * 46);
   height: calc(var(--u) * 70);
-  will-change: transform;
 }
 /* The point of light where the foil gives way, and its streak. */
 .op-blade {
@@ -168,7 +158,6 @@
     radial-gradient(closest-side, #fff 30%, transparent) 50% 50% / 14% 26% no-repeat,
     radial-gradient(closest-side, rgb(255 250 232 / 0.9), transparent) 50% 50% / 100% 11% no-repeat,
     radial-gradient(closest-side, rgb(255 246 218 / 0.55), transparent) 50% 50% / 54% 100% no-repeat;
-  will-change: transform, opacity;
 }
 /* From 8 units over the cut to 14 under it; it opens from the cut. */
 .op-mouth {
@@ -178,7 +167,6 @@
   width: 100%;
   height: calc(var(--u) * 22);
   transform-origin: 50% 36.4%;
-  will-change: transform, opacity;
 }
 /* The cut is 12 units over the foot of its picture. */
 .op-glow {
@@ -188,7 +176,6 @@
   width: calc(var(--u) * 150);
   max-width: none;
   height: calc(var(--u) * 112);
-  will-change: transform, opacity;
 }
 /* A picture for the canvas only. */
 .op-inside {
@@ -234,7 +221,6 @@
   position: absolute;
   top: 44%;
   left: 50%;
-  will-change: transform, opacity;
 }
 /* A flag in the wind: its strips are placed by flag.ts, and all drawn on its one layer. */
 .op-flag {
@@ -327,7 +313,17 @@
   height: 100%;
   object-fit: cover;
 }
-/* On layers of their own while they fly, drawn at their largest; back to plain drawings in the summary. */
+/* What the timeline moves is on layers of its own as long as it plays (Opening, data-still), not once all is in place. */
+.opening:not([data-still]) :is(.op-dark, .op-flash) {
+  will-change: opacity;
+}
+.opening:not([data-still]) :is(.op-pack, .op-lip, .op-hold, .op-hold > div, .op-strip > canvas) {
+  will-change: transform;
+}
+.opening:not([data-still]) :is(.op-mouth, .op-glow, .op-strip, .op-blade, .op-clue) {
+  will-change: transform, opacity;
+}
+/* The cards too while they fly, drawn at their largest; back to plain drawings in the summary. */
 .opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show) {
   will-change: transform, opacity;
 }

@@ -107,9 +107,14 @@
 }
 .shelf-pack {
   position: relative;
+  /* In whole pixels: its shadow would step by one as the layer comes and goes. */
+  height: round(calc(var(--pack-w) * 1.4526), 1px);
   /* The foot of the pouch on the chalk: its picture has a margin of 3 in 154 under it. */
   margin-bottom: 30px;
   transform-origin: 50% 98%;
+}
+/* From the finger that lands on the shelf to its stop (Shelf.tsx). */
+.shelf[data-moving] .shelf-pack {
   will-change: transform;
 }
 .shelf-pack[data-gone] > * {

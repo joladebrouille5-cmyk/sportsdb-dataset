@@ -125,10 +125,13 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       },
     });
     const tl = opening.timeline;
+    // All is in place: nothing needs a layer of its own any more (pack-opening.css).
+    tl.eventCallback("onComplete", () => void (el.dataset.still = ""));
     played.current = opening;
     if (window.__fc) window.__fc.opening = tl;
     return () => {
       tl.kill();
+      delete el.dataset.still;
       if (window.__fc?.opening === tl) delete window.__fc.opening;
     };
   }, [stage, layout, plan, pack, catalog, reduced, burst, throwChips, chipsTop, turnTo]);
@@ -305,6 +308,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       turnTo("playing");
       tl.play();
     } else if (phaseNow.current === "playing") {
+      sound.play("tap", { volume: 0.4 });
       haptic("selection");
       tl.timeScale(HURRY);
     }
