@@ -2,6 +2,7 @@
  * What a coach can do during a match: the choices offered to the player, each with what it changes, and the changes the
  * computer makes on its own bench. Nothing here draws a random number.
  */
+import { chemistryFactor } from "../../../club/chemistry";
 import { fit, FORMATIONS } from "../../../club/formations";
 import type { Card, FootPos } from "../../../data/types";
 import type { DecisionOption } from "../../engine";
@@ -64,13 +65,41 @@ const choice = (id: string, label: string, effect: string, more: Omit<Choice, "o
   ({ option: { id, label, effect, neutral }, ...more });
 
 const KEEP = () => choice("garder", "Garder le plan", "Rien ne change", {}, true);
-const ALL_OUT = () => choice("attaque", "Tout pour l'attaque", "Plus d'occasions, défense exposée", { mode: "attaque" });
-const SHUT = (label = "Fermer le jeu") =>
-  choice("ferme", label, "Moins d'occasions pour eux, et pour toi", { mode: "ferme" });
 
-export const halfTimeChoices = (): Choice[] => [ALL_OUT(), KEEP(), SHUT()];
+/** Back to the normal mode: what takes the place of a posture the team already has. */
+const LEVEL = (label = "Revenir à l'équilibre") =>
+  choice("equilibre", label, "Autant d'occasions pour eux que pour toi", { mode: "normal" });
 
-const entrance = (team: TeamState, slot: number, card: Card) => `Faire entrer ${card.short} pour ${team.slots[slot]!.card.short}`;
+/** A choice of posture, or the way back from it when the team already has it: no choice is without effect. */
+const posture = (team: TeamState, mode: Mode, offered: Choice): Choice => (team.mode === mode ? LEVEL() : offered);
+
+const ALL_OUT = (team: TeamState) =>
+  posture(team, "attaque", choice("attaque", "Tout pour l'attaque", "Plus d'occasions, défense exposée", { mode: "attaque" }));
+const SHUT = (team: TeamState, label = "Fermer le jeu") =>
+  posture(team, "ferme", choice("ferme", label, "Moins d'occasions pour eux, et pour toi", { mode: "ferme" }));
+
+export const halfTimeChoices = (team: TeamState): Choice[] => [ALL_OUT(team), KEEP(), SHUT(team)];
+
+/** A player coming on for the one on a slot, with what the screen needs to show both. */
+function entrance(team: TeamState, id: string, label: string, effect: string, sub: Change, more: Omit<Choice, "option" | "sub"> = {}, neutral = false): Choice {
+  const made = choice(id, label, effect, { sub, ...more }, neutral);
+  made.option.cards = [sub.card.id, team.slots[sub.slot]!.card.id];
+  return made;
+}
+
+/** What a change at the hour brings: fresh legs, and whether they are worth as much as the tired ones. */
+function freshness(team: TeamState, { slot, card }: Change, gain: string): string {
+  const { card: tired, stamina } = team.slots[slot]!;
+  const pos = slotPos(team, slot);
+  // The collectif lifts or weighs on a starter only.
+  const collective = team.sheet.xi.includes(tired) ? chemistryFactor(team.sheet.chem.total) : 1;
+  return worth(card, pos) < worth(tired, pos, stamina) * collective ? "Plus frais, mais un cran en dessous" : gain;
+}
+
+function changeAtTheHour(team: TeamState, id: string, sub: Change, gain: string): Choice {
+  const label = `Faire entrer ${sub.card.short} pour ${team.slots[sub.slot]!.card.short}`;
+  return entrance(team, id, label, freshness(team, sub, gain), sub);
+}
 
 /** At the hour: a fresh attacker, fresh legs behind, or nothing. A change that cannot be made leaves a posture. */
 export function hourChoices(team: TeamState): Choice[] {
@@ -79,26 +108,28 @@ export function hourChoices(team: TeamState): Choice[] {
   const back = tired.find((t) => !attacker(slotPos(team, t.slot)));
   const fresh = front && bestFirst(team.bench.filter((c) => forward(c.pos)), slotPos(team, front.slot))[0];
   const cover = back && bestFirst(team.bench.filter((c) => backward(c.pos) && c !== fresh), slotPos(team, back.slot))[0];
-  if (!fresh && !cover) return [ALL_OUT(), KEEP(), SHUT()];
+  if (!fresh && !cover) return [ALL_OUT(team), KEEP(), SHUT(team)];
   return [
-    fresh
-      ? choice("offensif", entrance(team, front.slot, fresh), "Des jambes fraîches devant", { sub: { slot: front.slot, card: fresh } })
-      : ALL_OUT(),
+    fresh ? changeAtTheHour(team, "offensif", { slot: front.slot, card: fresh }, "Des jambes fraîches devant") : ALL_OUT(team),
     cover
-      ? choice("defensif", entrance(team, back.slot, cover), "De la fraîcheur derrière et au milieu", { sub: { slot: back.slot, card: cover } })
-      : SHUT(),
+      ? changeAtTheHour(team, "defensif", { slot: back.slot, card: cover }, "De la fraîcheur derrière et au milieu")
+      : SHUT(team),
     KEEP(),
   ];
 }
 
-export function endChoices(ahead: boolean): Choice[] {
+export function endChoices(team: TeamState, ahead: boolean): Choice[] {
   if (ahead) {
-    return [SHUT(), KEEP(), choice("break", "Chercher le but du break", "Plus d'occasions, défense exposée", { mode: "attaque" })];
+    const second = choice("break", "Chercher le but du break", "Plus d'occasions, défense exposée", { mode: "attaque" });
+    return [SHUT(team), KEEP(), posture(team, "attaque", second)];
   }
-  return [ALL_OUT(), KEEP(), choice("contre", "Jouer le contre", "Laisser venir et partir vite", { tactic: "contre" })];
+  const counter = team.tactic === "contre"
+    ? choice("presser", "Presser haut", "Récupérer le ballon plus haut, au prix des jambes", { tactic: "pressing", mode: "normal" })
+    : choice("contre", "Jouer le contre", "Laisser venir et partir vite", { tactic: "contre", mode: "normal" });
+  return [ALL_OUT(team), KEEP(), counter];
 }
 
-export const redCardChoices = (): Choice[] => [SHUT("Reculer d'un cran"), KEEP(), ALL_OUT()];
+export const redCardChoices = (team: TeamState): Choice[] => [SHUT(team, "Reculer d'un cran"), KEEP(), ALL_OUT(team)];
 
 /** The bench players who can take an injured player's slot, keepers for the goal and others outside while there are. */
 export function replacements(team: TeamState, slot: number): Card[] {
@@ -114,16 +145,19 @@ export function replacements(team: TeamState, slot: number): Card[] {
 export function injuryChoices(team: TeamState, slot: number, cards: Card[]): Choice[] {
   const pos = slotPos(team, slot);
   const like = cards[0]!;
-  const further = (up: boolean) => (pos === "G" ? undefined : cards.find((c) => c !== like && (up ? RANK[c.pos] > RANK[like.pos] : RANK[c.pos] < RANK[like.pos])));
+  const further = (up: boolean) =>
+    pos === "G" ? undefined : cards.find((c) => c !== like && (up ? RANK[c.pos] > RANK[like.pos] : RANK[c.pos] < RANK[like.pos]));
+  const come = (id: string, card: Card, effect: string) => entrance(team, id, card.short, effect, { slot, card });
+  /** The same player, with a change of posture: back to level if the team already has it. */
+  const also = (id: string, mode: Mode, words: string, effect: string) =>
+    team.mode === mode
+      ? entrance(team, id, `${like.short}, et revenir à l'équilibre`, "Autant d'occasions pour eux que pour toi", { slot, card: like }, { mode: "normal" })
+      : entrance(team, id, `${like.short}, et ${words}`, effect, { slot, card: like }, { mode });
   const more = further(true);
   const less = further(false);
   return [
-    choice("poste", like.short, "Poste pour poste", { sub: { slot, card: like } }, true),
-    more
-      ? choice("offensif", more.short, "Plus offensif", { sub: { slot, card: more } })
-      : choice("offensif", `${like.short}, et tout pour l'attaque`, "Plus d'occasions, défense exposée", { sub: { slot, card: like }, mode: "attaque" }),
-    less
-      ? choice("defensif", less.short, "Plus défensif", { sub: { slot, card: less } })
-      : choice("defensif", `${like.short}, et fermer le jeu`, "Moins d'occasions pour eux, et pour toi", { sub: { slot, card: like }, mode: "ferme" }),
+    entrance(team, "poste", like.short, "Poste pour poste", { slot, card: like }, {}, true),
+    more ? come("offensif", more, "Plus offensif") : also("offensif", "attaque", "tout pour l'attaque", "Plus d'occasions, défense exposée"),
+    less ? come("defensif", less, "Plus défensif") : also("defensif", "ferme", "fermer le jeu", "Moins d'occasions pour eux, et pour toi"),
   ];
 }

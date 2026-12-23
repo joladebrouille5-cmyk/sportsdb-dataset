@@ -28,7 +28,7 @@ export type GoalKind = "jeu" | "tete" | "loin" | "contre" | "penalty" | "csc";
  */
 export type FootEvent =
   | { t: "goal"; min: number; side: Side; scorer: string; assist: string | null; kind: GoalKind; text: string }
-  | { t: "chance"; min: number; side: Side; player: string; outcome: "arret" | "poteau" | "a_cote" | "contre"; text: string }
+  | { t: "chance"; min: number; side: Side; player: string; outcome: "arret" | "poteau" | "a_cote" | "contre"; penalty: boolean; text: string }
   | { t: "card"; min: number; side: Side; player: string; color: "jaune" | "rouge"; text: string }
   | { t: "injury"; min: number; side: Side; player: string; text: string }
   | { t: "sub"; min: number; side: Side; out: string; in: string; text: string }
@@ -37,8 +37,14 @@ export type FootEvent =
   | { t: "whistle"; min: number; kind: "start" | "half" | "end"; text: string }
   | DecisionEvent;
 
-/** `score` is home then away. `ratings` has every player who came on, out of 10, by card id. */
-export interface FootResult { score: [number, number]; events: FootEvent[]; ratings: Record<string, number>; motm: string; stats: LiveStats }
+/**
+ * `score` and `ratings` are home then away. `ratings` has every player who came on, out of 10, by card id: one record per
+ * side, as both may field the same card.
+ */
+export interface FootResult {
+  score: [number, number]; events: FootEvent[]; ratings: [Record<string, number>, Record<string, number>];
+  motm: { side: Side; id: string }; stats: LiveStats;
+}
 
 // --- What changes during a match ---
 

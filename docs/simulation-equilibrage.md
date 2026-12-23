@@ -12,10 +12,11 @@
 7. Fatigue : −6 par tranche (−8 en pressing) ; un remplaçant entre à 100.
 8. L'ordinateur change jusqu'à 3 joueurs sous 80 de fraîcheur à la 60e, attaque s'il est mené à la 70e, ferme à la 80e
    s'il mène d'un but, et joue son style 7 fois sur 10.
-9. Au plus 2 temps forts par tranche (tous les buts sont montrés) ; au plus 3 décisions, la mi-temps toujours.
+9. Au plus 2 temps forts par tranche (buts et penalties manqués toujours montrés) ; au plus 3 décisions, mi-temps incluse.
 10. « Résultat direct » : le même match, avec le choix neutre à chaque décision.
 
-Les constantes sont en tête de `src/match/sports/foot/sim.ts` (avantage tactique dans `tactics.ts`).
+Les constantes sont en tête de `src/match/sports/foot/sim.ts`, sauf les lignes et le jeu à dix (`forces.ts`) et
+l'avantage tactique (`tactics.ts`).
 
 ## La table
 

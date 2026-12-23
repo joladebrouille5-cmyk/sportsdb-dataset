@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeRng } from "../../../core/rng";
 import { indexCatalog } from "../../../data/catalog";
-import type { RawCatalog } from "../../../data/types";
+import type { Card, RawCatalog } from "../../../data/types";
 import { teamOfNote } from "./balance";
 import { FootMatch, simulateQuick } from "./sim";
+import { computerTactic } from "./tactics";
 import type { FootEvent, FootResult, MatchSetup } from "./types";
 
 const cat = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8")) as RawCatalog);
@@ -149,7 +150,7 @@ describe("FootMatch", () => {
       let chances = 0;
       let phases = 0;
       for (const e of result.events) {
-        if (e.t === "chance") expect(++chances).toBeLessThanOrEqual(2);
+        if (e.t === "chance" && !e.penalty) expect(++chances).toBeLessThanOrEqual(2);
         if (e.t === "phase") {
           chances = 0;
           phases++;
@@ -175,13 +176,130 @@ describe("FootMatch", () => {
     }
   });
 
-  it("notes de 3 à 10 pour chaque joueur entré, l'homme du match a la meilleure", () => {
+  it("notes de 3 à 10 pour chaque joueur entré, par camp ; l'homme du match a la meilleure", () => {
     for (const { result } of many) {
-      const values = Object.values(result.ratings);
-      expect(values.length).toBeGreaterThanOrEqual(22);
-      expect(values.every((v) => v >= 3 && v <= 10)).toBe(true);
-      expect(result.ratings[result.motm]).toBe(Math.max(...values));
+      const [mine, theirs] = result.ratings.map((r) => Object.values(r)) as [number[], number[]];
+      expect(Math.min(mine.length, theirs.length)).toBeGreaterThanOrEqual(11);
+      const all = [...mine, ...theirs];
+      expect(all.every((v) => v >= 3 && v <= 10)).toBe(true);
+      expect(result.ratings[result.motm.side === "home" ? 0 : 1][result.motm.id]).toBe(Math.max(...all));
     }
+  });
+
+  it("des notes vivantes : en moyenne, pas plus de 3 titulaires d'une équipe sur la même note", () => {
+    let shared = 0;
+    for (const { result } of many) {
+      [home, away].forEach((sheet, i) => {
+        const counts = new Map<number, number>();
+        for (const c of sheet.xi) counts.set(result.ratings[i]![c.id]!, (counts.get(result.ratings[i]![c.id]!) ?? 0) + 1);
+        shared += Math.max(...counts.values());
+      });
+    }
+    expect(shared / (2 * many.length)).toBeLessThanOrEqual(3);
+  });
+
+  it("la même carte dans les deux équipes : chacune sa note et son compte", () => {
+    const twin = { ...away, xi: [...home.xi], bench: [...home.bench], squad: home.squad };
+    let apart = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      const result = simulateQuick(setup(seed, { away: twin }));
+      for (const c of home.xi) {
+        expect(result.ratings[0][c.id]).toBeDefined();
+        expect(result.ratings[1][c.id]).toBeDefined();
+        if (Math.abs(result.ratings[0][c.id]! - result.ratings[1][c.id]!) >= 1) apart++;
+      }
+    }
+    expect(apart).toBeGreaterThan(0);
+  });
+
+  it("un penalty manqué est toujours raconté, même après 2 temps forts", () => {
+    let told = 0;
+    let beyond = 0;
+    for (let seed = 0; seed < 3000; seed++) {
+      let chances = 0;
+      for (const e of simulateQuick(setup(seed)).events) {
+        if (e.t === "phase") chances = 0;
+        if (e.t !== "chance") continue;
+        if (!e.penalty) chances++;
+        else {
+          told++;
+          if (chances >= 2) beyond++;
+          expect(e.outcome).not.toBe("contre");
+          expect(e.text).toContain("penalty");
+        }
+      }
+    }
+    expect(told).toBeGreaterThan(100);
+    expect(beyond).toBeGreaterThan(0);
+  });
+
+  it("tactics dit ce que jouent les deux équipes à cet instant", () => {
+    const styled = { ...away, style: "contre" as const };
+    for (let seed = 0; seed < 30; seed++) {
+      const match = new FootMatch(setup(seed, { away: styled, tactics: ["pressing", "equilibre"] }));
+      expect(match.tactics).toEqual(["pressing", computerTactic("contre", makeRng(seed).fork("style:away"))]);
+    }
+  });
+
+  it("aucun choix sans effet : tout choix non neutre change le mode, la tactique ou les joueurs", () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 240; seed++) {
+      const tactics: MatchSetup["tactics"] = [(["pressing", "equilibre", "contre"] as const)[seed % 3]!, "equilibre"];
+      const s = setup(seed, { tactics });
+      // The choices made so far, replayed to try each option of the next question.
+      const picks: string[] = [];
+      const replay = () => {
+        const match = new FootMatch(s);
+        let asked: Extract<FootEvent, { t: "decision" }> | null = null;
+        let i = 0;
+        while (!match.done) {
+          const last = match.next().at(-1);
+          if (last?.t !== "decision") continue;
+          if (i === picks.length) {
+            asked = last;
+            break;
+          }
+          match.decide(picks[i++]!);
+        }
+        return { match, asked };
+      };
+      for (let asked = replay().asked; asked; asked = replay().asked) {
+        for (const option of asked.options) {
+          seen.add(option.id);
+          const { match } = replay();
+          const before = match.tactics[0];
+          match.decide(option.id);
+          const done = match.next().filter((e) => (e.t === "sub" || e.t === "plan") && e.side === "home" && e.min === asked.min);
+          if (option.neutral && option.id === "garder") expect(done).toEqual([]);
+          if (!option.neutral) expect(done.length, `${seed} ${asked.id} ${option.label}`).toBeGreaterThan(0);
+          if (option.id === "contre" || option.id === "presser") {
+            expect(before).not.toBe(option.id === "contre" ? "contre" : "pressing");
+            expect(match.tactics[0]).toBe(option.id === "contre" ? "contre" : "pressing");
+          }
+          const sub = done.find((e) => e.t === "sub");
+          expect(option.cards).toEqual(sub ? [sub.in, sub.out] : undefined);
+        }
+        picks.push(asked.options[(seed + picks.length * 2) % 3]!.id);
+      }
+    }
+    for (const id of ["attaque", "ferme", "equilibre", "contre", "presser", "break", "offensif", "defensif", "poste"]) {
+      expect([...seen]).toContain(id);
+    }
+  });
+
+  it("un changement à la 60e dit quand le remplaçant est un cran en dessous", () => {
+    const changes = (bench: number) => {
+      const spare = (c: Card) => ({ ...c, note: bench });
+      const mine = { ...home, bench: home.bench.map(spare) };
+      return games(40, { home: mine }).flatMap(({ result }) =>
+        decisionsOf(result.events).filter((d) => d.id === "changements")
+          .flatMap((d) => d.options.filter((o) => o.id === "offensif" || o.id === "defensif")));
+    };
+    const weak = changes(55);
+    const strong = changes(95);
+    expect(weak.length).toBeGreaterThan(0);
+    expect(weak.every((o) => o.effect === "Plus frais, mais un cran en dessous")).toBe(true);
+    expect(strong.some((o) => o.effect.includes("cran"))).toBe(false);
   });
 
   it("un choix ne change rien à ce qui ne le concerne pas : les incidents d'en face restent les mêmes", () => {
@@ -205,7 +323,10 @@ describe("FootMatch", () => {
       followPitch(setup(seed, short), result.events);
       for (const d of decisionsOf(result.events)) {
         expect(d.id).not.toBe("blessure");
-        if (d.id === "changements") expect(d.options.map((o) => o.id)).toEqual(["attaque", "garder", "ferme"]);
+        if (d.id === "changements") {
+          expect(d.options.map((o) => o.neutral)).toEqual([false, true, false]);
+          for (const id of [d.options[0]!.id, d.options[2]!.id]) expect(["attaque", "ferme", "equilibre"]).toContain(id);
+        }
       }
       injuries += result.events.filter((e) => e.t === "injury").length;
       expect(result.events.some((e) => e.t === "sub")).toBe(false);

@@ -2,7 +2,8 @@
 
 export type Side = "home" | "away";
 
-export interface DecisionOption { id: string; label: string; effect: string; neutral: boolean }
+/** `cards`: the ids of the cards the option concerns, the player coming on first. */
+export interface DecisionOption { id: string; label: string; effect: string; neutral: boolean; cards?: string[] }
 export interface DecisionEvent { t: "decision"; min: number; id: string; title: string; options: DecisionOption[] }
 
 export interface MatchRunner<E extends { t: string; min: number }, R> {
