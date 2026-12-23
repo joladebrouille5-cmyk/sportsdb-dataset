@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { indexCatalog } from "../data/catalog";
 import type { Card, Catalog, FootPos, RawCatalog } from "../data/types";
-import { FORMATION_IDS, FORMATIONS } from "./formations";
+import { FORMATION_IDS, FORMATIONS, type FormationId } from "./formations";
 import {
   autoBuild, changeFormation, emptySquad, ensurePlayable, fit, inSquad, isComplete, placeCard, removeCard,
   squadNote, type Squad,
@@ -150,37 +150,45 @@ describe("changeFormation", () => {
       expect(next.xi[0]).toBe(start.xi[0]);
     }
   });
-  /** Starters playing a position that is neither theirs nor next to it. */
-  const outOfRole = (s: Squad) =>
-    s.xi.filter((id, i) => fit(full.byId.get(id!)!, FORMATIONS[s.formation][i]!.pos) === 0.8).length;
-
-  /** The fewest there can be: 11 less a largest matching of players to slots they can play. */
-  const fewestOutOfRole = (players: Card[], f: (typeof FORMATION_IDS)[number]) => {
-    const playerAt = new Map<number, number>();
-    const place = (p: number, seen: Set<number>): boolean =>
-      FORMATIONS[f].some((slot, i) => {
-        if (seen.has(i) || fit(players[p]!, slot.pos) === 0.8) return false;
-        seen.add(i);
-        const other = playerAt.get(i);
-        if (other !== undefined && !place(other, seen)) return false;
-        playerAt.set(i, p);
-        return true;
-      });
-    return players.length - players.filter((_, p) => place(p, new Set())).length;
+  /** An eleven on the slots of a formation, each card at the slot's position: [note, …] in slot order. */
+  const lineUp = (f: FormationId, notes: number[]) => {
+    const players = FORMATIONS[f].map((slot, i) => card(`p${i}`, slot.pos, notes[i]!));
+    const squad: Squad = { ...emptySquad(f), xi: players.map((c) => c.id) };
+    return { squad, cat: catalogOf(players) };
   };
+  /** Who plays away from their position after the change, as « MDC→BU ». */
+  const moves = (from: FormationId, notes: number[], to: FormationId) => {
+    const { squad, cat } = lineUp(from, notes);
+    return changeFormation(squad, to, cat).xi.flatMap((id, i) => {
+      const was = cat.byId.get(id!)!.pos;
+      const is = FORMATIONS[to][i]!.pos;
+      return was === is ? [] : [`${was}→${is}`];
+    }).sort();
+  };
+  // The ratings of the catalogue's best elevens.
+  const in433 = [94, 94, 93, 91, 92, 92, 96, 92, 96, 97, 95];
+  const in442 = [94, 94, 93, 91, 92, 96, 92, 92, 95, 97, 97];
+  const in532 = [94, 94, 93, 91, 89, 92, 92, 96, 92, 97, 97];
 
-  it("depuis le 4-3-3, personne hors de son rôle en 3-5-2 ni en 4-4-2 : pas de latéral en attaque", () => {
-    for (const f of ["3-5-2", "4-4-2"] as const) expect(outOfRole(changeFormation(start, f, full)), f).toBe(0);
+  it("4-3-3 → 4-4-2 : seul le milieu en trop change de poste, en attaque", () => {
+    expect(moves("4-3-3", in433, "4-4-2")).toEqual(["MDC→BU"]);
   });
-  it("d'une formation à l'autre : les 11 mêmes, le gardien aux cages, le moins possible de joueurs à 0,8", () => {
+  it("4-3-3 → 3-5-2 : le latéral gauche monte d'un cran, l'ailier passe en pointe", () => {
+    expect(moves("4-3-3", in433, "3-5-2")).toEqual(["AG→BU", "DD→DC", "DG→AG"]);
+  });
+  it("4-4-2 → 4-3-3 : seul un attaquant change de poste, au milieu", () => {
+    expect(moves("4-4-2", in442, "4-3-3")).toEqual(["BU→MDC"]);
+  });
+  it("5-3-2 → 3-5-2 : les deux latéraux montent sur les côtés", () => {
+    expect(moves("5-3-2", in532, "3-5-2")).toEqual(["DD→AD", "DG→AG"]);
+  });
+  it("d'une formation à l'autre : les 11 mêmes, le gardien aux cages", () => {
     for (const from of FORMATION_IDS) {
       const s = autoBuild(full.cards, from, full);
-      const players = s.xi.map((id) => full.byId.get(id!)!);
       for (const to of FORMATION_IDS.filter((f) => f !== from)) {
         const next = changeFormation(s, to, full);
         expect([...next.xi].sort(), `${from} → ${to}`).toEqual([...s.xi].sort());
         expect(next.xi[0], `${from} → ${to}`).toBe(s.xi[0]);
-        expect(outOfRole(next), `${from} → ${to}`).toBe(fewestOutOfRole(players, to));
       }
     }
   });

@@ -38,7 +38,7 @@ const keeperRight = (card: Card, pos: FootPos): boolean => (card.pos === "G") ==
 
 /**
  * Weight of a card in a slot, compared as a whole number: first the goalkeeper in goal, then `prefer`
- * (0 or 1, each use saying what it puts first), then note × fit; `tie` (below a million) only decides between equal teams.
+ * (0 or 1), then note × fit; `tie` (below a million) only decides between equal teams.
  */
 function weight(card: Card, pos: FootPos, prefer: number, tie: number): number {
   const main = ((keeperRight(card, pos) ? 2 : 0) + prefer) * 100_000 + value(card, pos);
@@ -204,9 +204,10 @@ export function placeCard(s: Squad, cardId: string, to: SlotRef): Squad {
 }
 
 /**
- * The same eleven, shared out again over the new slots: the goalkeeper stays in goal, then as few players
- * as possible are at 0.8 (neither their position nor a neighbouring one), then note × fit is as high as
- * possible; between equal shares, each player moves as little as possible. The bench does not change.
+ * The same eleven, shared out again over the new slots, the goalkeeper staying in goal: the highest total
+ * of note × fit less d² / 200, `d` being the way from the old slot to the new one in % of the pitch.
+ * A player goes a long way across the pitch only when it is worth it for the team. Equal totals are
+ * settled by the order of `best`. The bench does not change.
  */
 export function changeFormation(s: Squad, f: FormationId, cat: Catalog): Squad {
   if (s.formation === f) return s;
@@ -218,10 +219,10 @@ export function changeFormation(s: Squad, f: FormationId, cat: Catalog): Squad {
     })
     .sort((a, b) => best(a.card, b.card));
   const xi = assign(FORMATIONS[f], starters, (slot, p) => {
-    // Squared distance: two players crossing over cost more than two staying on their side.
     const moved = (slot.x - p.at.x) ** 2 + (slot.y - p.at.y) ** 2;
-    const inRole = fit(p.card, slot.pos) > 0.8 ? 1 : 0;
-    return weight(p.card, slot.pos, inRole, 20_000 - Math.round(moved));
+    // Times 200, in whole numbers. The goalkeeper's share outweighs the rest; 100 000 keeps it positive.
+    const inGoal = keeperRight(p.card, slot.pos) ? 1e7 : 0;
+    return inGoal + 100_000 + 20 * value(p.card, slot.pos) - moved;
   }).map((p) => p?.card.id ?? null);
   return { formation: f, xi, bench: s.bench };
 }
