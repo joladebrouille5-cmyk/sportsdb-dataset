@@ -10,6 +10,8 @@ export const SCREENS: Partial<Record<Screen["id"], ComponentType<any>>> = {
   squad: lazy(() => import("../ui/screens/Squad").then((m) => ({ default: m.Squad }))),
   collection: lazy(() => import("../ui/screens/Collection").then((m) => ({ default: m.Collection }))),
   card: lazy(() => import("../ui/screens/CardDetail").then((m) => ({ default: m.CardDetail }))),
+  store: lazy(() => import("../ui/screens/Store").then((m) => ({ default: m.Store }))),
+  pack: lazy(() => import("../ui/screens/PackOpening").then((m) => ({ default: m.PackOpening }))),
   // The review screen of the visual system: development only (opened by ?kit), left out of the release build.
   ...(import.meta.env.DEV ? { kit: lazy(() => import("../ui/screens/Kit").then((m) => ({ default: m.Kit }))) } : {}),
 };

@@ -1,0 +1,414 @@
+/*
+ * The opening of a pack: the centre circle at night, one floodlight on it. Most of what moves is moved by the timeline
+ * (src/ui/pack/timeline.ts); here is how things look and where they start.
+ *
+ * From the back to the front: the stand and the rays, the dark over them, the turf and the beam, the pouch, the clues,
+ * the cards, the flakes, the flash, and the few words of the interface.
+ */
+.opening {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+}
+.op-frame,
+.op-scene,
+.op-light,
+.op-rays,
+.op-dark,
+.op-clues,
+.op-touch,
+.op-cards,
+.op-flakes,
+.op-glare,
+.op-flash,
+.op-veil {
+  position: absolute;
+  inset: 0;
+}
+.op-frame,
+.op-light,
+.op-glare {
+  overflow: hidden;
+}
+.op-glare {
+  pointer-events: none;
+}
+.op-rays > canvas {
+  width: 100%;
+  height: 100%;
+}
+.op-dark,
+.op-veil {
+  background: var(--ink);
+}
+.op-dark,
+.op-flash {
+  will-change: opacity;
+}
+
+/* The centre spot of the drawing, at 42 % of its height, stands at 80 % of the screen's. */
+.op-floor {
+  position: absolute;
+  top: calc(80% - 141px);
+  left: 50%;
+  width: 744px;
+  max-width: none;
+  height: 336px;
+  margin-left: -372px;
+}
+.op-beam {
+  position: absolute;
+  top: min(0px, calc(80% - 640px));
+  left: 50%;
+  width: 440px;
+  max-width: none;
+  height: 720px;
+  margin-left: -220px;
+}
+
+/* --- The pouch -------------------------------------------------------------------------------------------------- */
+
+.op-pack {
+  --pack-w: min(64vw, 262px, (100dvh - var(--safe-top) - var(--safe-bottom) - 250px) / 1.4526);
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: var(--pack-w);
+  height: calc(var(--pack-w) * 1.4526);
+  margin: calc(var(--pack-w) * -0.7263) 0 0 calc(var(--pack-w) / -2);
+}
+.op-pack[data-away] {
+  visibility: hidden;
+}
+.op-float {
+  position: absolute;
+  inset: 0;
+}
+.opening[data-entered] .op-pack:not([data-away]) .op-float {
+  animation: op-float 4.6s ease-in-out infinite;
+}
+.opening:not([data-phase="idle"]) .op-float {
+  animation-play-state: paused !important;
+}
+@keyframes op-float {
+  50% {
+    transform: translateY(-11px);
+  }
+}
+.op-seams,
+.op-tear,
+.op-half,
+.op-half > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.op-tear {
+  overflow: visible;
+}
+.op-tear path {
+  fill: none;
+  stroke: var(--gold-1);
+  stroke-dasharray: 1 1;
+}
+.op-half {
+  will-change: transform, opacity;
+}
+/* The bare side of the foil. */
+.op-half > i {
+  background: linear-gradient(135deg, var(--silver-2), var(--silver-1) 50%, var(--silver-3));
+}
+.opening:not([data-phase="idle"], [data-phase="playing"]) :is(.op-pack, .op-clues) {
+  display: none;
+}
+
+/* --- The clues -------------------------------------------------------------------------------------------------- */
+
+.op-clue {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  will-change: transform, opacity;
+}
+/* A flag in the wind: upright strips of it, each a little later than the one before in the same wave and leaning as the
+   wave does there, so that their edges join. The folds in the shade are darker. */
+.op-flag {
+  width: 224px;
+  height: 168px;
+  margin: -84px 0 0 -112px;
+}
+.op-flag i {
+  --slack: calc(0.35 + var(--at) * 0.75);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-size: 2400% 100%;
+  animation: op-wave 1.3s linear calc(var(--at) * -1.17s) infinite paused;
+}
+.op-flag i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  animation: op-fold 1.3s linear calc(var(--at) * -1.17s) infinite paused;
+}
+.opening[data-step="flag"] .op-flag i,
+.opening[data-step="flag"] .op-flag i::after {
+  animation-play-state: running;
+}
+@keyframes op-wave {
+  0.00% { transform: translateY(calc(0.00px * var(--slack))) skewY(calc(-9.60deg * var(--slack))); }
+  8.33% { transform: translateY(calc(-3.50px * var(--slack))) skewY(calc(-8.31deg * var(--slack))); }
+  16.67% { transform: translateY(calc(-6.06px * var(--slack))) skewY(calc(-4.80deg * var(--slack))); }
+  25.00% { transform: translateY(calc(-7.00px * var(--slack))) skewY(calc(0.00deg * var(--slack))); }
+  33.33% { transform: translateY(calc(-6.06px * var(--slack))) skewY(calc(4.80deg * var(--slack))); }
+  41.67% { transform: translateY(calc(-3.50px * var(--slack))) skewY(calc(8.31deg * var(--slack))); }
+  50.00% { transform: translateY(calc(0.00px * var(--slack))) skewY(calc(9.60deg * var(--slack))); }
+  58.33% { transform: translateY(calc(3.50px * var(--slack))) skewY(calc(8.31deg * var(--slack))); }
+  66.67% { transform: translateY(calc(6.06px * var(--slack))) skewY(calc(4.80deg * var(--slack))); }
+  75.00% { transform: translateY(calc(7.00px * var(--slack))) skewY(calc(0.00deg * var(--slack))); }
+  83.33% { transform: translateY(calc(6.06px * var(--slack))) skewY(calc(-4.80deg * var(--slack))); }
+  91.67% { transform: translateY(calc(3.50px * var(--slack))) skewY(calc(-8.31deg * var(--slack))); }
+  100.00% { transform: translateY(calc(0.00px * var(--slack))) skewY(calc(-9.60deg * var(--slack))); }
+}
+@keyframes op-fold {
+  0.00% { opacity: 0.346; }
+  8.33% { opacity: 0.395; }
+  16.67% { opacity: 0.391; }
+  25.00% { opacity: 0.337; }
+  33.33% { opacity: 0.246; }
+  41.67% { opacity: 0.142; }
+  50.00% { opacity: 0.054; }
+  58.33% { opacity: 0.005; }
+  66.67% { opacity: 0.009; }
+  75.00% { opacity: 0.063; }
+  83.33% { opacity: 0.154; }
+  91.67% { opacity: 0.258; }
+  100.00% { opacity: 0.346; }
+}
+.op-badge {
+  display: grid;
+  place-items: center;
+  width: 212px;
+  height: 212px;
+  margin: -106px 0 0 -106px;
+}
+.op-badge > * {
+  grid-area: 1 / 1;
+}
+.op-badge svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.op-badge circle {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 3;
+  stroke-dasharray: 1 1;
+}
+/* It moves: no filter on it. */
+.op-badge .badge {
+  filter: none;
+}
+.op-note {
+  width: 280px;
+  margin: calc(var(--fs-stage) * -0.5) 0 0 -140px;
+  font-size: var(--fs-stage);
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- The cards -------------------------------------------------------------------------------------------------- */
+
+.op-touch {
+  width: 100%;
+  height: 100%;
+}
+.op-cards {
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+}
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards {
+  pointer-events: auto;
+}
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.op-height {
+  display: none;
+}
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] .op-height {
+  display: block;
+}
+.op-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.op-side {
+  position: absolute;
+  inset: 0;
+}
+.op-back {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* On layers of their own while they fly, drawn at their largest; back to plain drawings in the summary. */
+.opening:is([data-phase="idle"], [data-phase="playing"]) .op-card {
+  will-change: transform, opacity;
+}
+.opening:is([data-phase="idle"], [data-phase="playing"]) .op-side {
+  will-change: transform, opacity;
+}
+.opening:is([data-phase="idle"], [data-phase="playing"]) .op-card .card-shine {
+  display: none;
+}
+.op-tag {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  padding: 1px 6px 1px 7px;
+  font-size: var(--fs-11);
+  font-weight: 750;
+  font-stretch: var(--narrow);
+  line-height: 14px;
+  white-space: nowrap;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.op-tag[data-kind="new"] {
+  background: var(--ivory);
+  color: var(--ink);
+}
+.op-tag[data-kind="sale"] {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: color-mix(in oklab, var(--ivory) 20%, var(--ink-2));
+  color: var(--ivory);
+}
+.op-card[data-hero] .op-tag {
+  top: calc(100% + 6px);
+  left: 50%;
+  padding: 2px 11px;
+  font-size: var(--fs-13);
+  line-height: 16px;
+  translate: -50% 0;
+}
+
+.op-flakes {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The light that comes out of the pouch, then out of a card: from there, not from everywhere. */
+.op-flash {
+  inset: -30% -70%;
+  background: radial-gradient(closest-side, #fff 26%, rgb(255 250 232 / 0.86) 44%, rgb(255 246 218 / 0.36) 72%, transparent);
+  pointer-events: none;
+}
+.op-veil {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms var(--ease-out);
+}
+.op-veil[data-on] {
+  opacity: 1;
+  transition: opacity 150ms ease-in;
+}
+.op-coin {
+  position: absolute;
+  color: var(--ivory);
+  pointer-events: none;
+}
+
+/* --- The words -------------------------------------------------------------------------------------------------- */
+
+.op-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: calc(56px + var(--safe-top));
+  padding: var(--safe-top) calc(var(--sp-16) + var(--safe-right)) 0 calc(var(--sp-16) + var(--safe-left));
+  pointer-events: none;
+}
+.op-head > * {
+  transition: opacity var(--dur-base);
+}
+.op-give-up {
+  position: absolute;
+  left: calc(var(--sp-4) + var(--safe-left));
+  pointer-events: auto;
+}
+.op-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-24);
+  line-height: 1.1;
+}
+.op-coins {
+  font-size: var(--fs-18);
+}
+.op-skip {
+  position: absolute;
+  right: var(--safe-right);
+  pointer-events: auto;
+}
+.op-hint {
+  position: absolute;
+  right: var(--sp-16);
+  bottom: calc(var(--sp-32) + var(--safe-bottom));
+  left: var(--sp-16);
+  text-align: center;
+  font-size: var(--fs-15);
+  color: var(--ivory);
+  pointer-events: none;
+  transition: opacity var(--dur-base) 200ms;
+}
+.op-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-12) var(--sp-16) calc(var(--sp-12) + var(--safe-bottom));
+  transition: opacity var(--dur-base) 260ms, transform var(--spring-ui-dur) var(--spring-ui) 260ms;
+}
+.op-send {
+  width: min(100%, 300px);
+}
+/* What the moment does not need is not there, for the finger either. */
+.opening:not([data-phase="idle"]) :is(.op-give-up, .op-hint),
+.opening:not([data-entered]) .op-hint,
+.opening:not([data-phase="playing"]) .op-skip,
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-title, .op-coins, .op-foot) {
+  visibility: hidden;
+  opacity: 0;
+  transition-duration: 160ms;
+  transition-delay: 0s;
+  transition-property: opacity, visibility;
+}
+.opening:is([data-phase="idle"], [data-phase="playing"]) .op-foot {
+  transform: translateY(16px);
+}
+/* The cards go by under the head and the foot when they are taller than the phone. */
+.op-cards[data-tall] ~ :is(.op-head, .op-foot)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  opacity: 0.92;
+}

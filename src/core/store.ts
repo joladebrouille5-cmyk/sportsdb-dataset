@@ -24,7 +24,13 @@ export interface GameState {
 declare global {
   interface Window {
     /** Dev only: hooks for the Playwright scripts. */
-    __fc?: { getSave(): Save; setSave(s: unknown): void; go(a: NavAction): void };
+    __fc?: {
+      getSave(): Save;
+      setSave(s: unknown): void;
+      go(a: NavAction): void;
+      /** The opening on screen (PackOpening.tsx), to go from one of its labels to another. */
+      opening?: gsap.core.Timeline;
+    };
   }
 }
 

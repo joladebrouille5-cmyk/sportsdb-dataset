@@ -1,0 +1,258 @@
+/*
+ * The store: the packs stand on the chalk of the touchline, in front of the stand at night, and one floodlight falls
+ * on the middle one. The scene takes the height that the words and the button leave.
+ */
+.store {
+  /* A pack's picture is 1.4526 times as tall as it is wide; its shelf keeps the turf under it. */
+  --pack-w: min(62vw, 252px, (100dvh - var(--safe-top) - var(--safe-bottom) - 374px) / 1.4526);
+  --turf-h: 86px;
+  /* The words and the button under the scene. */
+  --foot-h: 204px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
+}
+.store .topbar {
+  z-index: 3;
+}
+.store .topbar-right .coins {
+  font-size: var(--fs-18);
+}
+
+.store-scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.store-sky {
+  position: absolute;
+  inset: 0 0 calc(var(--nav-h) + var(--safe-bottom) + var(--foot-h));
+  overflow: hidden;
+  pointer-events: none;
+}
+.store-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 440px;
+  max-width: none;
+  height: 720px;
+  margin-left: -220px;
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out) 120ms;
+}
+.store[data-arrived] .store-beam {
+  opacity: 0.9;
+}
+/* Out of the light on both sides: the touchline goes on into the night. */
+.store-dusk {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--turf-h) + 60px);
+  background: linear-gradient(
+    to right, var(--ink), rgb(6 18 15 / 0.42) 13%, transparent 21%, transparent 79%, rgb(6 18 15 / 0.42) 87%, var(--ink)
+  );
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+  mask-image: linear-gradient(to top, #000 45%, transparent);
+  pointer-events: none;
+}
+
+/* --- The shelf ------------------------------------------------------------------------------------------------ */
+
+.shelf {
+  position: absolute;
+  inset: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+.shelf-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  height: 100%;
+  padding-inline: calc(50vw - var(--pack-w) / 2);
+}
+/* The turf goes by with the packs, and past both ends of the shelf. */
+.shelf-turf,
+.shelf-blades {
+  position: absolute;
+  left: -100vw;
+  right: -100vw;
+  pointer-events: none;
+}
+.shelf-turf {
+  bottom: 0;
+  height: var(--turf-h);
+  background: url("/img/packs/turf.webp") 0 0 / 281px 86px repeat-x;
+}
+.shelf-blades {
+  bottom: 35px;
+  height: 12px;
+  background: url("/img/packs/front.webp") 0 0 / 281px 12.5px repeat-x;
+}
+.shelf-place {
+  flex: none;
+  width: var(--pack-w);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  perspective: 900px;
+}
+.shelf-pack {
+  position: relative;
+  /* The foot of the pouch on the chalk: its picture has a margin of 3 in 154 under it. */
+  margin-bottom: 30px;
+  transform-origin: 50% 98%;
+  will-change: transform;
+}
+.shelf-pack[data-gone] > * {
+  visibility: hidden;
+}
+.shelf-shadow {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: -7px;
+  height: 26px;
+  background: radial-gradient(closest-side, rgb(2 8 6 / 0.85), rgb(2 8 6 / 0.45) 55%, transparent);
+}
+.shelf-shade,
+.shelf-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shelf-shade {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --- What the pack in the light is ----------------------------------------------------------------------------- */
+
+.store-marks {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  height: 14px;
+  align-items: center;
+}
+.store-marks i {
+  width: 14px;
+  height: 3px;
+  background: var(--ivory);
+  opacity: 0.24;
+  transform: skewX(-45deg);
+  transition: opacity var(--dur-base);
+}
+.store-marks i[data-on] {
+  opacity: 1;
+}
+
+.store-offer {
+  flex: none;
+  padding: var(--sp-8) var(--sp-16) 0;
+  text-align: center;
+  animation: store-offer-in 300ms var(--ease-out) backwards;
+}
+@keyframes store-offer-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+.store-name {
+  font-size: var(--fs-32);
+  line-height: 1;
+}
+.store-holds {
+  margin-top: 6px;
+  color: var(--ivory-2);
+  font-size: var(--fs-15);
+  line-height: 1.3;
+}
+.store-action {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-12) var(--sp-16) var(--sp-4);
+}
+.store-button {
+  width: min(100%, 300px);
+}
+.store-button[aria-disabled] {
+  color: var(--ivory);
+}
+.store-price {
+  display: inline-flex;
+}
+/* The star of the coin, cut out of it: the gold of the button shows through. */
+.store-button:not([aria-disabled]) .coins-glyph-mark {
+  fill: var(--gold-2);
+}
+.store-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 60px;
+}
+.store-clock {
+  font-size: var(--fs-32);
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+}
+.store-rates {
+  height: 48px;
+}
+
+/* --- The rates -------------------------------------------------------------------------------------------------- */
+
+.rates-lead {
+  color: var(--ivory-2);
+  font-size: var(--fs-15);
+}
+.rates {
+  margin: var(--sp-12) 0 var(--sp-16);
+}
+.rates-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-18);
+  font-weight: 650;
+}
+.rates-row dt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+}
+.rates-swatch {
+  width: 20px;
+  height: 28px;
+  clip-path: polygon(18% 0, 82% 0, 100% 12%, 100% 100%, 0 100%, 0 12%);
+}
+.rates-sure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  margin-top: var(--sp-8);
+  font-size: var(--fs-15);
+  line-height: 1.35;
+}
+:root[data-reduce-motion] :is(.store-offer, .store-beam) {
+  animation: none;
+  transition: none;
+}

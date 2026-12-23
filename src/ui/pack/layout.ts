@@ -90,7 +90,7 @@ export function layoutOf(count: number, hero: boolean, stage: StageSize): Openin
     const ratio = mini ? MINI_RATIO : CARD_RATIO;
     const drop = 14;
     const held = Math.max(cardWidth, Math.min(width * (hero ? 0.31 : 0.4), 168, (floor - from - drop) / ratio));
-    const step = n > 1 ? Math.min(held * 0.7, (width - 20 - held) / (n - 1)) : 0;
+    const step = n > 1 ? Math.min(held * 0.7, (width - 36 - held) / (n - 1)) : 0;
     const middle = Math.min((from + floor) / 2, floor - (held * ratio) / 2 - drop);
     return Array.from({ length: n }, (_, i) => {
       const off = i - (n - 1) / 2;

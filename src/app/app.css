@@ -22,6 +22,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* A world of its own: nothing raised in a screen (its title bar) shows over the one that comes in above it. */
+  isolation: isolate;
   background: var(--ink);
 }
 

@@ -75,6 +75,8 @@
   --fs-32: 32px;
   --fs-48: 48px;
   --fs-72: 72px;
+  /* A figure alone on the stage: the rating before the best card of a pack. */
+  --fs-stage: 176px;
   --font-display: "Big Shoulders Display", "Archivo Variable", sans-serif;
   --font-text: "Archivo Variable", system-ui, sans-serif;
   /* Interface numbers: Archivo on its narrow width axis. */

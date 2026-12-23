@@ -236,7 +236,7 @@ async function capture(browser, url, name, phone) {
         for (const p of await page.evaluate(check)) problems.push(`${path.basename(file)} : ${p}`);
       }
     };
-    await scenario.run({ ...actions(page, { smooth: false }), shot });
+    await scenario.run({ ...actions(page, { smooth: false }), smooth: false, shot });
   } catch (e) {
     // Playwright's first line says what failed; its call log follows, coloured.
     problems.push(`le scénario s'est interrompu : ${String(e.message).split("\n")[0]}`);

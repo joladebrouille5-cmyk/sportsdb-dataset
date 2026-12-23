@@ -87,7 +87,7 @@ async function main() {
     const stop = await film(page, file);
     try {
       const gestures = actions(page, { smooth: true });
-      await SCENARIOS[name].run({ ...gestures, shot: () => gestures.wait(SHOT_PAUSE) });
+      await SCENARIOS[name].run({ ...gestures, smooth: true, shot: () => gestures.wait(SHOT_PAUSE) });
     } catch (e) {
       problems.push(`le scénario s'est interrompu : ${String(e.message).split("\n")[0]}`);
     }

@@ -57,15 +57,16 @@ def soil(img, ground):
 
 def floor():
     """The centre circle at night, seen from the pitch: one floodlight on the centre spot, the dark around it."""
-    w, h = 2480, 1120
+    k = 1.5
+    w, h = round(2480 * k), round(1120 * k)
     rng = np.random.default_rng(3)
-    horizon, spot = -240.0, 470.0
+    horizon, spot = -240.0 * k, 470.0 * k
     eye = spot - horizon
 
     def ground(x, y):
         """Metres on the pitch, from the centre spot: to the right, and away from the eye."""
         z = eye / np.maximum(y - horizon, 1) * 14.0
-        return (x - w / 2) / 1180.0 * z * 1.0, z - 14.0
+        return (x - w / 2) / (1180.0 * k) * z, z - 14.0
 
     def light(gx, gz):
         r = np.hypot(gx, gz * 0.82)
@@ -81,8 +82,8 @@ def floor():
         white = linear(rgb(IVORY)) * (light(gx, gz) * r.uniform(0.38, 0.72, len(x)))[:, None]
         return np.where(chalk[:, None], white, c)
 
-    size = lambda y: 3.0 + 19.0 * np.clip((y - horizon) / (h - horizon), 0, 1) ** 1.6  # noqa: E731
-    img = blades((h, w), rng, 270_000, size, colour, 0.4)
+    size = lambda y: 3.5 + 25.0 * np.clip((y - horizon) / (h - horizon), 0, 1) ** 1.6  # noqa: E731
+    img = blades((h, w), rng, 420_000, size, colour, 0.4)
     py, px = np.mgrid[0:h, 0:w].astype(np.float32)
     out = halve(soil(img, linear(rgb(TURF_1)) * (light(*ground(px, py)) * 0.42)[..., None]))
     rows, cols = out.shape[:2]
@@ -142,7 +143,7 @@ def front():
 
 def beam():
     """One floodlight in the haze, from above the screen down to the centre spot."""
-    w, h = 860, 1400
+    w, h = 1100, 1800
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     v = y / h
     source = -0.22
@@ -157,29 +158,34 @@ def beam():
     body = np.exp(-(np.abs(u) ** 2.6) * 1.25)
     a = body * (0.4 + 0.1 * streaks) * (1 + 0.24 * haze) * (0.5 + 0.62 * np.exp(-v * 1.7))
     a *= pouch.smooth(1.0, 0.8, v)
-    a += (rng.uniform(0, 1, a.shape) - 0.5) / 160
+    a += (rng.uniform(0, 1, a.shape) - 0.5) / 200
     colour = np.broadcast_to(np.array([1.0, 0.972, 0.905], np.float32), (h, w, 3))
-    return colour, np.clip(a, 0, 1) * 0.8, 70
+    return colour, np.clip(a, 0, 1) * 0.8, 90
 
 
 def seams():
-    """The light inside a pack: along the two welds, at its sides, and in the hairline where it is about to give way."""
+    """The light inside a pack about to give way: it burns along the two welds and escapes by the sides."""
     g = pouch.Grid(570)
     rng = np.random.default_rng(29)
     x, y = np.broadcast_to(g.x, g.shape), np.broadcast_to(g.y, g.shape)
     a = np.zeros(g.shape, np.float32)
 
-    def leak(d, along, width, cells):
-        uneven = np.interp(along, np.linspace(0, 150, cells), rng.uniform(0.15, 1.0, cells) ** 1.6)
-        return uneven * (np.exp(-np.abs(d) / width) + 0.42 * np.exp(-np.abs(d) / (width * 5.5)))
+    def leak(d, along, width, cells, one_side=0):
+        """A gap whose width changes along it; the light spreads from it, towards `one_side` only when given."""
+        gap = np.interp(along, np.linspace(-5, 155, cells), rng.uniform(0.0, 1.0, cells) ** 1.3 * 1.1 + 0.12)
+        core = np.exp(-((d / (width * (0.5 + gap))) ** 2))
+        spill = np.exp(-np.abs(d) / (width * (2 + 9 * gap))) * (np.where(d * one_side >= 0, 1, 0.35) if one_side else 1)
+        return gap * (1.3 * core + 0.62 * spill)
 
     inside = pouch.outline(g, np.random.default_rng(5))
-    for edge in (pouch.CRIMP, pouch.H - pouch.CRIMP):
-        a += 1.25 * leak(y - edge, x, 0.55, 34)
-    for side in (1.7, pouch.W - 1.7):
-        a += 0.8 * leak(x - side, y, 0.45, 40)
-    colour = np.broadcast_to(np.array([1.0, 0.965, 0.86], np.float32), (*g.shape, 3))
-    return colour, np.clip(a * (0.25 + 0.75 * inside), 0, 1), 76
+    a += 1.35 * leak(y - pouch.CRIMP, x, 0.75, 30, 1) + 1.35 * leak(y - pouch.H + pouch.CRIMP, x, 0.75, 30, -1)
+    a += leak(x - 1.9, y, 0.6, 36) + leak(x - pouch.W + 1.9, y, 0.6, 36)
+    # Past the foil the light goes on, fainter, and dies before the edge of the picture.
+    rim = np.minimum(np.minimum(x, pouch.W - x), np.minimum(y, pouch.H - y)) + pouch.MARGIN
+    a *= (0.4 + 0.6 * inside) * pouch.smooth(0, pouch.MARGIN, rim)
+    hot = np.clip(a, 0, 1)[..., None]
+    colour = linear(rgb("#ffd88a")) * (1 - hot) + np.array([1.0, 0.98, 0.93], np.float32) * hot
+    return np.clip(colour, 0, 1) ** (1 / 2.2), np.clip(a, 0, 1), 80
 
 
 def shade():
@@ -191,7 +197,7 @@ def shade():
 
 def back():
     """The back of every card, whatever it is worth: the green of the house, its crest pressed into the chalk circle."""
-    g = pouch.Grid(1040)
+    g = pouch.Grid(1300)
     # The picture is the card itself, 100 × 146, without the margin of a pack.
     x, y = np.broadcast_to(g.x, g.shape), np.broadcast_to(g.y, g.shape)
     cx, cy = 50.0, 73.0

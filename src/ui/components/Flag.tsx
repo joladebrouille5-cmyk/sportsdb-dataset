@@ -12,10 +12,13 @@ const FILES = import.meta.glob<string>("../../../node_modules/flag-icons/flags/4
 });
 const URLS = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -4), url]));
 
+/** The drawing of a nation's flag, or undefined for a code without one. */
+export const flagUrl = (iso: string): string | undefined => URLS.get(iso);
+
 /** A nation's flag, `size` px high, named in French for screen readers. `iso` is a catalog nation code ("fr", "gb-eng"). */
 export function Flag({ iso, size }: { iso: string; size: number }) {
   const name = useGame((s) => s.catalog?.nations[iso]);
-  const url = URLS.get(iso);
+  const url = flagUrl(iso);
   const width = Math.round((size * 4) / 3);
   if (!url) return <span className="flag flag--none" style={{ width, height: size }} aria-hidden="true" />;
   return (

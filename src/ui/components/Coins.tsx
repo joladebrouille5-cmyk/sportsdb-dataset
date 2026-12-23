@@ -32,6 +32,17 @@ export function rollSpan(at: number, digit: number, up: boolean): [number, numbe
   return digit <= from ? [from, digit] : [from + 10, digit];
 }
 
+/** The game's coin: a disc struck with a star, inside a raised rim. Its size and colour are those of the text. */
+export function CoinGlyph() {
+  return (
+    <svg className="coins-glyph" viewBox="0 0 24 24" aria-hidden="true">
+      <circle className="coins-glyph-disc" cx="12" cy="12" r="10.5" />
+      <circle className="coins-glyph-rim" cx="12" cy="12" r="8.4" />
+      <path className="coins-glyph-mark" d="m12 6 1.6 3.9 4.2.3-3.2 2.7 1 4.1-3.6-2.2-3.6 2.2 1-4.1-3.2-2.7 4.2-.3z" />
+    </svg>
+  );
+}
+
 /**
  * A coin balance whose digits roll to each new value like a counter's wheels: each changed digit turns to its new
  * figure, units first, the others a beat later. A digit added in front rolls in from 0 and fades in; one that goes
@@ -70,12 +81,7 @@ export function Coins({ value }: { value: number }) {
           />
         ))}
       </span>
-      {/* The game's coin: a disc struck with a star, inside a raised rim. */}
-      <svg className="coins-glyph" viewBox="0 0 24 24" aria-hidden="true">
-        <circle className="coins-glyph-disc" cx="12" cy="12" r="10.5" />
-        <circle className="coins-glyph-rim" cx="12" cy="12" r="8.4" />
-        <path className="coins-glyph-mark" d="m12 6 1.6 3.9 4.2.3-3.2 2.7 1 4.1-3.6-2.2-3.6 2.2 1-4.1-3.2-2.7 4.2-.3z" />
-      </svg>
+      <CoinGlyph />
       <span className="sr-only">{format.format(target)} pièces</span>
     </span>
   );

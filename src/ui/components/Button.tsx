@@ -15,6 +15,8 @@ export interface ButtonProps {
   onPress: () => void;
   /** Still answers a press, with a refusal: a short « non », a buzz and a shake. */
   disabled?: boolean;
+  /** Called on that refusal, to say why. */
+  onRefused?: () => void;
   /** Placement only (width, margins); the look belongs to the kind. */
   className?: string;
   children: ReactNode;
@@ -47,7 +49,7 @@ export function usePressed(enabled = true) {
   };
 }
 
-export function Button({ kind, size = "m", sfx, haptic, onPress, disabled = false, className, children }: ButtonProps) {
+export function Button({ kind, size = "m", sfx, haptic, onPress, disabled = false, onRefused, className, children }: ButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const reduce = useReducedMotion();
   const pressed = usePressed(!disabled);
@@ -58,6 +60,7 @@ export function Button({ kind, size = "m", sfx, haptic, onPress, disabled = fals
       vibrate("warning");
       // A Web Animation leaves no inline style behind, so the pressed scale still applies afterwards.
       if (!reduce) ref.current?.animate(SHAKE, { duration: 380, easing: "ease-out" });
+      onRefused?.();
       return;
     }
     const feel = FEEL[kind];

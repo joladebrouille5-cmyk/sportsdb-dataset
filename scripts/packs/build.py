@@ -35,7 +35,7 @@ def save(name: str, rgb: np.ndarray, alpha: np.ndarray, quality=86) -> None:
     out = np.dstack([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)])
     img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
     path = OUT / f"{name}.webp"
-    img.save(path, "WEBP", quality=quality, method=6, alpha_quality=90)
+    img.save(path, "WEBP", quality=quality, method=6, alpha_quality=min(90, quality + 10))
     print(f"{path}  {img.width}×{img.height}  {path.stat().st_size / 1024:.0f} Ko")
 
 

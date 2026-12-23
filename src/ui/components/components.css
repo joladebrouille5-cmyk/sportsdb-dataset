@@ -228,6 +228,9 @@
   --line-color: rgb(244 239 228 / 0.16);
   background-color: rgb(244 239 228 / 0.05);
 }
+.btn[aria-disabled] .btn-face::after {
+  content: none;
+}
 .btn--quiet[aria-disabled] .btn-face {
   --line-color: transparent;
   background-color: transparent;
