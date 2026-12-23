@@ -86,6 +86,7 @@ const spaced = (text: string) => text.replace(/ ([!?:;»])/g, "\u00a0$1").replac
 function startOf(text: string): string | null {
   const slot = /^\{(\w+)\}/.exec(text)?.[1];
   if (slot) return ["team", "rival"].includes(slot) ? "club" : ["score", "geste"].includes(slot) ? slot : "joueur";
+  if (text.startsWith("«")) return "citation";
   return /^([^\s,.…:!?]+ ){1,3}\{de (p|p2|gk)\}/.test(text) ? "geste de joueur" : null;
 }
 const firstWord = (text: string): string => /[\p{L}\d]+/u.exec(text)![0].toLowerCase();
@@ -139,9 +140,19 @@ interface PlayerPast {
   goals: number; lastGoal: number; tries: number; posts: number; wides: number; missedPenalty: boolean;
   /** By keeper. */
   stopped: Map<string, number>;
-  saves: number; booked: boolean; entered: number;
+  /** Goals, by keeper beaten; goals let in. */
+  beat: Map<string, number>; conceded: number;
+  saves: number; booked: boolean; entered: number; chosen: boolean;
 }
-interface TeamPast { lastGoal: number; led: number; missing: number; mode: Mode }
+interface TeamPast {
+  lastGoal: number; led: number;
+  /** The largest deficit since the score was last level. */
+  deficit: number;
+  missing: number;
+  /** The minute the first of them went, and the goals conceded since. */
+  wentShort: number; concededShort: number;
+  mode: Mode;
+}
 
 const NEVER = -Infinity;
 const GOAL_KINDS = { jeu: "but_jeu", tete: "but_tete", loin: "but_loin", contre: "but_contre", penalty: "but_penalty" } as const;
@@ -157,6 +168,9 @@ interface Told { template: Template; text: string }
 const key = (side: number, card: Card) => `${side} ${card.id}`;
 const pair = (side: number, a: Card, b: Card) => `${side} ${[a.id, b.id].sort().join(" ")}`;
 const scoreOf = ([a, b]: [number, number]) => `${Math.max(a, b)}-${Math.min(a, b)}`;
+
+/** This event leaves the team a player short. */
+const gone = (l: Line) => (l.type === "card" && l.color === "rouge") || (l.type === "injury" && !l.replaced);
 
 /** Who a sentence about this event can name. */
 function namesOf(l: Line): Omit<TextCtx, "min"> {
@@ -192,10 +206,11 @@ export class Commentary {
   private subs = { side: -1, min: -1, count: 0 };
   private readonly injured = new Set<string>();
   private half = NEVER;
+  private before: Line["type"] | null = null;
 
   constructor(rng: Rng) {
     this.rng = rng;
-    const fresh = (): TeamPast => ({ lastGoal: NEVER, led: 0, missing: 0, mode: "normal" });
+    const fresh = (): TeamPast => ({ lastGoal: NEVER, led: 0, deficit: 0, missing: 0, wentShort: NEVER, concededShort: 0, mode: "normal" });
     this.teams = [fresh(), fresh()];
   }
 
@@ -317,8 +332,8 @@ export class Commentary {
       ["but_double", f.goals === 2 ? 6 : 0],
       ["but_remplacant", f.sinceEntry === Infinity ? 0 : f.sinceEntry <= 10 ? 7 : 4],
       ["but_revanche", f.goals > 1 ? 0 : f.missedPenalty || f.posts > 0 ? 6 : f.tries > 0 ? 3 : 0],
-      ["but_riposte", f.sinceTheirs <= ANSWER ? 6 : 0],
-      ["but_coup_sur_coup", f.sinceOurs <= ANSWER ? 5 : 0],
+      ["but_riposte", f.sinceTheirs <= ANSWER && f.sinceTheirs < f.sinceOurs ? 6 : 0],
+      ["but_coup_sur_coup", f.sinceOurs <= ANSWER && f.sinceOurs < f.sinceTheirs ? 5 : 0],
       ["but_ouverture", lead === 1 && f.them === 0 ? 3 * late : 0],
       ["but_egalisation", lead === 0 ? 4 * late : 0],
       ["but_avantage", lead === 1 && f.them > 0 ? 4 * late : 0],
@@ -346,8 +361,8 @@ export class Commentary {
     let past = this.players.get(id);
     if (!past) {
       past = {
-        goals: 0, lastGoal: NEVER, tries: 0, posts: 0, wides: 0, missedPenalty: false, stopped: new Map(), saves: 0,
-        booked: false, entered: NEVER,
+        goals: 0, lastGoal: NEVER, tries: 0, posts: 0, wides: 0, missedPenalty: false, stopped: new Map(), beat: new Map(),
+        conceded: 0, saves: 0, booked: false, entered: NEVER, chosen: false,
       };
       this.players.set(id, past);
     }
@@ -362,20 +377,23 @@ export class Commentary {
     const keeper = "keeper" in l && l.keeper ? l.keeper : null;
     const out = l.type === "sub" ? { card: l.out, past: this.player(side, l.out) } : null;
     const gap = "gap" in l ? l.gap : null;
-    const gone = (l.type === "card" && l.color === "rouge") || (l.type === "injury" && !l.replaced);
     const place = "pos" in l ? l.pos : l.type === "sub" ? l.in.pos : null;
     return {
       min: m.min, home: m.home, us: m.score[side]!, them: m.score[1 - side]!,
       goal: l.type === "goal" ? l.kind : null, solo: l.type === "goal" && l.assist === null,
       outcome: l.type === "chance" ? l.outcome : null,
       pos: card && place && ROLE[place] === ROLE[card.pos] ? place : null, star: card !== null && card.note >= STAR,
-      led: mine.led, trailed: theirs.led, missing: mine.missing + (gone ? 1 : 0),
-      sinceOurs: m.min - mine.lastGoal, sinceTheirs: m.min - theirs.lastGoal, turned: this.turned, chances: this.chances,
+      keeping: place === "G",
+      led: mine.led, trailed: theirs.led, deficit: mine.deficit, missing: mine.missing + (gone(l) ? 1 : 0),
+      shortFor: mine.missing > 0 ? m.min - mine.wentShort : 0, concededShort: mine.concededShort,
+      sinceOurs: m.min - mine.lastGoal, sinceTheirs: m.min - theirs.lastGoal, turned: this.turned,
+      afterGoal: this.before === "goal", chances: this.chances,
       goals: (past?.goals ?? 0) + (l.type === "goal" && !own ? 1 : 0),
-      sinceOwn: m.min - (past?.lastGoal ?? NEVER), sinceEntry: m.min - (past?.entered ?? NEVER),
+      sinceOwn: m.min - (past?.lastGoal ?? NEVER), sinceEntry: m.min - (past?.entered ?? NEVER), chosen: past?.chosen ?? false,
       posts: past?.posts ?? 0, wides: past?.wides ?? 0, tries: past?.tries ?? 0, missedPenalty: past?.missedPenalty ?? false,
       stopped: (keeper && past?.stopped.get(keeper.id)) ?? 0,
-      saves: keeper ? this.player(1 - side, keeper).saves : 0,
+      against: (keeper && past?.beat.get(keeper.id)) ?? 0,
+      saves: keeper ? this.player(1 - side, keeper).saves : 0, conceded: keeper ? this.player(1 - side, keeper).conceded : 0,
       central: gap?.central ?? false, again: gap !== null && this.pairs.has(pair(1 - side, ...gap.pair)),
       cards: this.cards.count, sinceCard: m.min - this.cards.last,
       replaced: l.type === "injury" && l.replaced,
@@ -392,17 +410,24 @@ export class Commentary {
     const count = (id: string) => this.pairs.set(id, (this.pairs.get(id) ?? 0) + 1);
     if ("gap" in l && l.gap && (kind === "trou_defense" || kind === "trou_occasion")) count(pair(1 - side, ...l.gap.pair));
     if (l.type !== "sub") this.subs.count = 0;
+    this.before = l.type;
+    if (gone(l) && mine.missing++ === 0) mine.wentShort = m.min;
     switch (l.type) {
       case "goal": {
         const lead = m.score[side]! - m.score[1 - side]!;
         if (lead === 0 || lead === 1) this.turned = m.min;
         mine.led = Math.max(mine.led, lead);
         theirs.led = Math.max(theirs.led, -lead);
+        theirs.deficit = lead === 0 ? 0 : Math.max(theirs.deficit, lead);
+        if (lead === 0) mine.deficit = 0;
+        if (theirs.missing > 0) theirs.concededShort++;
         mine.lastGoal = m.min;
+        if (l.keeper) this.player(1 - side, l.keeper).conceded++;
         if (l.kind === "csc") break;
         const scorer = this.player(side, l.scorer);
         scorer.goals++;
         scorer.lastGoal = m.min;
+        if (l.keeper) scorer.beat.set(l.keeper.id, (scorer.beat.get(l.keeper.id) ?? 0) + 1);
         if (kind === "but_lien_club") count(pair(side, l.scorer, l.assist!));
         break;
       }
@@ -422,14 +447,12 @@ export class Commentary {
       case "card":
         this.cards = { count: this.cards.count + 1, last: m.min };
         this.player(side, l.player).booked = true;
-        if (l.color === "rouge") mine.missing++;
         break;
       case "injury":
         this.injured.add(key(side, l.player));
-        if (!l.replaced) mine.missing++;
         break;
       case "sub":
-        this.player(side, l.in).entered = m.min;
+        Object.assign(this.player(side, l.in), { entered: m.min, chosen: kind === "remplacement" });
         this.subs = { side, min: m.min, count: this.subs.side === side && this.subs.min === m.min ? this.subs.count + 1 : 1 };
         break;
       case "plan":

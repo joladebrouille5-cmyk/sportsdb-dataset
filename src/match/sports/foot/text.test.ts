@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRng } from "../../../core/rng";
 import { indexCatalog } from "../../../data/catalog";
 import type { Card, FootPos, RawCatalog } from "../../../data/types";
+import { FORMATIONS } from "../../../club/formations";
 import { teamOfNote } from "./balance";
 import { LINES } from "./lines";
 import { FootMatch } from "./sim";
@@ -60,6 +61,12 @@ function skeleton(text: string, { p, p2, gk, d1, d2, team, rival }: TextCtx): st
   }
   return bare;
 }
+
+const card = (id: string, pos: FootPos, club = id): Card => ({
+  id, pid: id, sport: "foot", name: id, short: id, pos, note: 70, rarity: 1, stats: [70, 70, 70], nation: "fr",
+  club, league: "l", born: null, img: "", imgHi: null, facts: [],
+});
+const sheet = (name: string) => ({ ...clubs[0]!, name }) as TeamSheet;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -182,22 +189,50 @@ describe("Commentary", () => {
   });
 });
 
-/** The match as the events tell it, kept here to check the words against it. */
+/** The match as the events tell it, kept here to check the words against it. All that is past stops before the event. */
 interface Truth {
-  us: number; them: number; goals: number; entered: number | null; onPitch: number; event: FootEvent & { text: string }; kind: TextKind;
-  led: number; trailed: number; sinceTheirs: number; sinceOurs: number; before: string[]; pos: FootPos | undefined;
+  event: FootEvent & { text: string }; kind: TextKind;
+  /** The score after the event, for the side it is told from; the largest lead and deficit before it. */
+  us: number; them: number; led: number; trailed: number;
+  /** The largest deficit since the score was last level; minutes since it last went from level to a lead, or back. */
+  deficit: number; steady: number;
+  sinceTheirs: number; sinceOurs: number; lastGoal: "ours" | "theirs" | null;
+  /** Players left, minutes since the first one went, goals conceded since. */
+  onPitch: number; shortFor: number; concededShort: number;
+  /** The player's match: goals with this one, minute they came on and whether it was for an injured one, chances missed. */
+  goals: number; entered: number | null; hurt: boolean; before: string[]; pos: FootPos | undefined;
+  /** Goals of the player going off. */
+  outGoals: number;
+  /** This very keeper: goals let in and those of this player, saves and those in front of this player. */
+  conceded: number; against: number; saves: number; stopped: number;
+  /** Both defenders named are centre-backs. */
+  central: boolean;
+  /** The one told just before. */
+  previous: FootEvent["t"] | null;
 }
 function truths({ setup, events, told }: Game): Truth[] {
-  const score = { home: 0, away: 0 };
-  const on = { home: 11, away: 11 };
-  const last = { home: -99, away: -99 };
-  const led = { home: 0, away: 0 };
+  const both = <T>(make: () => T) => ({ home: make(), away: make() });
+  const score = both(() => 0);
+  const on = both(() => 11);
+  const last = both(() => -99);
+  const led = both(() => 0);
+  const deficit = both(() => 0);
+  const wentShort = both((): number | null => null);
+  const concededShort = both(() => 0);
+  const slots = { home: setup.home.xi.map((c): string | null => c.id), away: setup.away.xi.map((c): string | null => c.id) };
+  const injured = new Set<string>();
   const goals = new Map<string, number>();
-  const entered = new Map<string, number>();
+  const entered = new Map<string, { min: number; hurt: boolean }>();
   const past = new Map<string, string[]>();
-  const kinds = new Map(told.map((t) => [t.event, t.kind]));
+  const beaten = new Map<string, string[]>();
+  const saves = new Map<string, string[]>();
+  const asked = new Map(told.map((t) => [t.event, t]));
+  let turned = 0;
+  let lastGoal: "home" | "away" | null = null;
+  let previous: FootEvent["t"] | null = null;
   return events.flatMap((e, i) => {
     if (!("text" in e)) return [];
+    const { kind, ctx } = asked.get(e as Truth["event"])!;
     const side = "side" in e ? e.side : setup.userSide!;
     const other = side === "home" ? "away" : "home";
     const who = e.t === "goal" ? e.scorer : e.t === "sub" ? e.in : "player" in e ? e.player : "";
@@ -208,18 +243,51 @@ function truths({ setup, events, told }: Game): Truth[] {
     }
     const next = events[i + 1];
     const replaced = next?.t === "sub" && next.side === side || next?.t === "decision";
-    if (e.t === "card" && e.color === "rouge") on[side]--;
-    if (e.t === "injury" && !replaced) on[side]--;
+    const gone = (e.t === "card" && e.color === "rouge") || (e.t === "injury" && !replaced);
+    if (gone) on[side]--;
+    const keeper = `${other} ${ctx.gk}`;
+    const formation = FORMATIONS[setup[other].squad.formation];
+    const stands = (name: string | undefined) => formation[slots[other].findIndex((id) => id !== null && short(id) === name)]?.pos;
     // The backup keeper takes the place of an outfield player: still ten.
     const truth: Truth = {
-      us: score[side], them: score[other], goals: goals.get(key) ?? 0, entered: entered.get(key) ?? null, onPitch: on[side],
-      event: e as Truth["event"], kind: kinds.get(e as Truth["event"])!, led: led[side], trailed: led[other],
-      sinceOurs: e.min - last[side], sinceTheirs: e.min - last[other], before: past.get(key) ?? [],
-      pos: cat.byId.get(who)?.pos,
+      event: e as Truth["event"], kind, us: score[side], them: score[other], led: led[side], trailed: led[other],
+      deficit: deficit[side], steady: e.min - turned, sinceOurs: e.min - last[side], sinceTheirs: e.min - last[other],
+      lastGoal: lastGoal && (lastGoal === side ? "ours" : "theirs"),
+      onPitch: on[side], shortFor: wentShort[side] === null ? 0 : e.min - wentShort[side], concededShort: concededShort[side],
+      goals: goals.get(key) ?? 0, entered: entered.get(key)?.min ?? null, hurt: entered.get(key)?.hurt ?? false,
+      before: past.get(key) ?? [], pos: cat.byId.get(who)?.pos,
+      outGoals: e.t === "sub" ? goals.get(`${side} ${e.out}`) ?? 0 : 0,
+      conceded: beaten.get(keeper)?.length ?? 0, against: beaten.get(keeper)?.filter((k) => k === key).length ?? 0,
+      saves: saves.get(keeper)?.length ?? 0, stopped: saves.get(keeper)?.filter((k) => k === key).length ?? 0,
+      central: stands(ctx.d1) === "DC" && stands(ctx.d2) === "DC", previous,
     };
-    if (e.t === "goal") last[side] = e.min;
-    if (e.t === "sub") entered.set(key, e.min);
-    if (e.t === "chance") past.set(key, [...(past.get(key) ?? []), e.penalty ? `penalty ${e.outcome}` : e.outcome]);
+    previous = e.t;
+    if (gone) {
+      wentShort[side] ??= e.min;
+      slots[side] = slots[side].map((id) => (id === who ? null : id));
+    }
+    if (e.t === "injury") injured.add(key);
+    if (e.t === "sub") {
+      entered.set(key, { min: e.min, hurt: injured.has(`${side} ${e.out}`) });
+      const slot = slots[side].indexOf(e.out);
+      // Nobody left in goal: the backup keeper stands there, not where the player going off did.
+      slots[side][slot] = slots[side][0] === null ? null : e.in;
+      slots[side][0] ??= e.in;
+    }
+    if (e.t === "chance") {
+      past.set(key, [...(past.get(key) ?? []), e.penalty ? `penalty ${e.outcome}` : e.outcome]);
+      if (e.outcome === "arret") saves.set(keeper, [...(saves.get(keeper) ?? []), key]);
+    }
+    if (e.t === "goal") {
+      last[side] = e.min;
+      lastGoal = side;
+      beaten.set(keeper, [...(beaten.get(keeper) ?? []), e.kind === "csc" ? "" : key]);
+      if (wentShort[other] !== null) concededShort[other]++;
+      const lead = score[side] - score[other];
+      if (lead === 0 || lead === 1) turned = e.min;
+      deficit[side] = lead === 0 ? 0 : deficit[side];
+      deficit[other] = lead === 0 ? 0 : Math.max(deficit[other], lead);
+    }
     led[side] = Math.max(led[side], score[side] - score[other]);
     led[other] = Math.max(led[other], score[other] - score[side]);
     return [truth];
@@ -238,15 +306,15 @@ describe("vrai dans le match", () => {
     [/reprend l’avantage|redonne l’avantage/, (t) => goal(t) && t.us === t.them + 1 && t.led > 0],
     [/plus qu’un but d’écart/i, (t) => goal(t) && t.us === t.them - 1],
     [/l’honneur/, (t) => goal(t) && t.us === 1 && t.them >= 3],
-    [/doublé/i, (t) => goal(t) && t.goals === 2],
+    [/doublé/i, (t) => (goal(t) ? t.goals === 2 : t.outGoals === 2)],
     [/triplé/i, (t) => goal(t) && t.goals === 3],
     [/quadruplé/i, (t) => goal(t) && t.goals === 4],
     [/temps additionnel|arrêts de jeu/, (t) => t.event.min > 90],
     [/dernières minutes/, (t) => t.event.min >= 78],
     [/avant la pause/, (t) => t.event.min >= 40 && t.event.min <= 45],
-    [/dès la reprise|vient de reprendre/i, (t) => t.event.min > 45 && t.event.min <= 55],
+    [/dès la reprise|vient de reprendre/i, (t) => t.event.min > 45 && t.event.min <= 51],
     [/^À froid|marque d’entrée|commence à peine/, (t) => t.event.min <= 12],
-    [/se réveille :/, (t) => t.event.min >= 10],
+    [/Le match se réveille/, (t) => t.event.min >= 12],
     [/(?<!\p{L})à dix(?! secondes)(?!\p{L})/iu, (t) => t.onPitch === 10],
     [/que neuf|à neuf/, (t) => t.onPitch === 9],
     [/le remplaçant|sort du banc|vient à peine d’entrer|entré en cours de match/i, (t) => t.entered !== null],
@@ -266,6 +334,69 @@ describe("vrai dans le match", () => {
     [/d’avant-centre/, (t) => t.pos === "BU"],
     [/^Un choix offensif|^Il faut marquer/, (t) => ["AD", "AG", "BU"].includes(t.pos!)],
     [/avait trouvé le poteau/, (t) => t.before.includes("poteau") || t.before.includes("penalty poteau")],
+
+    // Two centre-backs are « la charnière », a full-back is not.
+    [/charnière/, (t) => t.central],
+    // A short side: since when, and what it cost.
+    [/À dix, .* attendait la pause/, (t) => t.shortFor >= 10],
+    [/À dix, .* (a tenu bon|sauve un nul)/, (t) => t.shortFor >= 20],
+    [/À dix, c’était trop demander/, (t) => t.shortFor >= 20 && t.concededShort >= t.them - t.us],
+    // The score, and what it has been.
+    [/recollait à peine/, (t) => t.lastGoal === "theirs" && t.sinceTheirs <= 6 && t.led > 0],
+    [/n’aura pas duré/, (t) => t.steady <= 10],
+    [/On commençait à ne plus y croire/, (t) => t.steady >= 20],
+    [/On rangeait déjà les écharpes/, (t) => t.steady >= 5],
+    [/Deux buts de retard, et plus rien/, (t) => t.deficit === 2],
+    [/revient de très loin/, (t) => t.deficit >= 2],
+    [/lancé pour de bon/, (t) => t.event.min <= 75],
+    [/va devoir courir après le score/, (t) => t.event.min <= 85],
+    [/relance le match|Le match est relancé/, (t) => t.event.min <= 90],
+    [/cherchait l’égalisation/, (t) => t.sinceOurs >= 5],
+    [/^Cette fois, c’est plié|Fin du suspense/, (t) => t.event.min >= 85],
+    [/le match est plié/, (t) => t.event.min >= 60 && t.us - t.them >= 3],
+    [/ne répond plus/, (t) => t.sinceTheirs > 20],
+    [/devient long pour/, (t) => t.event.min >= 45],
+    [/Plus personne ne défend/, (t) => t.event.t === "goal" && t.event.kind !== "penalty"],
+    [/Laissez un mètre/, (t) => t.event.t === "goal" && t.event.kind !== "penalty"],
+    [/trois passes/, (t) => t.event.t === "goal" && t.event.assist !== null],
+    [/Le public se réveille/, (t) => t.sinceOurs >= 10 && t.event.min >= 15],
+    [/dans les cordes|là où ça fait mal|endort le match/, (t) => t.us > t.them],
+    [/comme si sa vie en dépendait/, (t) => t.us - t.them === -1],
+    [/y croit encore…|C’était peut-être la dernière/, (t) => t.us - t.them === 0 || t.us - t.them === -1],
+    [/cherche encore la clé/, (t) => t.us === 0],
+    [/presque un soulagement/, (t) => t.sinceTheirs > 10],
+    [/La pause fera du bien/, (t) => t.sinceOurs > 10],
+    [/c’est sur ce but/, (t) => t.previous === "goal"],
+    [/il aura fallu le défendre/, (t) => t.steady >= 10],
+    [/sans trop trembler/, (t) => t.trailed === 0 && t.sinceOurs >= 20],
+    [/Coup pour coup/, (t) => t.us >= 2 && t.led <= 1 && t.trailed <= 1 && Math.min(t.sinceOurs, t.sinceTheirs) <= 15],
+    // The player.
+    [/un de plus|en rajoute un/, (t) => t.goals >= 4],
+    [/À lui seul/, (t) => t.goals === t.us],
+    [/tout frais|Des jambes fraîches, et ça se voit/, (t) => t.entered !== null && t.event.min - t.entered <= 15 && t.event.min >= 55],
+    [/n’a plus les jambes/, (t) => t.event.min >= 65],
+    [/Coaching gagnant|récompense son entraîneur|demandait du sang neuf/, (t) => t.entered !== null && !t.hurt],
+    [/Le coach peut sourire/, (t) => t.us >= t.them],
+    [/À force d’insister/, (t) => t.before.length >= 2],
+    [/avec un but dans la poche/, (t) => t.outGoals === 1],
+    [/^On fait tourner/, (t) => t.us >= t.them],
+    [/Un choix prudent/, (t) => t.us >= t.them && ["DC", "DD", "DG", "MDC"].includes(t.pos!)],
+    [/se tenir à carreau/, (t) => t.event.min <= 80],
+    // The keeper.
+    [/a tout l’air d’un mur/, (t) => t.conceded === 0],
+    [/sortir un grand match/, (t) => t.conceded <= 1],
+    [/Encore .* Cette fois, c’est .* qui bute/, (t) => t.saves === 1 && t.stopped === 0],
+    [/même vainqueur|pas encore celle/, (t) => t.against === 0],
+    [/s’incline enfin/, (t) => t.saves >= 1 && t.conceded === 0],
+    [/va encore chercher|venait à peine de relever la tête/, (t) => t.conceded >= 1],
+    [/en a assez de le voir/, (t) => t.against >= 1],
+    [/a compris : ce match/, (t) => t.against >= 2],
+    [/le stade se lève…|fait se lever les tribunes/, (t) => "side" in t.event && t.event.side === "home"],
+    [/Il reste une demi-heure/, (t) => t.event.min >= 57 && t.event.min <= 63],
+    // Answers: who scored last.
+    [/n’a pas eu le temps de savourer|réponse est immédiate|du tac au tac|répond/, (t) => t.kind !== "but_riposte" || t.lastGoal === "theirs"],
+    [/engagement, but|fêtait encore/, (t) => t.sinceTheirs <= 2],
+    [/^Et ça continue|un éclair|Coup sur coup|Un but en appelle un autre/, (t) => t.kind !== "but_coup_sur_coup" || t.lastGoal === "ours"],
   ];
 
   it.each(claims.map(([claim, holds]) => [String(claim), claim, holds] as const))("%s", (_, claim, holds) => {
@@ -314,11 +445,6 @@ describe("vrai dans le match", () => {
 });
 
 describe("collectif", () => {
-  const card = (id: string, pos: FootPos, club = id): Card => ({
-    id, pid: id, sport: "foot", name: id, short: id, pos, note: 70, rarity: 1, stats: [70, 70, 70], nation: "fr",
-    club, league: "l", born: null, img: "", imgHi: null, facts: [],
-  });
-  const sheet = (name: string) => ({ ...clubs[0]!, name }) as TeamSheet;
   const moment: Moment = { min: 30, home: true, team: sheet("Nord"), rival: sheet("Sud"), score: [1, 0] };
   const goal = (more: Partial<Extract<Line, { type: "goal" }>> = {}): Line => ({
     type: "goal", scorer: card("Saka", "AD"), assist: card("Rodri", "MC"), kind: "jeu", sameClub: false, gap: null,
@@ -371,5 +497,84 @@ describe("collectif", () => {
   it("buteur et passeur du même club : leur entente est racontée, jamais sinon", () => {
     expect(share(goal({ sameClub: true }), "but_lien_club")).toBeGreaterThan(0.6);
     expect(share(goal(), "but_lien_club")).toBe(0);
+  });
+});
+
+/** Cases too rare for the matches above, each set beside a match that makes the sentence true. */
+describe("une phrase attend que le match la rende vraie", () => {
+  const teams = [sheet("Nord"), sheet("Sud")] as const;
+  type Step = [Line, Moment];
+  /** What happens to a team, and the score after it, Nord first: Nord plays at home. */
+  const told = (side: 0 | 1) => (min: number, line: Line, ...score: [number, number]): Step =>
+    [line, { min, home: side === 0, team: teams[side], rival: teams[1 - side]!, score }];
+  const [nord, sud] = [told(0), told(1)];
+
+  const [saka, haaland, gakpo] = [card("Saka", "AD"), card("Haaland", "BU"), card("Gakpo", "AG")];
+  const goal = (scorer: Card, gap: Extract<Line, { type: "goal" }>["gap"] = null): Line => ({
+    type: "goal", scorer, assist: card("Rodri", "MC"), kind: "jeu", sameClub: false, gap, keeper: card("Maignan", "G"), pos: scorer.pos,
+  });
+  const gap = (side: FootPos) => ({ pair: [card("Hernández", side), card("Van Dijk", "DC")] as [Card, Card], central: side === "DC" });
+  const red: Line = { type: "card", player: card("Kanté", "MC"), color: "rouge", second: false, pos: "MC" };
+  const yellow = (pos: FootPos): Line => ({ type: "card", player: card("Hakimi", "DD"), color: "jaune", second: false, pos });
+  const hurt = (player: Card): Line => ({ type: "injury", player, replaced: true });
+  const sub = (on: Card, off: Card): Line => ({ type: "sub", in: on, out: off });
+  const plan = (mode: "ferme" | "normal"): Line => ({ type: "plan", mode, tactic: "contre", turned: false });
+  const [half, end]: Line[] = [{ type: "whistle", kind: "half" }, { type: "whistle", kind: "end" }];
+
+  /** All that is heard of the last step, over many draws. */
+  const heard = (steps: Step[]): string[] => Array.from({ length: 800 }, (_, seed) => {
+    const voice = new Commentary(makeRng(seed));
+    return steps.map(([line, moment]) => voice.say(line, moment)).at(-1)!;
+  });
+
+  const cases: [string, claim: RegExp, never: Step[], sometimes: Step[]][] = [
+    ["une victoire à dix, pas un rouge à la 90e", /À dix, .* a tenu bon/,
+      [nord(90, red, 1, 0), nord(94, end!, 1, 0)], [nord(40, red, 1, 0), nord(94, end!, 1, 0)]],
+    ["un nul à dix, pas un rouge dans les arrêts de jeu", /À dix, .* sauve un nul/,
+      [nord(91, red, 1, 1), nord(94, end!, 1, 1)], [nord(40, red, 1, 1), nord(94, end!, 1, 1)]],
+    ["une défaite à dix, pas trois buts puis un rouge", /À dix, c’était trop/,
+      [nord(90, red, 0, 3), nord(94, end!, 0, 3)], [nord(30, red, 0, 0), sud(60, goal(saka), 0, 1), nord(94, end!, 0, 1)]],
+    ["une défaite à dix, pas un match perdu avant le rouge", /À dix, c’était trop/,
+      [sud(20, goal(saka), 0, 1), nord(30, red, 0, 1), nord(94, end!, 0, 1)],
+      [sud(20, goal(saka), 0, 1), nord(30, red, 0, 1), sud(60, goal(haaland), 0, 2), sud(70, goal(gakpo), 0, 3), nord(80, goal(saka), 1, 3), nord(94, end!, 1, 3)]],
+    ["une pause attendue à dix, pas un rouge à la 45e", /À dix, .* attendait la pause/,
+      [nord(45, red, 0, 0), nord(45, half!, 0, 0)], [nord(20, red, 0, 0), nord(45, half!, 0, 0)]],
+    ["la charnière, ce sont deux défenseurs centraux", /charnière/,
+      [nord(30, goal(saka, gap("DD")), 1, 0)], [nord(30, goal(saka, gap("DC")), 1, 0)]],
+    ["« à peine » : une égalisation toute récente", /recollait à peine/,
+      [nord(5, goal(saka), 1, 0), sud(11, goal(gakpo), 1, 1), nord(40, goal(haaland), 2, 1)],
+      [nord(5, goal(saka), 1, 0), sud(35, goal(gakpo), 1, 1), nord(40, goal(haaland), 2, 1)]],
+    ["on n'endort pas un match que l'on perd", /endort le match/, [nord(45, plan("ferme"), 0, 1)], [nord(80, plan("ferme"), 1, 0)]],
+    ["« tout frais » : entré depuis peu, en fin de match", /tout frais|jambes fraîches/,
+      [nord(5, hurt(gakpo), 0, 0), nord(5, sub(saka, gakpo), 0, 0), nord(15, goal(saka), 1, 0)],
+      [nord(60, sub(saka, gakpo), 0, 0), nord(70, goal(saka), 1, 0)]],
+    ["pas de « coaching gagnant » pour un blessé remplacé", /Coaching gagnant|récompense son entraîneur/,
+      [nord(60, hurt(gakpo), 0, 0), nord(60, sub(saka, gakpo), 0, 0), nord(75, goal(saka), 1, 0)],
+      [nord(60, sub(saka, gakpo), 0, 0), nord(75, goal(saka), 1, 0)]],
+    ["qui mène encore n'est pas dans les cordes", /dans les cordes/,
+      [nord(50, goal(saka), 1, 4), nord(52, goal(haaland), 2, 4)], [nord(50, goal(saka), 1, 0), nord(52, goal(haaland), 2, 0)]],
+    ["« coup sur coup » : sans but adverse entre les deux", /Coup sur coup/,
+      [nord(50, goal(saka), 2, 0), sud(51, goal(gakpo), 2, 1), nord(52, goal(haaland), 3, 1)],
+      [nord(50, goal(saka), 2, 0), nord(52, goal(haaland), 3, 0)]],
+    ["un milieu offensif pour un buteur n'est pas prudent", /Un choix prudent/,
+      [nord(60, sub(card("Wirtz", "MOC"), haaland), 1, 0)], [nord(60, sub(card("Saliba", "DC"), haaland), 1, 0)]],
+    ["ni un défenseur, quand il faut marquer", /Un choix prudent/,
+      [nord(60, sub(card("Saliba", "DC"), haaland), 0, 1)], [nord(60, sub(card("Tchouaméni", "MDC"), haaland), 1, 0)]],
+    ["un joueur de champ dans les buts ne s'accroche pas sur la touche", /le long de la touche|pris de vitesse/,
+      [nord(50, yellow("G"), 0, 0)], [nord(50, yellow("DD"), 0, 0)]],
+  ];
+
+  it.each(cases)("%s", (_, claim, never, sometimes) => {
+    expect(heard(never).filter((text) => claim.test(text))).toEqual([]);
+    expect(heard(sometimes).some((text) => claim.test(text))).toBe(true);
+  });
+
+  it("un joueur de champ dans les buts prend un carton de gardien", () => {
+    expect(heard([nord(50, yellow("G"), 0, 0)]).some((text) => /^Le gardien s’en mêle/.test(text))).toBe(true);
+  });
+
+  it("le retour au plan normal ne dit rien de la tactique, qui peut être le contre", () => {
+    const texts = heard([nord(45, plan("ferme"), 1, 0), nord(78, plan("normal"), 1, 0)]);
+    expect(texts.filter((text) => /plan de départ|de derrière|pose son jeu/.test(text))).toEqual([]);
   });
 });

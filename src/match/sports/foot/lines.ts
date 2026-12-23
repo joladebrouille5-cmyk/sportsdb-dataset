@@ -36,19 +36,28 @@ export interface Facts {
   outcome: "arret" | "poteau" | "a_cote" | "contre" | null;
   /** Where the player stands, when the card says the same line: a forward lent to the defence is neither. */
   pos: FootPos | null;
+  /** The player stands in goal, a goalkeeper or not. */
+  keeping: boolean;
   /** One of the best players of the game. */
   star: boolean;
 
   /** The largest lead and the largest deficit of the team before this. */
   led: number;
   trailed: number;
+  /** The largest deficit of the team since the score was last level. */
+  deficit: number;
   /** Players gone and not replaced, the one being told included. */
   missing: number;
+  /** Minutes since the first of them went, and goals conceded since. */
+  shortFor: number;
+  concededShort: number;
   /** Minutes since the last goal of each team. */
   sinceOurs: number;
   sinceTheirs: number;
   /** The minute the score last went from level to a lead, or back to level. */
   turned: number;
+  /** The line just before told a goal. */
+  afterGoal: boolean;
   /** Chances told so far, both teams. */
   chances: number;
 
@@ -57,14 +66,19 @@ export interface Facts {
   /** Minutes since the player's previous goal, and since they came on. */
   sinceOwn: number;
   sinceEntry: number;
+  /** The coach brought them on by choice, and not for an injured player or an empty goal. */
+  chosen: boolean;
   posts: number;
   wides: number;
   /** Chances of the player stopped by this very keeper. */
   stopped: number;
   tries: number;
   missedPenalty: boolean;
-  /** Saves of this keeper told so far. */
+  /** Goals of the player against this very keeper, before this one. */
+  against: number;
+  /** Saves of this keeper told so far, and goals let in before this one. */
   saves: number;
+  conceded: number;
 
   /** Both defenders of the gap are centre-backs; the same two were caught before. */
   central: boolean;
@@ -124,8 +138,18 @@ const back = at("DC", "DD", "DG");
 const midfield = at("MDC", "MC", "MOC");
 const winger = at("AD", "AG");
 const front = at("BU", "AD", "AG");
+const keeping: When = (f) => f.keeping;
 const outcome = (o: NonNullable<Facts["outcome"]>): When => (f) => f.outcome === o;
 const ten: When = (f) => f.missing === 1;
+/** At ten for so long that the match has been about it. */
+const tenFor = (minutes: number): When => all(ten, (f) => f.shortFor >= minutes);
+/** Minutes the same team has led, or the score been level. */
+const steady = (f: Facts) => f.min - f.turned;
+/** One goal is enough: level, or a goal behind. */
+const within: When = either(level, by(-1));
+/** On for a short while, when the others have an hour in their legs. */
+const fresh: When = (f) => f.sinceEntry <= 15 && f.min >= 55;
+const served = not(solo);
 /** Nothing told yet. */
 const quiet: When = (f) => f.chances === 0 && f.us + f.them === 0;
 
@@ -272,26 +296,28 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...rare(midfield, "{p} récupère au milieu, avance, avance… et lâche une mine de loin. Dedans."),
   ],
 
-  but_contre: any(
-    "Ballon récupéré, trois passes, et {p} est au bout. Un modèle de contre.",
-    "De leur surface à l’autre en dix secondes, et {p} termine le travail.",
-    "Perte de balle au milieu, et c’est parti… {p} va au bout, {gk} est battu.",
-    "{p} part de son camp, personne ne le rattrape. Face à {gk}, il croise.",
-    "Ça va trop vite pour {rival}… {p} élimine {gk} et marque dans le but vide.",
-    "Le corner d’en face est repoussé, et {p} file au but. En contre, sans pitié.",
-    "{rival} avait laissé la porte ouverte, {p} s’y engouffre et marque.",
-    "Une relance, une accélération, une frappe {de p}… dedans. Quel contre.",
-    "Le bloc {de rival} est coupé en deux, {p} passe au milieu et file marquer.",
-    "{p} se lance dans la course de sa vie… et il lui reste assez de jus pour marquer.",
-    "Interception, premier ballon vers l’avant, {p} est déjà parti. Et il marque.",
-    "Les défenseurs courent après {p}, ils ne le reverront pas. Au fond.",
-    "{p2} lance {p} dans le dos de la défense. Il file seul, et conclut.",
-    "Quatre contre deux ! {p2} temporise, sert {p}… et c’est au fond.",
-    "{p2} porte, {p} appelle, la passe arrive à l’heure. But, le contre est parfait.",
-    "Transition éclair {de p2}, et {p} ajuste {gk} du bout du pied.",
-    "À trois contre un, {p2} fait le bon choix : {p}, seul, du plat du pied.",
-    "{p2} a levé la tête avant tout le monde. {p} court, {p} marque.",
-  ),
+  but_contre: [
+    ...when(served, "Ballon récupéré, trois passes, et {p} est au bout. Un modèle de contre."),
+    ...any(
+      "De leur surface à l’autre en dix secondes, et {p} termine le travail.",
+      "Perte de balle au milieu, et c’est parti… {p} va au bout, {gk} est battu.",
+      "{p} part de son camp, personne ne le rattrape. Face à {gk}, il croise.",
+      "Ça va trop vite pour {rival}… {p} élimine {gk} et marque dans le but vide.",
+      "Le corner d’en face est repoussé, et {p} file au but. En contre, sans pitié.",
+      "{rival} avait laissé la porte ouverte, {p} s’y engouffre et marque.",
+      "Une relance, une accélération, une frappe {de p}… dedans. Quel contre.",
+      "Le bloc {de rival} est coupé en deux, {p} passe au milieu et file marquer.",
+      "{p} se lance dans la course de sa vie… et il lui reste assez de jus pour marquer.",
+      "Interception, premier ballon vers l’avant, {p} est déjà parti. Et il marque.",
+      "Les défenseurs courent après {p}, ils ne le reverront pas. Au fond.",
+      "{p2} lance {p} dans le dos de la défense. Il file seul, et conclut.",
+      "Quatre contre deux ! {p2} temporise, sert {p}… et c’est au fond.",
+      "{p2} porte, {p} appelle, la passe arrive à l’heure. But, le contre est parfait.",
+      "Transition éclair {de p2}, et {p} ajuste {gk} du bout du pied.",
+      "À trois contre un, {p2} fait le bon choix : {p}, seul, du plat du pied.",
+      "{p2} a levé la tête avant tout le monde. {p} court, {p} marque.",
+    ),
+  ],
 
   but_penalty: any(
     "Penalty. {p} s’élance, {gk} part du mauvais côté… c’est au fond.",
@@ -359,8 +385,8 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Zéro entente entre {d1} et {d2}, et {p} n’en demandait pas tant.",
       "« Je l’ai », a dû penser {d1}. « Je l’ai », a dû penser {d2}. Merci, dit {p}.",
       "{d1} d’un côté, {d2} de l’autre, et personne sur {p}. Au fond.",
-      "La charnière grince : {d1} et {d2} se gênent, {p} en profite.",
     ),
+    ...when((f) => f.central, "La charnière grince : {d1} et {d2} se gênent, {p} en profite."),
     ...brief("{d1} et {d2} se regardent, {p} marque.", "Ni {d1} ni {d2} sur {p}. Au fond.", "Entre {d1} et {d2}, il y a {p}. But."),
     ...when(kind("jeu", "contre"),
       "Un boulevard entre {d1} et {d2}. {p} s’y promène, et marque.",
@@ -390,14 +416,14 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
 
   but_ouverture: [
     ...any(
-      "{p} ouvre la marque, {geste}. Le match est lancé pour de bon.",
       "{geste}, {p} débloque le match.",
       "1-0 ! {p}, {geste}, vient de tout changer.",
       "Le premier coup est pour {team} : {p}, {geste}.",
       "Et c’est {p} qui frappe le premier, {geste}.",
-      "{rival} va devoir courir après le score. {p} a marqué, {geste}.",
       "{p2} avait vu l’ouverture, {p} en fait un but.",
     ),
+    ...when(between(1, 75), "{p} ouvre la marque, {geste}. Le match est lancé pour de bon."),
+    ...when(between(1, 85), "{rival} va devoir courir après le score. {p} a marqué, {geste}."),
     ...when(home, "Le stade se lève d’un bond : {p} ouvre le score, {geste}."),
     ...when(away, "Silence dans les tribunes. {p} vient d’ouvrir le score, {geste}."),
     ...rare(between(1, 10),
@@ -421,7 +447,6 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
 
   but_egalisation: [
     ...any(
-      "Tout est à refaire : {p} égalise, {geste}.",
       "{score}, balle au centre. {p} vient d’égaliser, {geste}.",
       "Et revoilà {team} ! {p} égalise, {geste}.",
       "{geste}, {p} remet les deux équipes à égalité.",
@@ -429,21 +454,20 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{rival} avait fait le plus dur… {p} remet tout à plat, {geste}.",
       "{p2} trouve {p}, {p} trouve le filet. {score}, plus rien n’est fait.",
     ),
+    ...when(not(stoppage), "Tout est à refaire : {p} égalise, {geste}."),
     ...when(home, "Le stade explose : {p} égalise, {geste}."),
     ...when(away, "Douche froide pour le public. {p} égalise, {geste}."),
-    ...rare((f) => f.sinceTheirs <= 10, "L’avantage {de rival} n’aura pas duré. {p} égalise, {geste}."),
+    ...rare((f) => steady(f) <= 10, "L’avantage {de rival} n’aura pas duré. {p} égalise, {geste}."),
     ...rare(between(41, 45), "Juste avant la pause, {p} remet tout le monde à hauteur, {geste}."),
-    ...rare(between(65, 90), "On commençait à ne plus y croire… {p} égalise, {geste}."),
+    ...rare(all(between(65, 90), (f) => steady(f) >= 20), "On commençait à ne plus y croire… {p} égalise, {geste}."),
     ...rare(between(80, 90),
       "Au bout du suspense, {p} égalise, {geste} !",
       "Il restait quelques minutes, {p} n’en demandait pas plus. {score}.",
     ),
-    ...rare(stoppage,
-      "Dans le temps additionnel ! {p} arrache l’égalisation, {geste}.",
-      "On rangeait déjà les écharpes… {p} égalise dans les arrêts de jeu !",
-    ),
-    ...rare((f) => f.trailed === 2, "Deux buts de retard, et plus rien. {p} efface tout, {geste}."),
-    ...rare((f) => f.trailed >= 2, "{team} revient de très loin. {p} égalise, {geste}."),
+    ...rare(stoppage, "Dans le temps additionnel ! {p} arrache l’égalisation, {geste}."),
+    ...rare(all(stoppage, (f) => steady(f) >= 5), "On rangeait déjà les écharpes… {p} égalise dans les arrêts de jeu !"),
+    ...rare((f) => f.deficit === 2, "Deux buts de retard, et plus rien. {p} efface tout, {geste}."),
+    ...rare((f) => f.deficit >= 2, "{team} revient de très loin. {p} égalise, {geste}."),
   ],
 
   // Level goes to a lead, and the other side has scored too.
@@ -464,6 +488,9 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{team} reprend l’avantage : {p}, {geste}.",
       "{p} redonne l’avantage aux siens, {geste}.",
       "Les revoilà devant ! {p}, {geste}.",
+    ),
+    // The last goal was the equaliser.
+    ...when((f) => f.led > 0 && f.sinceTheirs <= 6 && f.sinceTheirs < f.sinceOurs,
       "{rival} recollait à peine… {p} remet un but d’écart, {geste}.",
     ),
     ...when(home, "Les tribunes tremblent : {p}, {geste}, et {team} est devant."),
@@ -473,7 +500,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Si près de la fin… {p}, {geste}, fait chavirer le match.",
     ),
     ...rare(stoppage,
-      "{p} marque au bout du temps additionnel ! Quelle fin de match.",
+      "{p} marque dans le temps additionnel ! Quelle fin de match.",
       "{p} crucifie {rival} dans les arrêts de jeu, {geste}.",
     ),
   ],
@@ -484,16 +511,16 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{p} enfonce le clou, {geste}.",
       "{geste}, {p} donne de l’air aux siens.",
       "{team} prend le large : {p}, {geste}.",
-      "{rival} cherchait l’égalisation… {p} trouve le break, {geste}.",
       "{p2} offre à {p} le but du break. Il ne le refuse pas.",
       "Deux longueurs d’avance, maintenant. {p}, {geste}, creuse l’écart.",
       "{score}, et {rival} commence à avoir mal. {p}, {geste}.",
     ),
+    ...when((f) => f.sinceOurs >= 5, "{rival} cherchait l’égalisation… {p} trouve le break, {geste}."),
     ...when((f) => f.us === 2, "Et de deux pour {team} ! {p}, {geste}."),
     ...when(kind("contre"), "{rival} se découvrait, {p} punit, {geste}."),
     ...rare(between(1, 25), "Déjà deux buts d’avance ! {p}, {geste}, et {rival} perd pied."),
     ...rare(between(46, 51), "Dès la reprise, {p} fait le break, {geste}."),
-    ...rare((f) => f.min >= 80,
+    ...rare((f) => f.min >= 85,
       "Cette fois, c’est plié. {p}, {geste}.",
       "{p} met tout le monde d’accord, {geste}. Fin du suspense.",
     ),
@@ -502,16 +529,16 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
   but_large: [
     ...any(
       "Ça tourne à la démonstration : {p}, {geste}.",
-      "{rival} ne répond plus. {p} marque, {geste}.",
       "{score}, et personne ne lève le pied. {p}, {geste}.",
       "L’addition s’alourdit : {p}, {geste}.",
-      "{gk} va encore chercher le ballon au fond. {p}, {geste}.",
-      "Ça devient long pour {rival}. {p} marque, {geste}.",
-      "Plus personne ne défend vraiment… {p} en profite, {geste}.",
       "{p} se régale, {geste}.",
       "Tout rentre ! {p}, {geste}.",
     ),
-    ...when((f) => f.us === 3 && f.them === 0 && f.min >= 30, "Et de trois ! {p}, {geste}, et le match est plié."),
+    ...when((f) => f.sinceTheirs > 20, "{rival} ne répond plus. {p} marque, {geste}."),
+    ...when((f) => f.conceded >= 1, "{gk} va encore chercher le ballon au fond. {p}, {geste}."),
+    ...when((f) => f.min >= 45, "Ça devient long pour {rival}. {p} marque, {geste}."),
+    ...when(not(kind("penalty")), "Plus personne ne défend vraiment… {p} en profite, {geste}."),
+    ...when((f) => f.us === 3 && f.them === 0 && f.min >= 60, "Et de trois ! {p}, {geste}, et le match est plié."),
     ...when((f) => f.goals === 1, "Tout le monde veut le sien : {p} marque à son tour, {geste}.", "{geste}, {p} s’invite à la fête."),
     ...rare(back, "Même les défenseurs s’y mettent. {p}, {geste}."),
     ...rare((f) => f.us - f.them >= 4, "C’est une déroute. {p} marque, {geste}, et {rival} baisse la tête."),
@@ -520,19 +547,21 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
 
   but_espoir: [
     ...any(
-      "{p} relance le match, {geste}. Plus qu’un but d’écart.",
       "Et si rien n’était joué ? {p} réduit la marque, {geste}.",
       "{team} est encore en vie : {p}, {geste}.",
       "{score}, et {rival} se met à douter. {p}, {geste}.",
       "{p} marque et file remettre le ballon au centre. Il y croit.",
       "{geste}, {p} ramène les siens à un but.",
       "Ça change tout ! {p} marque, {geste}, et le banc se lève.",
-      "{p2} sert {p}, et l’écart fond. Le match est relancé.",
       "{p} rallume la lumière, {geste}.",
       "{rival} se croyait à l’abri. {p} lui rappelle que non, {geste}.",
     ),
-    ...when(home, "Le public se réveille : {p} réduit l’écart, {geste}."),
-    ...rare(between(46, 55), "Dès la reprise, {p} relance tout, {geste}."),
+    ...when(not(stoppage),
+      "{p} relance le match, {geste}. Plus qu’un but d’écart.",
+      "{p2} sert {p}, et l’écart fond. Le match est relancé.",
+    ),
+    ...when(all(home, (f) => f.sinceOurs >= 10 && f.min >= 15), "Le public se réveille : {p} réduit l’écart, {geste}."),
+    ...rare(between(46, 51), "Dès la reprise, {p} relance tout, {geste}."),
     ...rare(between(80, 90), "Il reste quelques minutes… et {p} redonne de l’espoir, {geste}."),
     ...rare(stoppage, "Trop tard ? {p} réduit l’écart dans le temps additionnel."),
   ],
@@ -549,7 +578,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Pas de quoi trembler pour {rival}, mais {p} a marqué, {geste}.",
       "Un but {de p}, {geste}, et le banc retrouve un peu de voix.",
     ),
-    ...when((f) => f.us === 1, "{gk} s’incline enfin. {p}, {geste}."),
+    ...when((f) => f.saves >= 1 && f.conceded === 0, "{gk} s’incline enfin. {p}, {geste}."),
     ...rare(between(1, 60), "Il reste du temps, et {p} veut y croire. Il marque, {geste}."),
     ...rare((f) => f.us === 1 && f.min >= 70,
       "{p} sauve l’honneur, {geste}.",
@@ -565,13 +594,13 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{rival} connaît le refrain : {p}, {geste}. Doublé.",
       "Un but, c’était un début. {p} signe le doublé, {geste}.",
       "Qui d’autre {que p} ? C’est son deuxième, et il a encore faim.",
-      "{gk} en a assez de le voir. {p} signe un doublé, {geste}.",
       "{geste}, {p} s’offre un doublé.",
       "{p2} cherche {p}, toujours {p}. Et ça fait deux.",
       "Il avait ouvert son compteur, {p} en remet un, {geste}.",
-      "Laissez un mètre à {p}, il en fait un but. Deux, même.",
       "Grand jour pour {p}, qui marque encore, {geste}.",
     ),
+    ...when((f) => f.against >= 1, "{gk} en a assez de le voir. {p} signe un doublé, {geste}."),
+    ...when(not(kind("penalty")), "Laissez un mètre à {p}, il en fait un but. Deux, même."),
     ...rare((f) => f.us === 2, "{team} a marqué deux fois, {p} aussi. Faites le compte."),
     ...rare((f) => f.sinceOwn <= 8, "Deux buts en quelques minutes ! {p}, {geste}, est intenable."),
   ],
@@ -580,20 +609,20 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...any(
       "On a changé de marquage, pas de buteur : {p}, {geste}.",
       "{p} marque encore, {geste}. La défense ne sait plus qu’en faire.",
-      "Encore {p} ! À lui seul, il fait le match.",
       "Toujours {p}, {geste}. Il a faim, et ça se voit.",
       "Et encore un pour {p}, {geste} !",
     ),
+    ...when((f) => f.goals === f.us, "Encore {p} ! À lui seul, il fait le match."),
     ...rare((f) => f.goals === 3,
       "Le triplé ! {p}, {geste}, gardera le ballon du match.",
       "Et de trois pour {p}, {geste}. Le ballon est pour lui.",
       "Coup du chapeau ! {p} marque encore, {geste}.",
-      "Un, deux, trois… {p} en met un de plus, {geste}.",
+      "Un, deux, trois… le compte est bon pour {p}, {geste}.",
       "Il en manquait un au bonheur {de p}. Le voilà, et c’est un triplé.",
       "{rival} en fera des cauchemars : triplé {de p}.",
       "{p} est seul au monde, {geste}. C’est un triplé.",
-      "{gk} a compris : ce match, c’est celui {de p}. Triplé.",
     ),
+    ...rare((f) => f.goals === 3 && f.against === 2, "{gk} a compris : ce match, c’est celui {de p}. Triplé."),
     ...rare((f) => f.goals === 4, "Oui, vous avez bien compté : quadruplé {de p}."),
     ...rare((f) => f.goals >= 4,
       "{p}, encore et toujours, {geste}. On ne compte plus.",
@@ -605,16 +634,21 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
   but_remplacant: [
     ...any(
       "Entré en cours de match, {p} fait mouche, {geste}.",
-      "Coaching gagnant ! {p}, {geste}.",
-      "{p} sort du banc et marque, {geste}. Le coach peut sourire.",
-      "Tout le banc est debout : {p}, le remplaçant, vient de marquer.",
       "{p} attendait son heure, elle est arrivée. Au fond.",
-      "Des jambes fraîches, et ça se voit : {p}, {geste}.",
-      "On lui demandait du sang neuf, {p} apporte un but, {geste}.",
       "Le banc a du bon : {p}, {geste}.",
-      "{geste}, {p} récompense son entraîneur.",
-      "{p2} trouve {p}, tout frais, qui marque. La défense n’a plus les jambes.",
+      "Remplaçant au coup d’envoi, buteur maintenant : {p}, {geste}.",
+      "Parti du banc, {p} finit buteur, {geste}.",
     ),
+    ...when((f) => f.us - f.them >= -1, "Tout le banc est debout : {p}, le remplaçant, vient de marquer."),
+    ...when(not(behind), "{p} sort du banc et marque, {geste}. Le coach peut sourire."),
+    ...when((f) => f.chosen,
+      "Coaching gagnant ! {p}, {geste}.",
+      "On lui demandait du sang neuf, {p} apporte un but, {geste}.",
+      "{geste}, {p} récompense son entraîneur.",
+    ),
+    ...when((f) => !f.chosen, "Entré sur un coup dur, le voilà buteur : {p}, {geste}."),
+    ...when(fresh, "Des jambes fraîches, et ça se voit : {p}, {geste}."),
+    ...when(all(fresh, (f) => f.min >= 65), "{p2} trouve {p}, tout frais, qui marque. La défense n’a plus les jambes."),
     ...rare((f) => f.sinceEntry <= 6,
       "Il vient à peine d’entrer ! {p}, {geste}.",
       "Le temps de faire trois pas, et {p} marque, {geste}.",
@@ -627,12 +661,12 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...any(
       "Cette fois, c’est la bonne ! {p}, {geste}.",
       "{p} avait prévenu. Il marque, {geste}.",
-      "À force d’insister, {p} trouve la faille, {geste}.",
       "Il lui fallait ce but. {p} se libère, {geste}.",
       "{p} a la tête dure. Il retente sa chance, et il marque.",
       "Tout à l’heure, non. Maintenant, oui. {p}, {geste}.",
       "{geste}, {p} obtient enfin ce qu’il cherchait.",
     ),
+    ...apt((f) => f.tries >= 2, "À force d’insister, {p} trouve la faille, {geste}."),
     ...rare((f) => f.posts > 0,
       "Il avait trouvé le poteau, il trouve le filet : {p}, {geste}.",
       "Le montant lui devait bien ça. {p} marque, {geste}.",
@@ -649,33 +683,39 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
   ],
 
   // The other side had just scored.
-  but_riposte: any(
-    "La réponse est immédiate ! {p}, {geste}.",
-    "{rival} n’a pas eu le temps de savourer. {p} marque, {geste}.",
-    "On parlait encore du but d’avant… {p} marque déjà, {geste}.",
-    "But, engagement, but. {p} répond aussitôt, {geste}.",
-    "Œil pour œil ! {p}, {geste}.",
-    "{geste}, {p} répond du tac au tac.",
-    "Quelle réaction {de team} ! {p} marque dans la foulée, {geste}.",
-    "Piqués au vif, ils repartent à l’attaque… et {p} marque, {geste}.",
-    "Les supporters {de rival} chantaient encore quand {p} a marqué.",
-    "{p2} et {p} n’ont pas traîné : la riposte est déjà là.",
-    "{gk} fêtait encore le but des siens. {p} le refroidit, {geste}.",
-    "Ça part dans tous les sens ! {p} répond, {geste}.",
-  ),
+  but_riposte: [
+    ...any(
+      "La réponse est immédiate ! {p}, {geste}.",
+      "{rival} n’a pas eu le temps de savourer. {p} marque, {geste}.",
+      "On parlait encore du but d’avant… {p} marque déjà, {geste}.",
+      "Œil pour œil ! {p}, {geste}.",
+      "{geste}, {p} répond du tac au tac.",
+      "Quelle réaction {de team} ! {p} marque dans la foulée, {geste}.",
+      "Piqués au vif, ils repartent à l’attaque… et {p} marque, {geste}.",
+      "Les supporters {de rival} chantaient encore quand {p} a marqué.",
+      "{p2} et {p} n’ont pas traîné : la riposte est déjà là.",
+      "Ça part dans tous les sens ! {p} répond, {geste}.",
+    ),
+    ...apt((f) => f.sinceTheirs <= 2,
+      "But, engagement, but. {p} répond aussitôt, {geste}.",
+      "{gk} fêtait encore le but des siens. {p} le refroidit, {geste}.",
+    ),
+  ],
 
   // The same side had just scored.
   but_coup_sur_coup: [
     ...any(
-      "Coup sur coup ! {p}, {geste}, et {rival} est dans les cordes.",
       "Et ça continue ! {p}, {geste}.",
-      "{gk} venait à peine de relever la tête… {p} marque, {geste}.",
       "Pas le temps de souffler pour {rival} : {p} marque, {geste}.",
       "La tempête ne se calme pas : {p}, {geste}.",
       "Un but en appelle un autre. {p}, {geste}.",
       "{rival} avait encore la tête au but d’avant… {p} en profite, {geste}.",
       "Ça tombe comme à Gravelotte : {p}, {geste}.",
       "{p2} repart aussitôt à l’assaut, {p} conclut. Quelle folie.",
+    ),
+    ...when((f) => f.conceded >= 1, "{gk} venait à peine de relever la tête… {p} marque, {geste}."),
+    ...when(ahead,
+      "Coup sur coup ! {p}, {geste}, et {rival} est dans les cordes.",
       "{team} appuie là où ça fait mal. {p}, {geste}.",
     ),
     ...when((f) => f.us - f.them >= 2,
@@ -697,7 +737,6 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Tête {de p}, claquée par {gk} au-dessus de la barre.",
       "Réflexe {de gk} ! À bout portant, {p} n’en revient pas.",
       "C’est cadré, c’est puissant, mais c’est sur {gk}. {p} peut s’en vouloir.",
-      "{p} enroule, le stade se lève… {gk} s’envole et sauve les siens.",
       "Du pied ! {gk} repousse la tentative {de p}.",
       "{p} vise le petit filet, {gk} avait lu la trajectoire.",
       "Coup franc {de p}, bien frappé, encore mieux capté par {gk}.",
@@ -717,22 +756,21 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Une main, une seule, et {gk} dégoûte {p}.",
       "Bien trouvé dans l’axe, {p} frappe fort. {gk} répond présent.",
       "Le tir {de p} est masqué, {gk} le voit au dernier moment. Quel arrêt.",
-      "{gk} a tout l’air d’un mur. {p} vient de s’y cogner.",
     ),
+    ...when(home, "{p} enroule, le stade se lève… {gk} s’envole et sauve les siens."),
+    ...when((f) => f.conceded === 0, "{gk} a tout l’air d’un mur. {p} vient de s’y cogner."),
     ...rare(quiet, "Première alerte ! {p} oblige {gk} à se détendre."),
     ...rare(all(quiet, (f) => f.min >= 12), "Le match se réveille : frappe {de p}, premier arrêt {de gk}."),
-    ...rare((f) => f.stopped === 1, "Nouveau duel entre {p} et {gk}, même vainqueur."),
+    ...rare((f) => f.stopped === 1 && f.against === 0, "Nouveau duel entre {p} et {gk}, même vainqueur."),
     ...rare((f) => f.tries >= 1, "{p} insiste, {gk} résiste."),
-    ...rare((f) => f.saves === 1, "Encore {gk} ! Cette fois, c’est {p} qui bute sur lui."),
-    ...rare((f) => f.saves >= 2,
-      "{gk}, toujours {gk}. {p} lève les yeux au ciel.",
-      "{gk} est en train de sortir un grand match. {p} s’y casse les dents.",
-    ),
+    ...rare((f) => f.saves === 1 && f.stopped === 0, "Encore {gk} ! Cette fois, c’est {p} qui bute sur lui."),
+    ...rare((f) => f.saves >= 2, "{gk}, toujours {gk}. {p} lève les yeux au ciel."),
+    ...rare((f) => f.saves >= 2 && f.conceded <= 1, "{gk} est en train de sortir un grand match. {p} s’y casse les dents."),
     ...rare(between(43, 45), "Juste avant la pause, {p} force {gk} à la parade."),
     ...rare(all(by(-1), (f) => f.min >= 60), "{p} tient la balle d’égalisation… {gk} la lui reprend !"),
     ...rare(all(by(1), (f) => f.min >= 60), "{p} peut tuer le match. {gk} garde les siens en vie."),
     ...rare(all(level, (f) => f.min >= 82), "La balle de match au bout du pied {de p}… et {gk} dit non !"),
-    ...rare(all(stoppage, (f) => f.us <= f.them), "Dans le temps additionnel, {p} y croit encore… {gk} aussi."),
+    ...rare(all(stoppage, within), "Dans le temps additionnel, {p} y croit encore… {gk} aussi."),
   ],
 
   poteau: [
@@ -770,7 +808,6 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Trop croisé. {p} le sait, il a déjà les mains sur les hanches.",
       "Bon appel {de p}, bon contrôle, mauvaise frappe.",
       "{gk} suit des yeux la frappe {de p}. C’était tout près.",
-      "Le petit filet… extérieur. {p} a fait se lever les tribunes pour rien.",
       "{p} vise la lucarne, le ballon finit en virage.",
       "Coup franc {de p}… au ras de la barre, mais du mauvais côté.",
       "Reprise de volée {de p}. Spectaculaire, pas cadrée.",
@@ -782,6 +819,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{p} dévisse complètement. Il en sourit, son entraîneur un peu moins.",
       "Trop d’envie, pas assez de précision. {p} manque le cadre.",
     ),
+    ...when(home, "Le petit filet… extérieur. {p} a fait se lever les tribunes pour rien."),
     ...rare(quiet, "Premier frisson du match, une frappe {de p} qui frôle le montant."),
     ...rare(back, "{p} s’offre une montée. La frappe, elle, reste une frappe de défenseur."),
     ...rare((f) => f.wides === 1, "Encore {p}, encore à côté. Il règle la mire."),
@@ -789,7 +827,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...apt(by(1), "{p} avait la balle du break. À côté."),
     ...rare(all((f) => f.us - f.them >= 3, (f) => f.goals === 0), "{p} veut participer à la fête… au-dessus."),
     ...rare(all(level, (f) => f.min >= 80), "{p} pouvait faire basculer le match… ça rase le poteau, du mauvais côté."),
-    ...rare(all(stoppage, (f) => f.us <= f.them), "Dans les arrêts de jeu, {p} tire au-dessus. C’était peut-être la dernière."),
+    ...rare(all(stoppage, within), "Dans les arrêts de jeu, {p} tire au-dessus. C’était peut-être la dernière."),
   ],
 
   // A shot blocked by the defence.
@@ -816,9 +854,9 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "La reprise {de p} était cadrée, jusqu’à ce tibia.",
       "{p} s’ouvre le chemin du but, un défenseur le referme.",
     ),
-    ...rare((f) => f.tries >= 1, "{p} remet ça, et trouve encore quelqu’un sur sa route."),
+    ...rare((f) => f.tries >= 1, "{p} remet ça, et trouve quelqu’un sur sa route."),
     ...apt(by(-1), "{p} croyait tenir l’égalisation, un tacle désespéré la lui enlève."),
-    ...rare(all(behind, (f) => f.min >= 75), "{rival} défend comme si sa vie en dépendait. {p} est contré."),
+    ...rare(all(by(-1), (f) => f.min >= 75), "{rival} défend comme si sa vie en dépendait. {p} est contré."),
   ],
 
   trou_occasion: [
@@ -837,6 +875,8 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Seul entre {d1} et {d2}, {p} a tout son temps… {gk} rattrape le coup.",
       "{d1} pointe {d2} du doigt, {d2} pointe {d1}. {gk}, lui, a sorti la frappe {de p}.",
       "Pas un regard entre {d1} et {d2}. {p} fonce au milieu, {gk} l’arrête.",
+    ),
+    ...when(all(outcome("arret"), (f) => f.against === 0),
       "{p} a trouvé la faille entre {d1} et {d2}, pas encore celle {de gk}.",
     ),
     ...when(outcome("a_cote"),
@@ -895,11 +935,11 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "L’arbitre avait prévenu. Cette fois, c’est jaune pour {p}.",
       "Discussion un peu vive avec l’arbitre, et voilà {p} averti.",
       "{p} écarte les bras, personne ne le croit. Jaune.",
-      "Avertissement pour {p}, qui va devoir se tenir à carreau.",
       "Le banc se lève, l’arbitre reste calme : jaune pour {p}.",
       "Ça monte d’un ton, et c’est {p} qui prend le jaune.",
     ),
-    ...when(not(at("G")),
+    ...when(between(1, 80), "Avertissement pour {p}, qui va devoir se tenir à carreau."),
+    ...when(not(keeping),
       "{p} arrive en retard, l’arbitre met la main à la poche. Jaune.",
       "Tirage de maillot {de p}, au tarif habituel : carton jaune.",
       "Semelle un peu haute {de p}, il s’en tire avec un jaune.",
@@ -915,7 +955,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{p} joue l’homme, pas le ballon. Averti, logiquement.",
       "Le tacle {de p} part d’un bon sentiment. Il finit en carton jaune.",
     ),
-    ...rare(at("G"),
+    ...rare(keeping,
       "Le gardien s’en mêle : {p} sort trop loin, et prend un jaune.",
       "{p} garde le ballon un peu trop longtemps dans ses gants. Jaune.",
     ),
@@ -936,13 +976,13 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "{p} ne discute même pas. Rouge direct, il file aux vestiaires.",
       "Carton rouge ! {p} n’en revient pas, son entraîneur non plus.",
     ),
-    ...when(not(at("G")),
+    ...when(not(keeping),
       "Rouge direct ! {p} a levé le pied bien trop haut.",
       "Semelle sur la cheville. {p} est exclu, il sort la tête basse.",
       "Le tacle est terrible, la sanction aussi : {p} est expulsé.",
     ),
     ...rare(back, "Dernier défenseur, la faute… {p} est expulsé."),
-    ...rare(at("G"), "Sortie manquée, attaquant fauché. Rouge pour {p}, le gardien."),
+    ...rare(keeping, "Sortie manquée, attaquant fauché. Rouge pour {p}, le gardien."),
     ...rare(ten, "À dix ! {team} perd {p} sur un rouge direct."),
     ...rare((f) => f.missing === 2, "Ils ne sont plus que neuf : carton rouge pour {p}."),
   ],
@@ -974,7 +1014,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "On voit {p} grimacer, puis s’asseoir. Il ne reviendra pas.",
       "Choc dans les airs, {p} se relève mal. Il doit sortir.",
       "Le visage {de p} en dit long. C’est terminé pour lui.",
-      "{p} tente de reprendre sa course… non, la jambe ne suit pas.",
+      "{p} tente de repartir… non, la jambe ne suit pas.",
       "Le stade applaudit {p}, qui sort en boitant.",
     ),
     ...when((f) => f.replaced,
@@ -1001,20 +1041,21 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Des jambes fraîches, celles {de p}. {p2} rejoint le banc.",
       "{p} enlève sa chasuble, {p2} lui laisse la place.",
       "Changement pour {team} : {p2} sort, {p} entre.",
-      "On fait tourner : {p} pour {p2}.",
       "{p2} marque le pas, {p} arrive avec des jambes neuves.",
       "Le coach regarde son banc, et c’est {p} qu’il choisit. {p2} sort.",
       "Poignée de main sur la ligne, {p2} passe le témoin à {p}.",
       "{p2} jette un œil au panneau : oui, c’est bien lui. {p} le remplace.",
       "Fin de match pour {p2}. À {p} de jouer.",
-      "Un dernier effort pour {p2}, celui de rejoindre le banc. {p} entre.",
       "L’entraîneur n’attend plus : {p} remplace {p2}.",
       "Dernière consigne à l’oreille {de p}, et le voilà sur la pelouse. {p2} sort.",
       "On a vu {p} s’échauffer, le voilà. {p2} sort en trottinant.",
     ),
     ...apt(all((f) => f.shift > 0, front), "Un choix offensif : {p} entre, {p2} sort."),
-    ...apt((f) => f.shift < 0, "Un choix prudent : {p} entre, {p2} sort."),
-    ...rare((f) => f.outGoals > 0, "{p2} sort avec un but dans la poche. {p} le remplace."),
+    ...apt(all((f) => f.shift < 0, at("DC", "DD", "DG", "MDC"), not(behind)), "Un choix prudent : {p} entre, {p2} sort."),
+    ...when(not(behind), "On fait tourner : {p} pour {p2}."),
+    ...when(between(57, 63), "Il reste une demi-heure, et c’est {p} qui entre. {p2} sort."),
+    ...rare((f) => f.outGoals === 1, "{p2} sort avec un but dans la poche. {p} le remplace."),
+    ...rare((f) => f.outGoals === 2, "{p2} sort avec un doublé dans la poche. {p} le remplace."),
     ...rare(all((f) => f.outGoals > 0, home), "Le stade se lève pour son buteur. {p2} sort, {p} entre."),
     ...rare((f) => f.outBooked, "{p2} avait un jaune, le coach ne prend pas de risque. {p} entre."),
     ...apt((f) => f.streak === 1,
@@ -1063,7 +1104,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...any(
       "Depuis le banc, le message est clair : tout le monde devant.",
       "{team} jette ses forces devant. Attention au contre.",
-      "Les latéraux montent, les milieux aussi. Ça va pousser.",
+      "Les défenseurs montent, les milieux aussi. Ça va pousser.",
       "Le coach lève les bras, il veut voir son équipe plus haut.",
       "{team} met la pression, quitte à se découvrir.",
       "Ça laissera des espaces derrière, mais tant pis : on attaque.",
@@ -1095,11 +1136,11 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Bloc bas, tout le monde derrière le ballon. Il va falloir être malin pour passer.",
       "Plus personne ne monte, même sur corner. {team} protège son but.",
       "Les attaquants défendent, c’est tout dire. {team} fait bloc.",
-      "On casse le rythme, on garde le ballon. {team} endort le match.",
       "Le coach baisse les deux mains : on se calme, on se replace.",
     ),
     ...apt(ahead,
       "Devant au score, {team} baisse le rideau.",
+      "On casse le rythme, on garde le ballon. {team} endort le match.",
       "{team} tient son avantage, et n’a pas l’intention de le lâcher.",
     ),
     ...rare(all(ahead, (f) => f.min >= 75), "Il n’y a plus qu’à tenir. {team} se regroupe devant sa surface."),
@@ -1115,10 +1156,10 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
   plan_normal: [
     ...any(
       "{team} retrouve un visage plus classique.",
-      "On remet de l’ordre : {team} revient à son plan de départ.",
-      "Le coach remet tout le monde à sa place. On repart de derrière.",
+      "On remet de l’ordre : {team} retrouve son équilibre.",
+      "Le coach remet tout le monde à sa place. On joue, tout simplement.",
       "Ni tout devant, ni tout derrière. {team} cherche le bon dosage.",
-      "Chacun reprend son poste. {team} pose son jeu.",
+      "Chacun reprend son poste. {team} remet le curseur au milieu.",
       "Les consignes changent encore : retour à l’équilibre.",
     ),
     ...rare((f) => f.from === "attaque",
@@ -1181,20 +1222,22 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Un but d’avance au moment de souffler. {team} s’en contentera, pour l’instant.",
     ),
     ...rare(by(2), "Deux buts d’avance à la pause, {team} a fait le plus dur."),
-    ...rare((f) => f.us - f.them >= 2, "On siffle la pause, et pour {rival} c’est presque un soulagement."),
+    ...rare((f) => f.us - f.them >= 2 && f.sinceTheirs > 10, "On siffle la pause, et pour {rival} c’est presque un soulagement."),
     ...apt(by(-1),
       "{team} rentre avec un but de retard. Rien n’est perdu.",
-      "La pause fera du bien {à team}, qui court après le score.",
       "Un but à remonter, quarante-cinq minutes pour le faire. {team} connaît la mission.",
-      "{rival} mène à la pause, {team} cherche encore la clé.",
     ),
+    ...apt(all(by(-1), (f) => f.sinceOurs > 10), "La pause fera du bien {à team}, qui court après le score."),
+    ...apt(all(by(-1), (f) => f.us === 0), "{rival} mène à la pause, {team} cherche encore la clé."),
     ...rare((f) => f.us - f.them <= -2,
       "Dure première période pour {team}. Il va falloir tout revoir.",
       "{score} à la mi-temps. Dans le vestiaire {de team}, ça va gronder.",
     ),
     ...rare((f) => f.us + f.them >= 4, "{score} à la mi-temps, on n’a pas eu le temps de s’asseoir."),
-    ...rare((f) => Math.min(f.sinceOurs, f.sinceTheirs) <= 1, "Et c’est sur ce but que l’arbitre siffle la pause. {score}."),
-    ...rare(ten, "À dix, {team} attendait la pause. La voilà."),
+    ...rare((f) => f.afterGoal && Math.min(f.sinceOurs, f.sinceTheirs) <= 1,
+      "Et c’est sur ce but que l’arbitre siffle la pause. {score}.",
+    ),
+    ...rare(tenFor(10), "À dix, {team} attendait la pause. La voilà."),
   ],
 
   // {team} is the winner.
@@ -1211,12 +1254,13 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...when(home, "Le public peut chanter : {team} gagne à la maison, {score}."),
     ...when(away, "{team} repart avec la victoire. Le déplacement valait le coup."),
     ...apt(by(1),
-      "Un but d’écart, et il aura fallu le défendre. {team} gagne {score}.",
       "Le plus petit des écarts, le plus grand des soulagements. {team} gagne {score}.",
       "Ça s’est joué à un but, et c’est {team} qui l’a marqué.",
     ),
+    ...apt(all(by(1), (f) => steady(f) >= 10), "Un but d’écart, et il aura fallu le défendre. {team} gagne {score}."),
     ...apt((f) => f.us === 1, "Un seul but, et il vaut tout l’or du monde. {team} gagne 1-0."),
-    ...apt(by(2), "{team} gagne {score}, sans trop trembler.", "Deux buts d’écart, et rien à redire. {team} l’emporte {score}."),
+    ...apt(by(2), "Deux buts d’écart, et rien à redire. {team} l’emporte {score}."),
+    ...apt(all(by(2), (f) => f.trailed === 0 && f.sinceOurs >= 20), "{team} gagne {score}, sans trop trembler."),
     ...apt((f) => f.them === 0, "Une victoire, et pas un but encaissé. Du travail propre {de team}."),
     ...apt((f) => f.us - f.them >= 3,
       "{score}, sans appel. {team} a tout fait mieux.",
@@ -1228,7 +1272,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ),
     ...rare((f) => f.us - f.them === 1 && f.turned >= 80, "Il aura fallu attendre la fin, mais {team} tient sa victoire."),
     ...rare((f) => f.us + f.them >= 6, "{score} ! On en a eu pour notre argent. Victoire pour {team}."),
-    ...rare(ten, "À dix, {team} a tenu bon. Cette victoire a du caractère."),
+    ...rare(all(tenFor(20), (f) => f.us - f.them <= 2), "À dix, {team} a tenu bon. Cette victoire a du caractère."),
   ],
 
   fin_nul: [
@@ -1245,7 +1289,9 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
       "Pas de but, pas de vainqueur. Les gardiens dormiront bien.",
     ),
     ...apt((f) => f.us === 1, "Un but partout, et on s’arrête là."),
-    ...apt((f) => f.us >= 1, "Coup pour coup jusqu’au bout, et {score} à l’arrivée."),
+    ...apt((f) => f.us >= 2 && f.led <= 1 && f.trailed <= 1 && Math.min(f.sinceOurs, f.sinceTheirs) <= 15,
+      "Coup pour coup jusqu’au bout, et {score} à l’arrivée.",
+    ),
     ...rare((f) => f.us >= 2, "{score}, et personne ne méritait de perdre un match pareil."),
     ...rare((f) => f.us >= 1 && f.sinceOurs <= 12 && f.sinceOurs < f.sinceTheirs,
       "{team} arrache le nul dans les dernières minutes.",
@@ -1253,7 +1299,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ...rare((f) => f.us >= 1 && f.sinceTheirs <= 12 && f.sinceTheirs < f.sinceOurs,
       "{team} tenait sa victoire, et la laisse filer. {score}.",
     ),
-    ...rare(ten, "À dix, {team} sauve un nul qui a de la valeur."),
+    ...rare(tenFor(20), "À dix, {team} sauve un nul qui a de la valeur."),
   ],
 
   // {team} has lost; the score still reads the winner's goals first.
@@ -1281,6 +1327,7 @@ export const LINES: Record<TextKind, readonly Entry[]> = {
     ),
     ...rare((f) => f.led > 0, "{team} menait, {team} repart sans rien. Dur à avaler."),
     ...rare((f) => f.us - f.them === -1 && f.turned >= 80, "Cruel. {team} cède dans les dernières minutes."),
-    ...rare(ten, "À dix, c’était trop demander {à team}."),
+    // Without the goals conceded at ten, they would not have lost.
+    ...rare(all(tenFor(20), (f) => f.concededShort >= f.them - f.us), "À dix, c’était trop demander {à team}."),
   ],
 };
