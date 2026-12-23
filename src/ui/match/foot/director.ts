@@ -6,7 +6,7 @@ import type { FormationId } from "../../../club/formations";
 import type { Rng } from "../../../core/rng";
 import type { Speed } from "../player";
 import { LENGTH, WIDTH } from "./field";
-import { ballAt, writePlay, type Lineups, type Play, type Told, type Touch } from "./script";
+import { ballAt, minuteAt, writePlay, type Lineups, type Play, type Told, type Touch } from "./script";
 import { anchor, turned, type Actor, type Spot, type Team } from "./shape";
 
 export type Gesture = "kick" | "cheer" | "leap" | "down" | "dive" | "bow";
@@ -52,8 +52,8 @@ export class Director {
   rate = 1;
   /** Told that an event has just been seen; answers how long the match waits for it, in real milliseconds. */
   onCue: (event: Told) => number | void = () => {};
-  /** The ball is on the penalty spot. */
-  onSpot: (side: Team) => void = () => {};
+  /** The ball is on the penalty spot, in front of the player who takes it. */
+  onSpot: (side: Team, taker: string | null) => void = () => {};
   /** The picture has just changed at once, back to the centre circle. */
   onCut: () => void = () => {};
   /** The goal that has just been scored, while everybody runs to the scorer. */
@@ -65,12 +65,15 @@ export class Director {
   private at = 0;
   private cue = 0;
   private spot = 0;
-  private hold = 0;
+  /** Real time left before the match goes on, and whether it goes on from the centre circle. */
+  private hold = { ms: 0, cut: false };
   private ended: (() => void) | null = null;
   private lineups: Lineups;
   private started = false;
-  /** A goal has been told: what the match waits for once the net has moved. */
-  private waiting: { ms: number; from: number } | null = null;
+  /** The minute the last batch ends on. */
+  private reached = 0;
+  /** A goal or a missed penalty has been told: what the match waits for once the net has moved. */
+  private waiting: { ms: number; from: number; cut: boolean } | null = null;
   /** Real seconds since the start, for what breathes. */
   private life = 0;
 
@@ -86,6 +89,7 @@ export class Director {
       ? { at: 0, x: clamp(this.ball.x, 3, 102), y: clamp(this.ball.y, 3, 65), z: 0, who: this.ball.by, leaves: "pied" }
       : null;
     this.started = true;
+    this.reached = orders.to;
     this.script = writePlay({ ...orders, start, lineups: this.lineups, formations, rng: rng.fork(`lot:${orders.from}:${orders.to}`) });
     this.at = 0;
     this.cue = 0;
@@ -111,9 +115,9 @@ export class Director {
     const real = Math.min(realMs, 60) / 1000;
     this.life += real;
     if (this.joy) this.joy.since += real * 1000;
-    if (this.hold > 0) {
-      this.hold -= real * 1000;
-      if (this.hold <= 0) this.kickOff();
+    if (this.hold.ms > 0) {
+      this.hold.ms -= real * 1000;
+      if (this.hold.ms <= 0 && this.hold.cut) this.kickOff();
     } else if (this.script) this.advance(real * this.rate);
     this.run(real);
     this.film(real);
@@ -125,24 +129,26 @@ export class Director {
     const play = this.script!;
     const was = this.at;
     this.at += seconds * 1000;
-    while (this.spot < play.spots.length && play.spots[this.spot]!.at <= this.at) this.onSpot(play.spots[this.spot++]!.side);
+    while (this.spot < play.spots.length && play.spots[this.spot]!.at <= this.at) {
+      const { at, side } = play.spots[this.spot++]!;
+      const taker = play.touches.find((t) => t.at >= at && t.who)?.who;
+      this.onSpot(side, this.figures.find((f) => same(taker, f.who))?.id ?? null);
+    }
     while (this.cue < play.cues.length && play.cues[this.cue]!.at <= this.at) {
       const { event, at } = play.cues[this.cue++]!;
       // The picture stands on the moment itself, not one frame later.
       this.ball = ballAt(play.touches, Math.max(at, was));
       this.show(event);
       const wait = this.onCue(event) ?? 0;
-      if (event.t === "goal" && wait > 0) {
-        this.waiting = { ms: wait, from: at + IN_NET };
-      }
+      if (wait > 0) this.waiting = { ms: wait, from: at + IN_NET, cut: event.t === "goal" };
     }
     if (this.waiting && this.at >= this.waiting.from) {
-      this.hold = this.waiting.ms;
+      this.hold = { ms: this.waiting.ms, cut: this.waiting.cut };
       this.at = this.waiting.from;
       this.waiting = null;
     }
     this.ball = ballAt(play.touches, this.at);
-    if (!this.over && this.at >= play.ms && this.hold <= 0) {
+    if (!this.over && this.at >= play.ms && this.hold.ms <= 0) {
       this.over = true;
       this.lineups = play.lineups;
       this.ended?.();
@@ -179,7 +185,6 @@ export class Director {
 
   /** The end of a celebration: cut to the centre circle. */
   private kickOff(): void {
-    this.hold = 0;
     this.joy = null;
     const next = this.script!.touches.find((t) => t.at > this.at && t.x === CENTRE.x && t.y === CENTRE.y);
     this.at = next ? next.at : this.at + KICK_OFF - IN_NET;
@@ -379,6 +384,11 @@ export class Director {
     if (!this.joy || this.joy.end !== end) return 0;
     const t = this.joy.since / 1000;
     return t < 0.12 ? t / 0.12 : Math.exp(-(t - 0.12) * 2.2) * (0.75 + 0.25 * Math.cos((t - 0.12) * 16));
+  }
+
+  /** The minute of the match, with its fraction. */
+  get minute(): number {
+    return this.script ? minuteAt(this.script, this.at) : this.reached;
   }
 
   /** For who shows a name over the ball. */

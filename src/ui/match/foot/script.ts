@@ -31,6 +31,8 @@ export interface Play {
   runs: Run[];
   /** When a penalty has been given, and the ball is on its spot. */
   spots: { at: number; side: Team }[];
+  /** The minute of the match at a few moments, even between them. */
+  clock: [at: number, minute: number][];
   /** The teams once it is over. */
   lineups: Lineups;
   /** Where the next batch takes over. */
@@ -361,18 +363,35 @@ export function writePlay(batch: Batch): Play {
     return cue;
   });
 
+  // An event of the 23rd minute is seen when the clock says 22 and a half.
+  const clock: Play["clock"] = [[0, batch.from]];
+  for (const { at, event } of cues) {
+    const minute = clamp(event.t === "phase" || event.t === "whistle" ? event.min : event.min - 0.5, clock.at(-1)![1], batch.to);
+    if (at > clock.at(-1)![0] && event.t !== "whistle") clock.push([at, minute]);
+  }
+  if (ms > clock.at(-1)![0]) clock.push([ms, batch.to]);
+  else clock.at(-1)![1] = batch.to;
+
   keep(ms);
   const last: Touch = { ...ballNow(touches, ms) };
   keep(ms + SPARE + 1_200);
   // The ball may stop with the match, never vanish: somebody carries it to the end.
   if (now().at < ms + SPARE) touch(ms + SPARE, { x: now().x, y: now().y }, now().who, "pied");
-  return { ms, touches, cues, runs, spots, lineups, last };
+  return { ms, touches, cues, runs, spots, clock, lineups, last };
 }
 
 /** The ball at the end of a batch, as the first touch of the next one. */
 function ballNow(touches: Touch[], at: number): Touch {
   const { x, y, by } = ballAt(touches, at);
   return { at: 0, x: clamp(x, 3, LENGTH - 3), y: clamp(y, 3, WIDTH - 3), z: 0, who: by, leaves: "pied" };
+}
+
+/** The minute of the match, with its fraction, at a moment of the batch. */
+export function minuteAt({ clock }: Pick<Play, "clock">, at: number): number {
+  const next = clock.findIndex(([t]) => t > at);
+  if (next < 0) return clock.at(-1)![1];
+  const [[t0, m0], [t1, m1]] = [clock[Math.max(0, next - 1)]!, clock[next]!];
+  return t1 === t0 ? m1 : m0 + (m1 - m0) * clamp((at - t0) / (t1 - t0), 0, 1);
 }
 
 /** The ball at a moment: where, how high, who has or had it last, and whether it is at his feet. */

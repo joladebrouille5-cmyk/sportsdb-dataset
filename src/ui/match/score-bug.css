@@ -1,0 +1,95 @@
+/* The score of a match, at the top of the picture. */
+.bug {
+  display: grid;
+  justify-items: center;
+  font-size: var(--fs-24);
+}
+.bug-bar {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  background: var(--ink);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 100%, 0 100%);
+}
+.bug-team {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: 0 14px 0 20px;
+}
+.bug-team[data-mirrored] {
+  flex-direction: row-reverse;
+  padding: 0 20px 0 14px;
+}
+.bug-team b {
+  min-width: 2.1em;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+/* The club's colour, and its second one, along the foot of its name. */
+.bug-edge {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--club) 0 78%, var(--club-trim) 78%);
+}
+.bug-team[data-mirrored] .bug-edge {
+  background: linear-gradient(270deg, var(--club) 0 78%, var(--club-trim) 78%);
+}
+.bug-score {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: var(--ivory);
+  font-size: var(--fs-32);
+  font-weight: 800;
+  line-height: 1;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.bug-score > i {
+  width: 9px;
+  height: 3px;
+  background: var(--ink);
+}
+.bug-figure {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0.62em;
+  height: 40px;
+  overflow: hidden;
+}
+.bug-figure > span {
+  display: block;
+  padding: 0 1px;
+}
+.bug-lit {
+  position: absolute;
+  inset: 0;
+  background: var(--club);
+  transform-origin: bottom;
+  animation: bug-lit 900ms var(--ease-out) forwards;
+  z-index: -1;
+}
+@keyframes bug-lit {
+  0%,
+  35% { transform: scaleY(1); }
+  100% { transform: scaleY(0); }
+}
+.bug-clock {
+  min-width: 74px;
+  padding: 2px 14px 3px;
+  background: rgb(6 18 15 / 0.86);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  text-align: center;
+}
+.bug-clock b {
+  margin-left: 5px;
+  color: var(--ivory-2);
+}

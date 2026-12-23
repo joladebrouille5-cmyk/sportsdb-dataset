@@ -1,0 +1,43 @@
+/* The picture of the match: the stand behind, the grass laid in perspective, the players over it. */
+.radar {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+.radar-stand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  /* The far stand is out of focus, as behind any player on television. */
+  filter: blur(1.2px) brightness(0.72);
+  will-change: transform;
+}
+.radar-turf {
+  position: absolute;
+  inset: 0;
+}
+.radar-grass {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.radar-play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The night above the stand, and the floodlights that leave the corners in the dark. */
+.radar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--ink), transparent 26%),
+    radial-gradient(120% 90% at 50% 46%, transparent 58%, rgb(6 18 15 / 0.62));
+  pointer-events: none;
+}

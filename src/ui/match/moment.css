@@ -1,0 +1,173 @@
+/* A goal takes the whole picture. */
+.moment {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.moment-slab {
+  position: absolute;
+  top: 33%;
+  left: -6%;
+  width: 112%;
+  height: 218px;
+  background: var(--club);
+  clip-path: polygon(0 34px, 100% 0, 100% calc(100% - 34px), 0 100%);
+}
+.moment-slab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 calc(100% - 9px), 100% calc(100% - 43px), 100% calc(100% - 34px), 0 100%);
+  background: var(--club-trim);
+}
+.moment-room {
+  position: absolute;
+  top: calc(33% + 18px);
+  left: var(--sp-12);
+  right: 0;
+  height: 178px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.moment-word {
+  color: var(--club-ink);
+  font-size: var(--fs-stage);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.moment-player {
+  position: absolute;
+  top: calc(33% - 58px);
+  right: -14px;
+  height: 276px;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  clip-path: polygon(-20% 0, 100% 0, 100% calc(100% - 38px), 0 100%, -20% 100%);
+}
+.moment-player img {
+  height: min(276px, var(--limit, 220px));
+  max-width: none;
+}
+.moment-plate {
+  position: absolute;
+  top: calc(33% + 206px);
+  left: 0;
+  max-width: 92%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-12) 34px var(--sp-12) var(--sp-16);
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+}
+.moment-minute {
+  font-size: var(--fs-48);
+  text-transform: none;
+}
+.moment-who {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.moment-who b {
+  font-size: var(--fs-32);
+}
+.moment-who small {
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}
+.moment-flakes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.moment-dim {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: rgb(6 18 15 / 0.62);
+}
+/* What wipes the picture before it cuts back to the centre circle. */
+.moment-wipe {
+  position: absolute;
+  inset: 0 -45%;
+  display: grid;
+  place-items: center;
+  background: var(--club);
+  clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%);
+  transform: translateX(-130%);
+}
+.moment-cut {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: var(--ink);
+}
+
+/* Against: short, narrow, from the other side. */
+.moment[data-kind="against"] .moment-slab {
+  top: 42%;
+  height: 112px;
+  clip-path: polygon(0 0, 100% 20px, 100% 100%, 0 calc(100% - 20px));
+}
+.moment[data-kind="against"] .moment-slab::after {
+  display: none;
+}
+.moment[data-kind="against"] .moment-player {
+  top: calc(42% - 54px);
+  right: auto;
+  left: 4px;
+  height: 160px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 calc(100% - 20px));
+}
+.moment[data-kind="against"] .moment-player img {
+  height: min(220px, var(--limit, 220px));
+  align-self: start;
+}
+.moment[data-kind="against"] .moment-plate {
+  top: calc(42% + 22px);
+  right: var(--sp-16);
+  left: auto;
+  max-width: 62%;
+  padding: 0;
+  color: var(--club-ink);
+  background: none;
+  clip-path: none;
+}
+.moment[data-kind="against"] .moment-who small {
+  color: inherit;
+}
+
+/* Missed: a word alone, half as tall. */
+.moment[data-kind="missed"] .moment-slab {
+  top: 40%;
+  height: 132px;
+  background: var(--ink);
+  clip-path: polygon(0 20px, 100% 0, 100% calc(100% - 20px), 0 100%);
+}
+.moment[data-kind="missed"] .moment-slab::after {
+  clip-path: polygon(0 calc(100% - 6px), 100% calc(100% - 26px), 100% calc(100% - 20px), 0 100%);
+  background: var(--club);
+}
+.moment[data-kind="missed"] .moment-room {
+  top: calc(40% + 24px);
+  height: 82px;
+}
+.moment[data-kind="missed"] .moment-word {
+  color: var(--ivory);
+  font-size: var(--fs-72);
+}
+.moment[data-kind="missed"] .moment-player {
+  top: calc(40% - 62px);
+  height: 176px;
+  clip-path: polygon(-20% 0, 100% 0, 100% calc(100% - 4px), -20% calc(100% - 10px));
+}
+.moment[data-kind="missed"] .moment-player img {
+  height: min(224px, var(--limit, 220px));
+  align-self: start;
+}

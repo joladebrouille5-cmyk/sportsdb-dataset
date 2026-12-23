@@ -1,0 +1,176 @@
+/* The choice of the coach, over the foot of the picture. */
+.decision {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 6;
+  padding: var(--sp-16) var(--sp-16) calc(var(--sp-16) + var(--safe-bottom));
+  background: var(--ink-2);
+  clip-path: polygon(0 22px, 100% 0, 100% 102%, 0 102%);
+  outline: none;
+}
+.decision-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  padding-top: var(--sp-8);
+}
+.decision-head h2 {
+  font-size: var(--fs-32);
+}
+.decision-ring {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-18);
+  font-weight: 750;
+}
+.decision-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.decision-ring circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4;
+}
+.decision-ring circle + circle {
+  stroke: var(--ivory);
+}
+.decision[data-hurry] .decision-ring circle + circle {
+  stroke: var(--live);
+}
+.decision[data-hurry] .decision-ring span {
+  animation: decision-beat 1s var(--ease-out) infinite;
+}
+@keyframes decision-beat {
+  0% { transform: scale(1.28); }
+  45% { transform: scale(1); }
+}
+.decision-options {
+  display: grid;
+  gap: var(--sp-8);
+  margin: var(--sp-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.decision-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  width: 100%;
+  min-height: 66px;
+  padding: var(--sp-8) var(--sp-16);
+  text-align: left;
+  color: var(--ivory);
+  background: none;
+  border: 0;
+  transition: transform var(--spring-ui-dur) var(--spring-ui), opacity var(--dur-base);
+}
+.decision-back {
+  position: absolute;
+  inset: 0;
+  background: var(--line);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% 100%, var(--cut) 100%);
+  transition: background-color var(--dur-fast);
+}
+.decision-option > :not(.decision-back) {
+  position: relative;
+}
+.decision-option[data-pressed] {
+  transform: scale(0.975);
+}
+.decision-option[data-taken="true"] .decision-back {
+  background: var(--ivory);
+}
+.decision-option[data-taken="true"] {
+  color: var(--ink);
+}
+.decision-option[data-taken="false"] {
+  opacity: 0.28;
+}
+.decision-words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.decision-words b {
+  font-size: var(--fs-18);
+  font-weight: 800;
+  line-height: 1;
+}
+.decision-words span {
+  font-size: var(--fs-13);
+  line-height: 1.25;
+  color: var(--ivory-2);
+}
+.decision-option[data-taken="true"] :is(.decision-words span, small) {
+  color: inherit;
+}
+.decision-option[data-players] {
+  padding-left: 104px;
+}
+/* Who comes on, in front; who leaves, behind and in the shade. */
+.decision-option > .decision-faces {
+  position: absolute;
+  inset: -6px auto 0 var(--cut);
+  width: 88px;
+}
+.decision-face {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  width: 62px;
+  overflow: hidden;
+}
+.decision-face img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 118px;
+  max-width: none;
+  transform: translateX(-50%);
+}
+.decision-face[data-way="on"] {
+  right: 0;
+}
+.decision-face[data-way="off"] {
+  left: -4px;
+  filter: brightness(0.42) saturate(0.4);
+}
+.decision-faces:not(:has([data-way="off"])) .decision-face[data-way="on"] {
+  right: 12px;
+}
+.decision-note {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.decision-note b {
+  font-size: var(--fs-24);
+}
+.decision-note small {
+  font-size: var(--fs-11);
+  font-weight: 700;
+  color: var(--ivory-2);
+}
+.decision-neutral {
+  flex: none;
+  padding: 3px 7px;
+  font-size: var(--fs-11);
+  font-weight: 650;
+  color: var(--ivory-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.decision-option > .decision-neutral[data-corner] {
+  position: absolute;
+  top: -7px;
+  right: 12px;
+  background: var(--ink-2);
+}

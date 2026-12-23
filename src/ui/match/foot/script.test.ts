@@ -7,7 +7,7 @@ import { teamOfNote } from "../../../match/sports/foot/balance";
 import { FootMatch } from "../../../match/sports/foot/sim";
 import type { FootEvent, MatchSetup } from "../../../match/sports/foot/types";
 import { GOAL, LENGTH, WIDTH } from "./field";
-import { ballAt, READ_MS, writePlay, type Lineups, type Play, type Told } from "./script";
+import { ballAt, minuteAt, READ_MS, writePlay, type Lineups, type Play, type Told } from "./script";
 
 const cat = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8")) as RawCatalog);
 
@@ -108,6 +108,21 @@ describe("writePlay", () => {
         }
         const last = told.at(-1);
         if (last && last.event.t !== "whistle") expect(s.play.ms - last.at).toBeGreaterThanOrEqual(900);
+      }
+    }
+  });
+
+  it("la montre avance sans recul, et marque la minute de ce qui est raconté", () => {
+    for (const s of every) {
+      let was = -1;
+      for (let at = 0; at <= s.play.ms + 500; at += 250) {
+        const minute = minuteAt(s.play, at);
+        expect(minute).toBeGreaterThanOrEqual(was);
+        was = minute;
+      }
+      expect(was).toBe(s.min);
+      for (const { at, event } of s.play.cues) {
+        if (event.t === "goal") expect(Math.floor(minuteAt(s.play, at)) + 1, JSON.stringify([event.min, s.play.clock])).toBe(event.min);
       }
     }
   });

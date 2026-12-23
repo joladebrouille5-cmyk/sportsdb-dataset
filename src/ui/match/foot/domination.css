@@ -1,0 +1,99 @@
+/* The match on one line: who was on top, when the goals came. */
+.domination {
+  display: grid;
+  gap: var(--sp-8);
+  padding: var(--sp-12) var(--sp-16) 0;
+}
+.domination-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  height: 34px;
+}
+.domination-line::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--line);
+}
+.domination-quarter {
+  position: relative;
+}
+.domination-quarter i {
+  position: absolute;
+  inset: 0 1.5px 50%;
+  background: var(--home);
+  box-shadow: inset 0 2px 0 var(--home-trim);
+  transform-origin: bottom;
+}
+.domination-quarter i[data-side="1"] {
+  inset: 50% 1.5px 0;
+  background: var(--away);
+  box-shadow: inset 0 -2px 0 var(--away-trim);
+  transform-origin: top;
+}
+.domination-half {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--ivory-3);
+}
+/* The playhead: as wide as the line, so that a share of itself is a share of the match. */
+.domination-head {
+  position: absolute;
+  inset: -3px 0;
+  border-left: 2px solid var(--ivory);
+}
+/* A goal: the ball, on the side of who scored. A red card: the card. */
+.domination-mark {
+  position: absolute;
+  top: -5px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.domination-mark[data-side="1"] {
+  top: auto;
+  bottom: -5px;
+}
+.domination-mark[data-kind="rouge"] {
+  width: 8px;
+  margin-left: -4px;
+  border-radius: 1.5px;
+  background: var(--live);
+}
+.domination-stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  margin: 0;
+}
+.domination-stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.domination-stats dt {
+  order: 1;
+  font-size: var(--fs-11);
+  font-stretch: 88%;
+  color: var(--ivory-2);
+}
+.domination-stats dd {
+  display: contents;
+}
+.domination-stats b {
+  font-size: var(--fs-15);
+  font-weight: 700;
+  color: var(--ivory-2);
+}
+.domination-stats b[data-ahead] {
+  color: var(--ivory);
+}
+.domination-stats b:last-child {
+  order: 2;
+}

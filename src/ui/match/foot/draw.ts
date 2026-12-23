@@ -11,7 +11,6 @@ const MIDDLE = WIDTH / 2;
 export interface Paint {
   ink: string;
   ivory: string;
-  line: string;
   /** The face of the type on the boards and the name tags. */
   display: string;
   text: string;
@@ -27,6 +26,33 @@ export interface Scene {
   goal: [HTMLCanvasElement, HTMLCanvasElement];
   /** The name on the tag of each player. */
   names: Map<string, string>;
+}
+
+export interface Flash { x: number; y: number; age: number; life: number; size: number }
+
+/** The phones and the photographers of the stand: a flash now and then, many for a goal. `top` is where the stand ends. */
+export function drawFlashes(
+  g: CanvasRenderingContext2D, flashes: Flash[], { width, top, ms, busy }: { width: number; top: number; ms: number; busy: boolean }, paint: Pick<Paint, "ivory">,
+): void {
+  // Decoration only: nothing of the match depends on it.
+  const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+  if (Math.random() < (ms / 1000) * (busy ? 26 : 2.4)) {
+    flashes.push({ x: rand(0, width), y: rand(0.42, 0.97), age: 0, life: rand(130, 260), size: rand(0.8, 2.1) });
+  }
+  g.fillStyle = paint.ivory;
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const f = flashes[i]!;
+    f.age += ms;
+    if (f.age > f.life) {
+      flashes.splice(i, 1);
+      continue;
+    }
+    g.globalAlpha = Math.sin((f.age / f.life) * Math.PI);
+    g.beginPath();
+    g.arc(f.x, f.y * top, f.size, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
 }
 
 export const key = (f: Pick<Figure, "id" | "who">): string => `${f.who.side}:${f.id}`;

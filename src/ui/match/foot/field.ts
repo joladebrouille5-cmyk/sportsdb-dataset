@@ -21,8 +21,6 @@ export interface View {
   /** The point the zoom goes to, in metres: the middle of the picture without one. */
   fx?: number;
   fy?: number;
-  /** How far the picture is moved up, in pixels, to make room at its foot. */
-  lift: number;
 }
 
 /** What a view comes to: k = f / (z0 + depth) pixels for a metre, then a zoom around a point. */
@@ -41,12 +39,12 @@ export function lens(v: View): Lens {
   const [near, far] = [f / EYE, f / (EYE + WIDTH)];
   const rise = ((NEAR - FAR) * v.height) / (near - far);
   const top = FAR * v.height - rise * far;
-  const flat: Lens = { cx: v.width / 2, x: v.x, f, top: top - v.lift, rise, zoom: 1, dx: 0, dy: 0 };
+  const flat: Lens = { cx: v.width / 2, x: v.x, f, top, rise, zoom: 1, dx: 0, dy: 0 };
   if (v.zoom === 1) return flat;
   const aim = v.fx === undefined ? { x: v.width / 2, y: v.height * 0.62 } : project(flat, v.fx, v.fy ?? WIDTH / 2);
   // The point aimed at comes a little closer to the middle as the picture grows.
   const pull = Math.min(1, (v.zoom - 1) * 0.6);
-  const goal = { x: aim.x + (v.width / 2 - aim.x) * pull, y: aim.y + (v.height * 0.58 - v.lift - aim.y) * pull * 0.6 };
+  const goal = { x: aim.x + (v.width / 2 - aim.x) * pull, y: aim.y + (v.height * 0.58 - aim.y) * pull * 0.6 };
   return { ...flat, zoom: v.zoom, dx: goal.x - aim.x * v.zoom, dy: goal.y - aim.y * v.zoom };
 }
 

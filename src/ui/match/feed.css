@@ -1,0 +1,126 @@
+/* The band of the highlights, under the picture of the match. */
+.feed {
+  position: relative;
+  height: var(--feed-h);
+}
+.feed-band {
+  --slab: 132px;
+  position: absolute;
+  inset: 0;
+}
+.feed-back,
+.feed-slab {
+  position: absolute;
+  inset: 0;
+}
+/* A dark band the whole width of the screen, and the club's colour behind the player, cut on the bias. */
+.feed-back {
+  background: var(--ink-2);
+}
+.feed-slab {
+  width: var(--slab);
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  background: var(--club, var(--ink));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+  box-shadow: inset 0 -4px 0 var(--club-trim, var(--line));
+}
+.feed-band[data-side="none"] {
+  --slab: 150px;
+}
+.feed-band[data-side="1"] .feed-slab {
+  right: 0;
+  left: auto;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 26px 100%);
+}
+.feed-slab .crest + .crest {
+  margin-left: -6px;
+}
+/* The player comes out of the band by the head. */
+.feed-player {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--slab);
+  height: calc(100% + 34px);
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.feed-band[data-side="1"] .feed-player {
+  right: 0;
+  left: auto;
+}
+.feed-player img {
+  height: min(186px, var(--limit, 186px));
+  max-width: none;
+  align-self: flex-start;
+}
+.feed-words {
+  position: absolute;
+  inset: 0 var(--sp-16) 0 calc(var(--slab) + 2px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.feed-band[data-side="1"] .feed-words {
+  inset: 0 calc(var(--slab) + 2px) 0 var(--sp-16);
+}
+.feed-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.feed-minute {
+  font-size: var(--fs-24);
+  font-weight: 800;
+  text-transform: none;
+}
+.feed-label {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  font-stretch: 88%;
+  color: var(--ivory-2);
+}
+.feed-shown {
+  width: 12px;
+  height: 17px;
+  border-radius: 2px;
+  transform: rotate(8deg);
+  background: var(--cyclisme);
+}
+.feed-shown[data-color="rouge"] {
+  background: var(--live);
+}
+.feed-name {
+  font-size: var(--fs-32);
+}
+.feed-name small {
+  margin-left: 7px;
+  font-family: var(--font-text);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ivory-2);
+}
+.feed-text {
+  font-size: var(--fs-13);
+  line-height: 1.32;
+  color: var(--ivory);
+  text-wrap: pretty;
+}
+.feed-text[data-alone] {
+  font-size: var(--fs-15);
+}
+@media (min-width: 400px) {
+  .feed-band {
+    --slab: 150px;
+  }
+  .feed-text {
+    font-size: 14px;
+  }
+}

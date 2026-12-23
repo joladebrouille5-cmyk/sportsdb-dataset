@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LENGTH, lens, project, turfMatrix, WIDTH, type View } from "./field";
 
-const view: View = { width: 412, height: 560, x: 52, zoom: 1, lift: 0 };
+const view: View = { width: 412, height: 560, x: 52, zoom: 1 };
 /** A point through a CSS matrix3d, as the browser does it. */
 const through = (m: number[], u: number, v: number) => {
   const w = m[3]! * u + m[7]! * v + m[15]!;
@@ -21,7 +21,7 @@ describe("la caméra du match", () => {
   });
 
   it("l’herbe et les joueurs passent par le même objectif", () => {
-    for (const v of [view, { ...view, x: 88, zoom: 1.7, lift: 40, fx: 97, fy: 30 }]) {
+    for (const v of [view, { ...view, x: 88, zoom: 1.7, fx: 97, fy: 30 }]) {
       const l = lens(v);
       const matrix = turfMatrix(l, 14);
       for (const [x, y] of [[0, 0], [LENGTH, 0], [52, 34], [94, 60]] as const) {

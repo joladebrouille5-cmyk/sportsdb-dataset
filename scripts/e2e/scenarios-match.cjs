@@ -1,0 +1,71 @@
+// The scenarios of the match (before, during, after), added to those of scenarios.cjs, whose helpers they take.
+module.exports = ({ setSave, clubOf, teamSave }) => {
+  /**
+   * A club of the first division whose first match, at home against SV Zutphen, has everything when the player leaves
+   * each decision to its neutral option: a penalty scored by the visitor (12’) and one it misses (16’), an injury and its
+   * decision (29’), then two goals (46’, 63’). Win 2-1.
+   */
+  const FOUNDED = Date.UTC(2026, 11, 1) + 200_000;
+  const save = (createdAt = FOUNDED) => ({ ...teamSave(), club: clubOf("Racing Colmar"), createdAt, division: 1 });
+
+  /** Draws the season as the pre-match does, with the game's own code, then opens a screen over the hub. */
+  const open = async (page, id, ready, speed = 1) => {
+    await page.evaluate(async (speed) => {
+      const { startNextSeason } = await import("/src/modes/season.ts");
+      const { useGame } = await import("/src/core/store.ts");
+      const { save, catalog } = useGame.getState();
+      const next = startNextSeason({ ...save, settings: { ...save.settings, speed } }, catalog, Date.now());
+      window.__fc.setSave(next);
+    }, speed);
+    await page.evaluate((id) => window.__fc.go({ t: "push", s: { id } }), id);
+    await page.waitForSelector(ready, { timeout: 15_000 });
+  };
+  const hub = { url: "?tab=hub", ready: ".hub" };
+
+  /** Waits for a moment of the match, however long it takes to come. */
+  const until = (page, selector, state = "attached") => page.waitForSelector(selector, { timeout: 90_000, state });
+
+  return {
+    match: {
+      ...hub,
+      save: () => save(),
+      async run({ page, shot, wait, smooth }) {
+        await open(page, "match", 'main[data-phase="there"] .live', 2);
+        if (smooth) {
+          // The whole match at double speed, a choice made at the first decision, the others left to the clock.
+          await until(page, ".decision");
+          await wait(2600);
+          await page.locator(".decision-option").first().tap();
+          await until(page, ".post", "visible").catch(() => {});
+          await wait(9000);
+          return;
+        }
+        await wait(1100);
+        await shot("coup-d-envoi");
+        await until(page, '.moment[data-kind="against"]');
+        await wait(700);
+        await shot("but-contre");
+        await until(page, '.moment[data-kind="missed"]');
+        await wait(650);
+        await shot("penalty-manque");
+        await until(page, ".decision");
+        await wait(1300);
+        await shot("decision-blessure");
+        await page.locator(".decision-option").first().tap();
+        await until(page, ".slate");
+        await wait(900);
+        await shot("mi-temps");
+        await until(page, ".decision");
+        await wait(1300);
+        await shot("decision-pause");
+        await page.locator(".decision-option").nth(1).tap();
+        await until(page, '.moment[data-kind="for"]');
+        await wait(1300);
+        await shot("but-pour");
+        await until(page, '.moment[data-kind="for"]', "detached");
+        await wait(900);
+        await shot("apres-le-but");
+      },
+    },
+  };
+};
