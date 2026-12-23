@@ -4,7 +4,10 @@
  * A card is never twice in a squad.
  */
 import type { Card, Catalog, FootPos } from "../data/types";
-import { FORMATIONS, type FormationId, type Slot } from "./formations";
+import { chemistryFactor, lineUpChemistry } from "./chemistry";
+import { fit, FORMATIONS, type FormationId, type Slot } from "./formations";
+
+export { fit };
 
 export interface Squad { formation: FormationId; xi: (string | null)[]; bench: (string | null)[] }
 export type SlotRef = { zone: "xi" | "bench"; index: number };
@@ -14,18 +17,6 @@ export const BENCH_SIZE = 5;
 
 export function emptySquad(f: FormationId = "4-3-3"): Squad {
   return { formation: f, xi: Array<null>(XI_SIZE).fill(null), bench: Array<null>(BENCH_SIZE).fill(null) };
-}
-
-/** Positions next to each other, both ways. A goalkeeper has no neighbour. */
-const NEIGHBOURS: [FootPos, FootPos][] = [
-  ["DC", "DD"], ["DC", "DG"], ["DC", "MDC"], ["DD", "DG"], ["DD", "AD"], ["DG", "AG"], ["MDC", "MC"],
-  ["MC", "MOC"], ["MOC", "BU"], ["MOC", "AG"], ["MOC", "AD"], ["AG", "AD"], ["AG", "BU"], ["AD", "BU"],
-];
-const NEAR = new Set(NEIGHBOURS.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
-
-export function fit(card: Card, pos: FootPos): 1 | 0.9 | 0.8 {
-  if (card.pos === pos) return 1;
-  return NEAR.has(`${card.pos}-${pos}`) ? 0.9 : 0.8;
 }
 
 // --- Exact assignment ---
@@ -154,9 +145,70 @@ function pickBench(rest: Card[]): (string | null)[] {
   return Array.from({ length: BENCH_SIZE }, (_, i) => picked[i]?.id ?? null);
 }
 
+/**
+ * How many points of note × fit a place of the eleven may give up for the collectif. The team rating
+ * alone barely sees one weak player: without this, a 79 would take over from a 92 for a few links.
+ */
+const CONCESSION = 5;
+
+/**
+ * The collectif counted in: from this eleven, the exchange that raises `note × chemistryFactor` the most,
+ * of a starter with a card outside or of two starters, again and again until none raises it.
+ * No place ever falls more than `CONCESSION` below what the eleven given had there. The goalkeeper stays
+ * in goal and the outfield players outside. Ties go to the first exchange found.
+ */
+function seekCollectif(formation: FormationId, xi: (Card | null)[], sorted: Card[]): (Card | null)[] {
+  const slots = FORMATIONS[formation];
+  const floor = slots.map((slot, i) => {
+    const card = xi[i];
+    return card ? value(card, slot.pos) - CONCESSION * 10 : 0;
+  });
+  /** Whether `card` may take a slot over from `from`, without breaking what the keeper's rule had right. */
+  const may = (card: Card, from: Card, i: number) => {
+    const { pos } = slots[i]!;
+    return value(card, pos) >= floor[i]! && (keeperRight(card, pos) || !keeperRight(from, pos));
+  };
+  // The only cards that can ever come in at each place.
+  const eligible = slots.map((slot, i) => sorted.filter((c) => value(c, slot.pos) >= floor[i]!));
+  let line = xi;
+  let reached = noteOf(slots, line) * chemistryFactor(lineUpChemistry(formation, line).total);
+  for (;;) {
+    const current = line;
+    const attempt = (changes: [slot: number, card: Card][]) => {
+      const trial = current.slice();
+      for (const [i, card] of changes) trial[i] = card;
+      const note = noteOf(slots, trial);
+      // Not even a perfect collectif would do: no need to count it.
+      if (note * chemistryFactor(100) <= reached) return;
+      const value = note * chemistryFactor(lineUpChemistry(formation, trial).total);
+      if (value > reached) {
+        reached = value;
+        line = trial;
+      }
+    };
+    const starters = new Set(current);
+    current.forEach((card, i) => {
+      if (!card) return;
+      for (const other of eligible[i]!) {
+        if (!starters.has(other) && may(other, card, i)) attempt([[i, other]]);
+      }
+      for (let j = i + 1; j < current.length; j++) {
+        const other = current[j];
+        if (other && may(other, card, i) && may(card, other, j)) attempt([[i, other], [j, card]]);
+      }
+    });
+    if (line === current) return line;
+  }
+}
+
+/**
+ * The strongest team these cards make: the best eleven by note × fit, then exchanges for the collectif.
+ * The bench is picked from the cards left. `cat` is not needed: the cards carry all that counts.
+ */
 export function autoBuild(cards: Card[], formation: FormationId, cat: Catalog): Squad {
   const sorted = [...new Map(cards.map((c) => [c.id, c])).values()].sort(best);
-  const xi = bestFor(FORMATIONS[formation], sorted).map((c) => c?.id ?? null);
+  const line = seekCollectif(formation, bestFor(FORMATIONS[formation], sorted), sorted);
+  const xi = line.map((c) => c?.id ?? null);
   const starters = new Set(xi);
   return { formation, xi, bench: pickBench(sorted.filter((c) => !starters.has(c.id))) };
 }
@@ -164,7 +216,8 @@ export function autoBuild(cards: Card[], formation: FormationId, cat: Catalog): 
 /**
  * Makes the eleven playable with the player's own cards: a card not owned, or gone from the catalogue,
  * leaves the squad, and each hole takes the best owned card from outside it. The bench is drawn on when
- * nobody is left outside, or for its goalkeeper when the goal would go to an outfield player.
+ * nobody is left outside, when only a goalkeeper is left there for an outfield place, or for its goalkeeper
+ * when the goal would go to an outfield player.
  * With fewer than 11 cards owned some holes remain: check `isComplete`.
  */
 export function ensurePlayable(s: Squad, owned: Card[], cat: Catalog): Squad {
@@ -233,20 +286,24 @@ export function removeCard(s: Squad, cardId: string): Squad {
   return { ...s, xi: without(s.xi), bench: without(s.bench) };
 }
 
-/**
- * The team's rating. With `e` = note × fit for each starter (0 for an empty slot) and `m` their mean:
- * `m` plus an 11th of what stands above it.
- */
-export function squadNote(s: Squad, cat: Catalog): number {
+/** The rating of players already placed on these slots: see `squadNote`. */
+function noteOf(slots: Slot[], xi: (Card | null | undefined)[]): number {
   // In tenths and whole numbers throughout, so that a half is rounded the same way every time.
-  const tenths = FORMATIONS[s.formation].map((slot, i) => {
-    const id = s.xi[i];
-    const card = id == null ? undefined : cat.byId.get(id);
+  const tenths = slots.map((slot, i) => {
+    const card = xi[i];
     return card ? value(card, slot.pos) : 0;
   });
   const sum = tenths.reduce((a, b) => a + b, 0);
   const above = tenths.reduce((a, e) => a + Math.max(0, e * XI_SIZE - sum), 0);
   return Math.round((sum * XI_SIZE + above) / (XI_SIZE * XI_SIZE * 10));
+}
+
+/**
+ * The team's rating. With `e` = note × fit for each starter (0 for an empty slot) and `m` their mean:
+ * `m` plus an 11th of what stands above it.
+ */
+export function squadNote(s: Squad, cat: Catalog): number {
+  return noteOf(FORMATIONS[s.formation], s.xi.map((id) => (id === null ? null : cat.byId.get(id))));
 }
 
 export function isComplete(s: Squad): boolean {

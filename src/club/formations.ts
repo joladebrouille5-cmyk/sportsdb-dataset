@@ -1,9 +1,9 @@
 /**
- * Football formations: where each of the 11 slots stands, and which slots are linked.
+ * Football formations: where each of the 11 slots stands, which slots are linked, and who can play there.
  * `x` and `y` are the centre of the player's mini-card in % of the pitch, `y = 0` at the opponent's goal,
  * so the right-hand side of the team is at high `x`. Two cards never overlap: 19 % apart in `x` or in `y`.
  */
-import type { FootPos } from "../data/types";
+import type { Card, FootPos } from "../data/types";
 
 export type FormationId = "4-3-3" | "4-4-2" | "4-2-3-1" | "3-5-2" | "5-3-2";
 
@@ -74,3 +74,15 @@ export const FORMATIONS: Record<FormationId, Slot[]> = {
 };
 
 export const FORMATION_IDS = Object.keys(FORMATIONS) as FormationId[];
+
+/** Positions next to each other, both ways. A goalkeeper has no neighbour. */
+const NEIGHBOURS: [FootPos, FootPos][] = [
+  ["DC", "DD"], ["DC", "DG"], ["DC", "MDC"], ["DD", "DG"], ["DD", "AD"], ["DG", "AG"], ["MDC", "MC"],
+  ["MC", "MOC"], ["MOC", "BU"], ["MOC", "AG"], ["MOC", "AD"], ["AG", "AD"], ["AG", "BU"], ["AD", "BU"],
+];
+const NEAR = new Set(NEIGHBOURS.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
+
+export function fit(card: Card, pos: FootPos): 1 | 0.9 | 0.8 {
+  if (card.pos === pos) return 1;
+  return NEAR.has(`${card.pos}-${pos}`) ? 0.9 : 0.8;
+}

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { makeRng } from "../core/rng";
 import { indexCatalog } from "../data/catalog";
 import type { Card, Catalog, FootPos, RawCatalog } from "../data/types";
+import { chemistryFactor, squadChemistry } from "./chemistry";
 import { FORMATION_IDS, FORMATIONS, type FormationId } from "./formations";
 import {
   autoBuild, changeFormation, emptySquad, ensurePlayable, fit, inSquad, isComplete, placeCard, removeCard,
@@ -19,6 +21,8 @@ const full = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8
 
 /** One card at each position of the 4-3-3, all rated `note`: ids p0 to p10. */
 const eleven = (note = 80) => FORMATIONS["4-3-3"].map((s, i) => card(`p${i}`, s.pos, note));
+/** Cards with nothing in common: no collectif to look for. */
+const apart = (cards: Card[]) => cards.map((c) => ({ ...c, club: "", league: "", nation: "" }));
 const xiOf = (cards: Card[], cat = catalogOf(cards)) => autoBuild(cards, "4-3-3", cat);
 const ids = (s: Squad) => [...s.xi, ...s.bench].filter((id) => id !== null);
 const posIn = (s: Squad, cat: Catalog) => s.xi.map((id) => (id === null ? null : cat.byId.get(id)!.pos));
@@ -58,6 +62,75 @@ describe("autoBuild", () => {
       expect(bench[0]).toBe("G");
     }
   });
+  it("préfère un coéquipier à peine moins bon, pas un coéquipier bien plus faible", () => {
+    const rest = eleven().filter((c) => c.pos !== "BU");
+    const stranger = { ...card("stranger", "BU", 81), club: "x", league: "x", nation: "x" };
+    expect(xiOf([...rest, stranger, card("mate", "BU", 80)]).xi[9]).toBe("mate");
+    expect(xiOf([...rest, stranger, card("mate", "BU", 60)]).xi[9]).toBe("stranger");
+  });
+  it("échange deux titulaires quand le collectif y gagne", () => {
+    // Two centre backs: each one next to the full back of their own club.
+    const clubs = ["g", "x", "b", "a", "b", "m", "m", "m", "f", "f", "f"];
+    const nations = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"];
+    const cards = eleven().map((c, i) => ({ ...c, club: clubs[i]!, league: clubs[i]!, nation: nations[i]! }));
+    cards[1] = { ...cards[1]!, club: "a", league: "a" };
+    const s = xiOf(cards);
+    // DD (p1, club a) wants DC p3 (club a) at slot 2; DG (p4, club b) wants DC p2 (club b) at slot 3.
+    expect(s.xi.slice(1, 5)).toEqual(["p1", "p3", "p2", "p4"]);
+  });
+  it("ne fait jamais entrer un joueur de champ dans les cages, ni sortir le gardien, pour le collectif", () => {
+    const other = { club: "x", league: "x", nation: "x" };
+    const cards = [...eleven().map((c) => (c.pos === "G" ? { ...c, ...other } : c)), card("mate", "DC", 80)];
+    expect(xiOf(cards).xi[0]).toBe("p0");
+  });
+  /** Note × fit of the player at a slot. */
+  const worth = (cat: Catalog, f: FormationId, id: string, i: number) =>
+    cat.byId.get(id)!.note * fit(cat.byId.get(id)!, FORMATIONS[f][i]!.pos);
+
+  it("aucune place ne cède plus de 5 points de note au collectif", () => {
+    const rng = makeRng(13);
+    const collections = [full.cards, ...[20, 40, 200].map((n) => rng.shuffle(full.cards).slice(0, n))];
+    for (const cards of collections) {
+      for (const f of FORMATION_IDS) {
+        // Without anything in common, the same cards give the best eleven by note alone.
+        const plain = autoBuild(apart(cards), f, full);
+        autoBuild(cards, f, full).xi.forEach((id, i) => {
+          expect(worth(full, f, id!, i), `${cards.length} cartes, ${f}, créneau ${i}`)
+            .toBeGreaterThanOrEqual(worth(full, f, plain.xi[i]!, i) - 5);
+        });
+      }
+    }
+  });
+  it("sur tout le catalogue : aucun échange permis ne fait monter note × collectif", () => {
+    const strength = (s: Squad) => squadNote(s, full) * chemistryFactor(squadChemistry(s, full).total);
+    for (const f of FORMATION_IDS) {
+      const s = autoBuild(full.cards, f, full);
+      const plain = autoBuild(apart(full.cards), f, full);
+      const floor = plain.xi.map((id, i) => worth(full, f, id!, i) - 5);
+      const reached = strength(s);
+      const keeper = (id: string) => full.byId.get(id)!.pos === "G";
+      let top = 0;
+      for (let i = 0; i < 11; i++) {
+        for (const c of full.cards) {
+          if (s.xi.includes(c.id) || keeper(c.id) !== (i === 0) || worth(full, f, c.id, i) < floor[i]!) continue;
+          top = Math.max(top, strength({ ...s, xi: s.xi.map((id, k) => (k === i ? c.id : id)) }));
+        }
+        for (let j = i + 1; i > 0 && j < 11; j++) {
+          if (worth(full, f, s.xi[j]!, i) < floor[i]! || worth(full, f, s.xi[i]!, j) < floor[j]!) continue;
+          top = Math.max(top, strength(placeCard(s, s.xi[i]!, { zone: "xi", index: j })));
+        }
+      }
+      expect(top, f).toBeLessThanOrEqual(reached);
+    }
+  }, 30_000);
+  it("reste rapide sur tout le catalogue", () => {
+    // A loose guard: the real figure is well below, and a slow machine must not break it.
+    for (const f of FORMATION_IDS) {
+      const start = performance.now();
+      autoBuild(full.cards, f, full);
+      expect(performance.now() - start, f).toBeLessThan(500);
+    }
+  });
   it("ne dépend pas de l'ordre des cartes", () => {
     expect(autoBuild([...full.cards].reverse(), "4-3-3", full)).toEqual(autoBuild(full.cards, "4-3-3", full));
   });
@@ -74,7 +147,7 @@ describe("autoBuild", () => {
   it("à valeur égale, prend la meilleure note, puis le nom", () => {
     const rest = eleven(99).filter((c) => c.pos !== "BU");
     // 100 × 0,9 = 90 × 1, and nobody else would give up their place to either.
-    expect(xiOf([...rest, card("a", "BU", 90), card("b", "MOC", 100)]).xi[9]).toBe("b");
+    expect(xiOf(apart([...rest, card("a", "BU", 90), card("b", "MOC", 100)])).xi[9]).toBe("b");
     expect(xiOf([...rest, card("1", "BU", 70, "Zoé"), card("2", "BU", 70, "Abel")]).xi[9]).toBe("2");
   });
   it("garde le seul gardien dans les cages, même faible à côté d'un joueur de champ libre", () => {
@@ -226,6 +299,12 @@ describe("removeCard et ensurePlayable", () => {
   it("puise sur le banc quand il n'y a personne d'autre", () => {
     const owned = cards.filter((c) => !["p9", "better", "worse"].includes(c.id));
     const played = ensurePlayable(removeCard(base, "p9"), owned, cat);
+    expect(played.xi[9]).toBe("sub");
+    expect(played.bench[0]).toBeNull();
+  });
+  it("puise aussi sur le banc quand il ne reste qu'un gardien dehors", () => {
+    const owned = [...cards.filter((c) => !["p9", "better", "worse"].includes(c.id)), card("g2", "G", 90)];
+    const played = ensurePlayable(removeCard(base, "p9"), owned, catalogOf([...cards, card("g2", "G", 90)]));
     expect(played.xi[9]).toBe("sub");
     expect(played.bench[0]).toBeNull();
   });
