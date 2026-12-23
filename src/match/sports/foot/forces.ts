@@ -3,7 +3,7 @@
  */
 import { chemistryFactor, linkBetween } from "../../../club/chemistry";
 import { fit, FORMATIONS } from "../../../club/formations";
-import type { FootPos } from "../../../data/types";
+import type { Card, FootPos } from "../../../data/types";
 import type { Player, TeamState } from "./types";
 
 export type Role = "g" | "def" | "mid" | "att";
@@ -78,13 +78,17 @@ export function lineForms(team: TeamState): LineForms {
   return { att: mean("att"), mid: mean("mid"), def: mean("def") };
 }
 
-/** Whether the two defenders of `rival` nearest to the attacker on `slot` have nothing in common. */
-export function openDefence(team: TeamState, slot: number, rival: TeamState): boolean {
+/** Two defenders side by side who have nothing in common; `central` when both hold the middle. */
+export interface Gap { pair: [Card, Card]; central: boolean }
+
+/** The gap that opens in front of the attacker on `slot`: between the two nearest defenders of `rival`, if at all. */
+export function gapFor(team: TeamState, slot: number, rival: TeamState): Gap | null {
   // The other side faces this one: its right is our left.
   const at = 100 - FORMATIONS[team.sheet.squad.formation][slot]!.x;
   const slots = FORMATIONS[rival.sheet.squad.formation];
   const [a, b] = placed(rival)
     .filter((p) => ROLE[p.pos] === "def")
     .sort((a, b) => Math.abs(slots[a.slot]!.x - at) - Math.abs(slots[b.slot]!.x - at));
-  return !a || !b || linkBetween(a.player.card, b.player.card).kind === "aucun";
+  if (!a || !b || linkBetween(a.player.card, b.player.card).kind !== "aucun") return null;
+  return { pair: [a.player.card, b.player.card], central: a.pos === "DC" && b.pos === "DC" };
 }

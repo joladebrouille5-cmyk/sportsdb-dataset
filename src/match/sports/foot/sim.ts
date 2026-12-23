@@ -13,11 +13,11 @@ import {
   replacements, tiredFirst, type Change, type Choice,
 } from "./decisions";
 import {
-  factor, forces, FOULS, keeper, lineForms, openDefence, PASSES, placed, ROLE, SHOOTS, slotPos, type Forces, type Placed,
+  factor, forces, FOULS, gapFor, keeper, lineForms, PASSES, placed, ROLE, SHOOTS, slotPos, type Forces, type Placed,
 } from "./forces";
 import { bestPlayer, Scorebook } from "./ratings";
 import { computerTactic, staminaCost, tacticEdge } from "./tactics";
-import { say, type Line } from "./text";
+import { Commentary, type Line } from "./text";
 import type { FootEvent, FootResult, GoalKind, LiveStats, MatchSetup, Mode, TacticId, TeamState } from "./types";
 
 // --- The model's constants, set by `npm run simulate` ---
@@ -73,6 +73,7 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
   private readonly shots: [number, number] = [0, 0];
   private readonly onTarget: [number, number] = [0, 0];
   private readonly books: [Scorebook, Scorebook];
+  private readonly voice: Commentary;
   private possession = 0;
   private minutes = 0;
   /** The quarter of an hour under way. */
@@ -91,6 +92,8 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
       };
     }) as [TeamState, TeamState];
     this.books = [new Scorebook(placed(this.teams[0])), new Scorebook(placed(this.teams[1]))];
+    // On its own stream: the words never change what happens.
+    this.voice = new Commentary(this.rng.fork("mots"));
     this.shotDraws = SIDES.map((s) => this.rng.fork(`tirs:${s}`));
     this.cardDraws = SIDES.map((s) => this.rng.fork(`cartons:${s}`));
     this.injuryDraws = SIDES.map((s) => this.rng.fork(`blessures:${s}`));
@@ -308,7 +311,7 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     this.phase.attacks.push({ side: i, goal: false });
     const player = shooter.player.card;
     const text = this.text(i, min, {
-      type: "chance", player, outcome, penalty, keeper: inGoal?.player.card ?? null, openDefence: openDefence(team, shooter.slot, rival),
+      type: "chance", player, outcome, penalty, pos: shooter.pos, keeper: inGoal?.player.card ?? null, gap: gapFor(team, shooter.slot, rival),
     });
     this.emit({ t: "chance", min, side: team.side, player: player.id, outcome, penalty, text });
   }
@@ -319,10 +322,13 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     let scorer = shooter.player.card;
     let assist: Card | null = null;
     let kind: GoalKind = penalty ? "penalty" : "jeu";
+    let { pos } = shooter;
     const unlucky = placed(rival).filter((p) => p.pos !== "G");
     if (!penalty && unlucky.length > 0 && rng.chance(OWN_GOAL_SHARE)) {
       kind = "csc";
-      scorer = rng.weighted(unlucky, (p) => (ROLE[p.pos] === "def" ? 1 : 0.15)).player.card;
+      const own = rng.weighted(unlucky, (p) => (ROLE[p.pos] === "def" ? 1 : 0.15));
+      scorer = own.player.card;
+      pos = own.pos;
     } else if (!penalty) {
       const mates = placed(team).filter((p) => p.pos !== "G" && p.slot !== shooter.slot);
       if (mates.length > 0 && rng.chance(ASSIST_SHARE)) {
@@ -341,8 +347,8 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     if (assist) this.books[i]!.tally(assist.id).assists++;
     for (const p of placed(rival)) this.books[other(i)]!.tally(p.player.card.id).conceded++;
     const text = this.text(i, min, {
-      type: "goal", scorer, assist, kind, sameClub: assist !== null && assist.club === scorer.club,
-      openDefence: openDefence(team, shooter.slot, rival),
+      type: "goal", scorer, assist, kind, pos, sameClub: assist !== null && assist.club === scorer.club,
+      keeper: keeper(rival)?.player.card ?? null, gap: gapFor(team, shooter.slot, rival),
     });
     this.emit({ t: "goal", min, side: team.side, scorer: scorer.id, assist: assist?.id ?? null, kind, text });
   }
@@ -355,7 +361,7 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     const on = placed(team);
     if (on.length === 0) return;
     // A booked player holds back.
-    const { slot, player } = this.rng.fork(`carton:${SIDES[i]}:${min}`)
+    const { slot, player, pos } = this.rng.fork(`carton:${SIDES[i]}:${min}`)
       .weighted(on, (p) => FOULS[p.pos] * (p.player.booked ? 0.35 : 1));
     const direct = colour < REDS / (YELLOWS + REDS);
     const second = !direct && player.booked;
@@ -364,7 +370,7 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     if (!direct) tally.yellow++;
     player.booked = true;
     if (color === "rouge") tally.red++;
-    const text = this.text(i, min, { type: "card", player: player.card, color, second });
+    const text = this.text(i, min, { type: "card", player: player.card, color, second, pos });
     this.emit({ t: "card", min, side: team.side, player: player.card.id, color, text });
     if (color !== "rouge") return;
     this.leave(i, min, slot);
@@ -378,9 +384,9 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     const on = placed(team);
     if (on.length === 0) return;
     const { slot, player } = this.rng.fork(`blessure:${SIDES[i]}:${min}`).weighted(on, (p) => (p.pos === "G" ? 0.2 : 1));
-    const text = this.text(i, min, { type: "injury", player: player.card });
-    this.emit({ t: "injury", min, side: team.side, player: player.card.id, text });
     const cards = canChange(team) ? replacements(team, slot) : [];
+    const text = this.text(i, min, { type: "injury", player: player.card, replaced: cards.length > 0 });
+    this.emit({ t: "injury", min, side: team.side, player: player.card.id, text });
     if (cards.length === 0) {
       this.leave(i, min, slot);
       return;
@@ -462,13 +468,18 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     this.emit({ t: "sub", min, side: team.side, out: out.id, in: card.id, text });
   }
 
+  /** Told from the player's side; from the home side to begin with, and from the winner's when nobody plays. */
   private whistle(min: number, kind: "start" | "half" | "end"): void {
-    this.emit({ t: "whistle", min, kind, text: this.text(0, min, { type: "whistle", kind }) });
+    const ahead = this.score[1] > this.score[0] ? 1 : 0;
+    const i = kind === "start" ? 0 : this.user >= 0 ? this.user : ahead;
+    this.emit({ t: "whistle", min, kind, text: this.text(i, min, { type: "whistle", kind }) });
   }
 
   /** The words for what happened to side `i`. */
   private text(i: number, min: number, line: Line): string {
-    return say(line, { min, team: this.teams[i]!.sheet, rival: this.teams[other(i)]!.sheet, score: [...this.score] });
+    return this.voice.say(line, {
+      min, home: i === 0, team: this.teams[i]!.sheet, rival: this.teams[other(i)]!.sheet, score: [...this.score],
+    });
   }
 
   private emit(event: FootEvent): void {

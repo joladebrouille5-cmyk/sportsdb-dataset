@@ -5,9 +5,9 @@ import type { Rng } from "../../../core/rng";
 import type { TacticId } from "./types";
 
 export const TACTICS: Record<TacticId, { label: string; effect: string }> = {
-  pressing: { label: "Pressing haut", effect: "Prend le dessus sur l'équilibré, mais fatigue plus vite" },
-  equilibre: { label: "Équilibré", effect: "Prend le dessus sur la contre-attaque" },
-  contre: { label: "Contre-attaque", effect: "Prend le dessus sur le pressing haut" },
+  pressing: { label: "Pressing haut", effect: "Étouffe l’équilibré, mais use vite les jambes" },
+  equilibre: { label: "Équilibré", effect: "Ne laisse pas d’espaces à la contre-attaque" },
+  contre: { label: "Contre-attaque", effect: "Punit le pressing haut, dans son dos" },
 };
 
 const BEATS: Record<TacticId, TacticId> = { pressing: "equilibre", equilibre: "contre", contre: "pressing" };

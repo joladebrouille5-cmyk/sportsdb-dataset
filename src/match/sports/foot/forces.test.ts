@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chemistryFactor } from "../../../club/chemistry";
 import { FORMATIONS } from "../../../club/formations";
 import type { Card, FootPos } from "../../../data/types";
-import { fatigueFactor, forces, keeper, lineForms, openDefence, placed, slotPos } from "./forces";
+import { fatigueFactor, forces, gapFor, keeper, lineForms, placed, slotPos } from "./forces";
 import type { TeamSheet, TeamState } from "./types";
 
 const card = (id: string, pos: FootPos): Card => ({
@@ -54,13 +54,19 @@ describe("forces", () => {
     expect(keeper(ten)).toBeNull();
   });
 
-  it("défense ouverte : les deux défenseurs les plus proches de l'attaquant n'ont rien en commun", () => {
+  it("un trou devant l'attaquant : les deux défenseurs les plus proches n'ont rien en commun", () => {
     const rival = team();
-    expect(openDefence(team(), 9, rival)).toBe(false);
-    // The 4-3-3's striker faces the two centre-backs.
+    expect(gapFor(team(), 9, rival)).toBeNull();
+    // The 4-3-3's striker faces the two centre-backs, its right winger the left-back and the centre-back next to him.
     Object.assign(rival.slots[2]!.card, { club: "x", league: "y", nation: "z" });
-    expect(openDefence(team(), 9, rival)).toBe(true);
-    for (const i of [1, 2, 3, 4]) rival.slots[i] = null;
-    expect(openDefence(team(), 9, rival)).toBe(true);
+    const striker = gapFor(team(), 9, rival)!;
+    expect(striker.pair.map((c) => c.id).sort()).toEqual(["p2", "p3"]);
+    expect(striker.central).toBe(true);
+    expect(gapFor(team(), 8, rival)).toBeNull();
+    Object.assign(rival.slots[4]!.card, { club: "a", league: "b", nation: "c" });
+    expect(gapFor(team(), 8, rival)!.central).toBe(false);
+    // One defender left: nobody to agree with.
+    for (const i of [1, 2, 3]) rival.slots[i] = null;
+    expect(gapFor(team(), 9, rival)).toBeNull();
   });
 });

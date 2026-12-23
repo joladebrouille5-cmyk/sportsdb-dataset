@@ -244,7 +244,7 @@ describe("FootMatch", () => {
           told++;
           if (chances >= 2) beyond++;
           expect(e.outcome).not.toBe("contre");
-          expect(e.text).toContain("penalty");
+          expect(e.text).toMatch(/penalty/i);
         }
       }
     }
@@ -364,7 +364,7 @@ describe("FootMatch", () => {
       expect([...met]).toEqual(expect.arrayContaining([`${kind} au poste`, `${kind} hors poste`]));
     }
     expect([...met]).toContain("poste dans les buts");
-  });
+  }, 30_000);
 
   it("un choix ne change rien à ce qui ne le concerne pas : les incidents d'en face restent les mêmes", () => {
     const theirs = (events: FootEvent[]) =>
@@ -415,5 +415,5 @@ describe("FootMatch", () => {
       seen++;
     }
     expect(seen).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });

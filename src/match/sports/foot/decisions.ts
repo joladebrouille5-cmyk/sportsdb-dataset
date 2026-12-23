@@ -21,7 +21,7 @@ export interface Change { slot: number; card: Card }
 export interface Choice { option: DecisionOption; sub?: Change; mode?: Mode; tactic?: TacticId }
 
 /** How far up the pitch a position is. */
-const RANK: Record<FootPos, number> = { G: 0, DD: 1, DC: 1, DG: 1, MDC: 2, MC: 3, MOC: 4, AD: 5, AG: 5, BU: 5 };
+export const RANK: Record<FootPos, number> = { G: 0, DD: 1, DC: 1, DG: 1, MDC: 2, MC: 3, MOC: 4, AD: 5, AG: 5, BU: 5 };
 const forward = (p: FootPos) => RANK[p] >= 4;
 const backward = (p: FootPos) => RANK[p] >= 1 && RANK[p] <= 3;
 const attacker = (p: FootPos) => RANK[p] === 5;
@@ -62,19 +62,19 @@ export function computerChanges(team: TeamState): Change[] {
 const choice = (id: string, label: string, effect: string, more: Omit<Choice, "option"> = {}, neutral = false): Choice =>
   ({ option: { id, label, effect, neutral }, ...more });
 
-const KEEP = () => choice("garder", "Garder le plan", "Rien ne change", {}, true);
+const KEEP = () => choice("garder", "Garder le plan", "On ne change rien", {}, true);
 
 /** Back to the normal mode: what takes the place of a posture the team already has. */
-const LEVEL = (label = "Revenir à l'équilibre") =>
-  choice("equilibre", label, "Autant d'occasions pour eux que pour toi", { mode: "normal" });
+const LEVEL = (label = "Revenir à l’équilibre") =>
+  choice("equilibre", label, "Autant d’occasions d’un côté que de l’autre", { mode: "normal" });
 
 /** A choice of posture, or the way back from it when the team already has it: no choice is without effect. */
 const posture = (team: TeamState, mode: Mode, offered: Choice): Choice => (team.mode === mode ? LEVEL() : offered);
 
 const ALL_OUT = (team: TeamState) =>
-  posture(team, "attaque", choice("attaque", "Tout pour l'attaque", "Plus d'occasions, défense exposée", { mode: "attaque" }));
+  posture(team, "attaque", choice("attaque", "Tout pour l’attaque", "Plus d’occasions, défense exposée", { mode: "attaque" }));
 const SHUT = (team: TeamState, label = "Fermer le jeu") =>
-  posture(team, "ferme", choice("ferme", label, "Moins d'occasions pour eux, et pour toi", { mode: "ferme" }));
+  posture(team, "ferme", choice("ferme", label, "Moins d’occasions pour eux, pour toi aussi", { mode: "ferme" }));
 
 export const halfTimeChoices = (team: TeamState): Choice[] => [ALL_OUT(team), KEEP(), SHUT(team)];
 
@@ -118,10 +118,11 @@ export function hourChoices(team: TeamState): Choice[] {
   const fresh = front && bestFirst(team.bench.filter((c) => forward(c.pos)), slotPos(team, front.slot))[0];
   const cover = back && bestFirst(team.bench.filter((c) => backward(c.pos) && c !== fresh), slotPos(team, back.slot))[0];
   if (!fresh && !cover) return [ALL_OUT(team), KEEP(), SHUT(team)];
+  const relief = back && RANK[slotPos(team, back.slot)] === 1 ? "Des jambes fraîches derrière" : "Du sang frais au milieu";
   return [
     fresh ? changeAtTheHour(team, "offensif", { slot: front.slot, card: fresh }, "Des jambes fraîches devant") : ALL_OUT(team),
     cover
-      ? changeAtTheHour(team, "defensif", { slot: back.slot, card: cover }, "De la fraîcheur derrière et au milieu")
+      ? changeAtTheHour(team, "defensif", { slot: back.slot, card: cover }, relief)
       : SHUT(team),
     KEEP(),
   ];
@@ -129,16 +130,16 @@ export function hourChoices(team: TeamState): Choice[] {
 
 export function endChoices(team: TeamState, ahead: boolean): Choice[] {
   if (ahead) {
-    const second = choice("break", "Chercher le but du break", "Plus d'occasions, défense exposée", { mode: "attaque" });
+    const second = choice("break", "Chercher le but du break", "Plus d’occasions, défense exposée", { mode: "attaque" });
     return [SHUT(team), KEEP(), posture(team, "attaque", second)];
   }
   const counter = team.tactic === "contre"
-    ? choice("presser", "Presser haut", "Récupérer le ballon plus haut, au prix des jambes", { tactic: "pressing", mode: "normal" })
-    : choice("contre", "Jouer le contre", "Laisser venir et partir vite", { tactic: "contre", mode: "normal" });
+    ? choice("presser", "Presser haut", "Récupérer plus haut, quitte à y laisser des jambes", { tactic: "pressing", mode: "normal" })
+    : choice("contre", "Jouer le contre", "Les laisser venir, et partir vite", { tactic: "contre", mode: "normal" });
   return [ALL_OUT(team), KEEP(), counter];
 }
 
-export const redCardChoices = (team: TeamState): Choice[] => [SHUT(team, "Reculer d'un cran"), KEEP(), ALL_OUT(team)];
+export const redCardChoices = (team: TeamState): Choice[] => [SHUT(team, "Reculer d’un cran"), KEEP(), ALL_OUT(team)];
 
 /** The bench players who can take an injured player's slot, keepers for the goal and others outside while there are. */
 export function replacements(team: TeamState, slot: number): Card[] {
@@ -163,9 +164,9 @@ export function injuryChoices(team: TeamState, slot: number, cards: Card[]): Cho
   /** The same player, with a change of posture: back to level if the team already has it. */
   const also = (id: string, mode: Mode, words: string, effect: string, trade: string) => {
     const level = team.mode === mode;
-    const label = `${like.short}, et ${level ? "revenir à l'équilibre" : words}`;
-    const fitting = level ? "Autant d'occasions pour eux que pour toi" : effect;
-    const misfit = `Pas à son poste ; ${level ? "autant d'occasions des deux côtés" : trade}`;
+    const label = `${like.short}, et ${level ? "revenir à l’équilibre" : words}`;
+    const fitting = level ? "Autant d’occasions d’un côté que de l’autre" : effect;
+    const misfit = `Pas à son poste ; ${level ? "autant d’occasions des deux côtés" : trade}`;
     const sub = { slot, card: like };
     return entrance(team, id, label, placing(team, sub, misfit) ?? fitting, sub, { mode: level ? "normal" : mode });
   };
@@ -176,9 +177,9 @@ export function injuryChoices(team: TeamState, slot: number, cards: Card[]): Cho
       { slot, card: like }, {}, true),
     more
       ? come("offensif", more, "Plus offensif")
-      : also("offensif", "attaque", "tout pour l'attaque", "Plus d'occasions, défense exposée", "plus d'occasions, défense exposée"),
+      : also("offensif", "attaque", "tout pour l’attaque", "Plus d’occasions, défense exposée", "plus d’occasions, défense exposée"),
     less
       ? come("defensif", less, "Plus défensif")
-      : also("defensif", "ferme", "fermer le jeu", "Moins d'occasions pour eux, et pour toi", "moins d'occasions des deux côtés"),
+      : also("defensif", "ferme", "fermer le jeu", "Moins d’occasions pour eux, pour toi aussi", "moins d’occasions des deux côtés"),
   ];
 }
