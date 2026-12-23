@@ -36,7 +36,7 @@ const FLAKE_DENSITY = 1.25;
 /** The few flakes that the blade throws live a short time around the cut, on a canvas of their own: the whole screen
  *  painted again at every frame would cost more than the cut itself. */
 const CHIPS = { density: 1, life: 0.4 };
-const CHIPS_BOX = { over: 130, height: 400 };
+const CHIPS_BOX = { over: 130, under: 270 };
 /** Cards taller than the phone: the list goes to its last row and back once they are in place, and stays that long there. */
 const LOOK_AFTER_MS = 1100;
 const LOOK_MS = 1000;
@@ -104,7 +104,9 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       pack: { width: parseFloat(box.width), top: waiting.current!.offsetTop },
     });
   }, []);
-  const chipsTop = stage ? stage.pack.top - CHIPS_BOX.over : 0;
+  // From above the pack, or the top of a small phone, to its middle.
+  const chipsTop = stage ? Math.max(0, stage.pack.top - CHIPS_BOX.over) : 0;
+  const chipsHeight = stage ? stage.pack.top + CHIPS_BOX.under - chipsTop : 0;
   const layout = useMemo(() => stage && layoutOf(plan.cards.length, plan.hero, stage), [plan, stage]);
 
   const played = useRef<Played | null>(null);
@@ -408,7 +410,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       </div>
 
       <canvas ref={canvasRef} className="op-flakes" aria-hidden="true" />
-      <canvas ref={chips.canvasRef} className="op-chips" style={{ top: chipsTop, height: CHIPS_BOX.height }} aria-hidden="true" />
+      <canvas ref={chips.canvasRef} className="op-chips" style={{ top: chipsTop, height: chipsHeight }} aria-hidden="true" />
       <div className="op-glare" data-bleed="">
         <div className="op-flash" data-op="flash" />
       </div>
