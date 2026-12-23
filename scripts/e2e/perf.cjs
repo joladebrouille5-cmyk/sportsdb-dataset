@@ -136,6 +136,21 @@ async function swipe(page, cdp, { selector, by, count }) {
   return page.evaluate(() => window.__record.stop());
 }
 
+/** A finger that slides across `selector`, from one share of its width to another, and lets go. */
+async function slide(page, cdp, { selector, at, from, to, ms }) {
+  const box = await page.locator(selector).first().boundingBox();
+  const y = box.y + box.height * at;
+  const point = (share) => [{ x: box.x + box.width * share, y }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(from) });
+  const start = Date.now();
+  for (let t = 0; t < 1; ) {
+    t = Math.min(1, (Date.now() - start) / ms);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(from + (to - from) * t) });
+    await page.waitForTimeout(12);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
 /** One line for a run of frames. */
 function line(frames) {
   const { frames: text } = summary({ frames: frames.map((f) => f.ms), blanks: [0] });
@@ -233,13 +248,14 @@ async function main() {
         console.log(`  ${label} : ${line(frames)}`);
         await page.waitForTimeout(600);
       }
-      // Something that plays by itself once pressed: all of it, then step by step.
-      for (const { label, open, ready, press: start, until } of perf.plays ?? []) {
+      // Something that plays by itself once pressed, or once a finger has slid over it: all of it, then step by step.
+      for (const { label, open, ready, press: start, finger, until } of perf.plays ?? []) {
         await page.evaluate((s) => document.querySelector(s).click(), open);
         await page.waitForSelector(ready, { timeout: 30_000 });
         await page.waitForTimeout(2500);
         await page.evaluate(record, until);
-        await page.evaluate((s) => document.querySelector(s).click(), start);
+        if (finger) await slide(page, cdp, finger);
+        else await page.evaluate((s) => document.querySelector(s).click(), start);
         const frames = await page.evaluate(() => window.__record.done);
         console.log(`  ${label} : ${n(frames.reduce((t, f) => t + f.ms, 0) / 1000, 2)} s, ${line(frames)}`);
         for (const step of new Set(frames.map((f) => f.step))) {

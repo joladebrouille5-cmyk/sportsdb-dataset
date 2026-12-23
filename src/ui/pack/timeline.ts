@@ -15,11 +15,11 @@ import type { PackId, PendingPack } from "../../economy/packs";
 import { planOpening } from "../../economy/opening";
 import { haptic, type Haptic } from "../../fx/haptics";
 import { sound, type Sfx } from "../../fx/sound";
-import { createCutter, type FoilParts, type FoilState } from "./cutter";
+import { bladeAt, createCutter, type FoilParts, type FoilState } from "./cutter";
 import { wave } from "./flag";
-import { CUT_FOR, CUT_Y, EDGE, PICTURE, timeOf } from "./foil";
+import { CUT_FOR, CUT_Y, PICTURE, timeOf } from "./foil";
 import { CARD_RATIO, layoutOf, MINI_RATIO, type Spot, type StageSize } from "./layout";
-import { rhythmOf, TRAVEL, TURN } from "./rhythm";
+import { rhythmOf, stepAt, TRAVEL, TURN } from "./rhythm";
 
 /** A card with its two sides, or only its front when it never shows its back. */
 export interface Sides { box: HTMLElement; back: HTMLElement | null; front: HTMLElement }
@@ -111,7 +111,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   const tl = gsap.timeline({
     paused: true,
     onUpdate: () => {
-      const now = tl.currentLabel();
+      const now = stepAt(tl.labels, tl.time());
       if (now === step) return;
       step = now;
       opts.onStep?.(now);
@@ -199,7 +199,8 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   const paint = createCutter(el.foil, stage.pack.width);
   const draw = () => paint(foil);
   const cutAt = { x: stage.width / 2, y: stage.pack.top + CUT_Y * unit };
-  const tip = () => ({ ...cutAt, x: stage.width / 2 + foil.dir * (EDGE.from + (EDGE.to - EDGE.from) * foil.p - PICTURE.width / 2) * unit });
+  const tip = () => ({ ...cutAt, x: (stage.width - stage.pack.width) / 2 + bladeAt(foil) * unit });
+  const flakes = colours(FLAKES[pack.pack]);
   cue(0.001, null, "light");
   // The whole pouch gives way to the same one in pieces.
   tl.call(draw, undefined, cut - 0.02)
@@ -214,7 +215,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   for (let k = 0; k < BITES; k++) {
     const at = cut + timeOf((k + 0.3) / BITES);
     cue(at, "foil_cut", k % 2 ? "selection" : "light", { volume: 0.5 + 0.3 * (k / BITES), rate: 0.86 + 0.34 * (k / BITES) });
-    if (k > 0) tl.call(() => burst?.(tip().x, tip().y, { count: 5, power: 0.42, colors: colours(FLAKES[pack.pack]) }), undefined, at);
+    if (k > 0) tl.call(() => burst?.(tip().x, tip().y, { count: 5, power: 0.42, colors: flakes }), undefined, at);
   }
 
   /* The strip comes off: it flies away winding up, the light bursts out of the mouth, and the pouch goes down under it. */
@@ -226,7 +227,9 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   tl.to(foil, { open: 1, duration: 0.5, ease: "back.out(2.2)", onUpdate: draw }, off)
     .to(slit, { opacity: 0, duration: 0.55, ease: "power2.in" }, off + 0.08)
     .to(el.dark, { opacity: DARK.cards, duration: 0.5 }, off)
-    .to(el.beam, { opacity: 1, duration: 0.4 }, off);
+    .to(el.beam, { opacity: 1, duration: 0.2 }, off)
+    // Low enough for the light of the mouth to be read.
+    .to(el.beam, { opacity: 0.5, duration: 0.6 }, off + 0.3);
   const { strip } = el.foil;
   if (reduced) {
     tl.to(strip, { opacity: 0, duration: 0.2 }, off)
@@ -236,12 +239,14 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
   } else {
     // Which way it was cut is known by then.
     const away = (k: number) => () => foil.dir * k;
-    tl.to(foil, { fly: 1, duration: 0.6, ease: "power2.out" }, off)
-      .to(strip, { x: away(stage.width * 0.62), duration: 0.85, ease: "power1.out" }, off)
-      .to(strip, { y: -stage.height * 0.42, duration: 0.5, ease: "power2.out" }, off)
-      .to(strip, { y: -stage.height * 0.16, duration: 0.35, ease: "power2.in" }, off + 0.5)
-      .to(strip, { rotation: away(118), scale: 1.25, duration: 0.85, ease: "power1.out" }, off)
-      .to(strip, { opacity: 0, duration: 0.2 }, off + 0.65)
+    tl.set(strip, { transformOrigin: () => `${bladeAt(foil) * unit}px ${(CUT_Y - 30) * unit}px` }, off)
+      .to(foil, { fly: 1, duration: 0.6, ease: "power2.out" }, off)
+      // Up, over, and down past the side of the pouch: it stays in sight all the way.
+      .to(strip, { x: away(stage.width * 0.13), duration: 0.84, ease: "sine.out" }, off)
+      .to(strip, { y: -stage.height * 0.085, duration: 0.34, ease: "power2.out" }, off)
+      .to(strip, { y: stage.height * 0.16, duration: 0.5, ease: "power2.in" }, off + 0.34)
+      .to(strip, { rotation: away(170), scale: 1.35, duration: 0.84, ease: "sine.out" }, off)
+      .to(strip, { opacity: 0, duration: 0.16 }, off + 0.68)
       // The hand gives as the foil lets go, then takes the pouch down.
       .to(pouch, { keyframes: { rotation: [0, 1.6, -0.9, 0.4, 0] }, duration: 0.42, ease: "none" }, off)
       .to(pouch, { y: layout.sink, duration: open - off + 0.06, ease: "power3.inOut" }, off + 0.02)
@@ -261,16 +266,18 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     const to = straight ? layout.summary[b.card]! : layout.row[k]!;
     const time = b.there - b.rise;
     const next = beats.cards[k + 1];
-    // Drawn a little before, out of sight; the first ones while the strip flies.
-    const ahead = k === 0 ? off + 0.3 : beats.cards[k - 1]!.there;
+    // Drawn out of sight a little before they are needed, one at a time: large while the one before is looked at (the
+    // first one while the strip flies), small while the large one is.
     gsap.set([show.box, at.box], gone());
-    tl.set([show.box, at.box], { display: "block" }, ahead);
+    tl.set(show.box, { display: "block" }, k === 0 ? off + 0.35 : beats.cards[k - 1]!.there + 0.04)
+      .set(at.box, { display: "block" }, b.there + 0.1);
 
     if (rarity > 0) {
       const light = lights[rarity === 1 ? 0 : 1]!;
-      const force = rarity === 1 ? 0.85 : 1;
-      tl.to(light, { opacity: force, scaleY: rarity === 1 ? 0.85 : 1.12, duration: b.rise - b.at + time * 0.4, ease: "power2.out" }, b.at)
-        .to(light, { opacity: 0, scaleY: 0.4, duration: Math.min(0.3, b.leave - b.there) }, b.there);
+      // It carries the card until it is there, and an Or or an Élite until it has turned over.
+      const until = b.turn === null ? b.there - time * 0.2 : b.turn + 0.2;
+      tl.to(light, { opacity: 1, scaleY: rarity === 1 ? 0.95 : 1.2, duration: b.rise - b.at + time * 0.3, ease: "power2.out" }, b.at)
+        .to(light, { opacity: 0, scaleY: 0.4, duration: Math.min(0.32, b.leave - until), ease: "power1.in" }, until);
       if (rarity > 1) cue(b.at, "sparkle", "light", { volume: 0.35, rate: 1.2 });
     }
 
@@ -285,6 +292,8 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
       tl.to(pouch, { keyframes: { scaleY: [1, 0.985, 1.006, 1] }, duration: time, ease: "none" }, b.rise);
     }
     tl.set(show.box, { zIndex: LEVEL.show + k }, b.there);
+    // Nothing stands still in the hand.
+    if (!reduced) tl.to(show.box, { y: showAt(layout.show).y - 6, duration: b.leave - b.there, ease: "sine.inOut" }, b.there);
     cue(b.rise, "swap", "light", { volume: 0.85, rate: 0.92 + Math.min(0.3, k * 0.03) });
 
     if (b.turn !== null) {
@@ -345,7 +354,7 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
     tl.to(el.dark, { opacity: DARK.clues, duration: 0.5 }, D)
       .to(el.rays, { opacity: 0.12, duration: 0.5 }, D)
       .to(el.floor, { opacity: 0.42, duration: 0.5 }, D)
-      .to(el.beam, { scaleX: reduced ? 1 : 0.8, duration: 0.5, ease: "power2.inOut" }, D);
+      .to(el.beam, { opacity: 1, scaleX: reduced ? 1 : 0.8, duration: 0.5, ease: "power2.inOut" }, D);
     tl.call(() => sound.swell(0.7, 500), undefined, D);
     // The row leaves the light to the clues: it comes back with the summary.
     const row = beats.cards.map((b) => el.cards[b.card]!.box);

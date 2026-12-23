@@ -124,12 +124,12 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
   const WELCOME = waiting("w-bienvenue", "bienvenue", [
     ...pick(2, false, 60, 1), ...pick(1, false, 40, 5), ...pick(0, false, 60, 10),
   ]);
-  /** What perf.cjs times of an opening: from the touch to the summary. */
+  /** What perf.cjs times of an opening: from the finger on the foil to the summary. */
   const played = {
-    label: "ouverture, du toucher au résumé",
+    label: "ouverture, du doigt au résumé",
     open: ".store-button",
     ready: 'main[data-phase="there"] .opening',
-    press: ".op-touch",
+    finger: { selector: ".op-pack", at: 0.11, from: 0.03, to: 0.95, ms: 1500 },
     until: '.opening[data-phase="summary"]',
   };
 
@@ -175,9 +175,14 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
           await there(".opening");
           await wait(700);
         };
-        /** From the touch to `label`, held there; "sent" is the coins on their way to the counter. */
+        /**
+         * To a moment of the opening. The finger cuts half of the pack and stays there ("held") or lets go ("half");
+         * otherwise a touch opens it, and it is taken just after `label`: for a card, the one before is still on its
+         * way to the row. "sent" is the coins on their way to the counter.
+         */
         const goTo = async (label) => {
           if (label === "idle") return;
+          if (label === "held" || label === "half") return cut(page, 0.02, 0.5, 260, { lift: label === "half" });
           await page.locator(".op-touch").click();
           await page.evaluate((label) => {
             const t = window.__fc.opening;
@@ -203,12 +208,13 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
           await there(".store");
         };
         const start = await stored(page);
-        const steps = ["idle", "burst", "flag", "badge", "note", "reveal", "hush", "turn", "fan"];
+        const steps = ["idle", "held", "half", "cut", "cards", "card-2", "card-3", "card-4", "clues", "flag", "badge", "note", "reveal", "hush", "turn"];
 
         for (const step of [...steps, "summary", "sent"]) {
           await enter();
           await goTo(step);
           await reload();
+          await page.mouse.up();
           must(same(await stored(page), start), `jeu fermé à « ${step} » : le pack ou les cartes ont changé`);
         }
         console.log(`  jeu fermé à ${steps.length + 2} étapes : le pack attend avec les mêmes cartes, rien n'est donné`);
@@ -217,6 +223,7 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
           await enter();
           await goTo(step);
           await pressBack(page);
+          await page.mouse.up();
           await there(".store");
           must(same(await stored(page), start), `retour à « ${step} » : le pack ou les cartes ont changé`);
         }
@@ -258,6 +265,48 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
           given(await stored(page), what);
         }
         console.log(`  résumé quitté de ${Object.keys(ways).length} façons : 3 nouvelles cartes et +${SALE} pièces, une seule fois`);
+
+        // In a hurry: each touch calls the next card, « Passer » the summary. Nothing is given before « Envoyer au club ».
+        const summary = () => page.waitForSelector('.opening[data-phase="summary"]', { timeout: 15_000 });
+        const hurry = {
+          "touches à la suite": async () => {
+            let touches = 0;
+            const began = Date.now();
+            while (!(await page.locator('.opening[data-phase="summary"]').count())) {
+              await page.evaluate(() => document.querySelector(".op-touch")?.click());
+              touches++;
+              await wait(140);
+              must(Date.now() - began < 15_000, "touches à la suite : le résumé ne vient pas");
+            }
+            console.log(`  ${touches} touches à la suite : résumé en ${((Date.now() - began) / 1000).toFixed(1)} s`);
+          },
+          "« Passer » dès la coupe": async () => {
+            await page.locator(".op-touch").click();
+            await wait(300);
+            await page.locator(".op-skip").click();
+            await summary();
+          },
+          "doigt relevé, repris, puis « Passer »": async () => {
+            await cut(page, 0.02, 0.4, 200);
+            await wait(200);
+            must((await page.locator('.opening[data-phase="summary"]').count()) === 0, "coupe à moitié : le pack s'est ouvert");
+            await cut(page, 0.4, 0.9, 200);
+            await page.waitForSelector('.opening[data-step="cards"]', { timeout: 5_000 });
+            await page.locator(".op-skip").click();
+            await summary();
+          },
+        };
+        for (const [what, open] of Object.entries(hurry)) {
+          await enterWith(initial);
+          await enter();
+          await open();
+          must(same(await stored(page), start), `${what} : des cartes données avant « Envoyer au club »`);
+          await wait(500);
+          await page.locator(".op-send").click();
+          await there(".store");
+          given(await stored(page), what);
+        }
+        console.log(`  ouverture pressée de ${Object.keys(hurry).length} façons : mêmes cartes, une seule fois`);
 
         // Two packs that hold the same new card: it is new in the first, a duplicate in the second.
         const TWIN = { ...ELITE, id: "w-jumeau" };

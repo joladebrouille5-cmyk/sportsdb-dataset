@@ -101,8 +101,8 @@
     transform: translateY(-11px);
   }
 }
-/* The foil in pieces: the body, an image that never changes; its lip and the strip, painted by cutter.ts, whose boxes
-   are these. */
+/* The foil in pieces: the body, an image that never changes; the strip, a window on the same image that closes as it is
+   cut; the lip and the curl, painted by cutter.ts, whose boxes are these. */
 .op-body {
   position: absolute;
   top: calc(var(--u) * 32);
@@ -124,13 +124,50 @@
   left: 0;
   width: 100%;
   height: calc(var(--u) * 17);
+  will-change: transform;
+}
+.op-hold {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 17.5);
+  overflow: hidden;
+  will-change: transform;
+}
+.op-hold > div {
+  height: 100%;
+  overflow: hidden;
+  will-change: transform;
+}
+.op-hold img {
+  width: 100%;
+  height: calc(var(--pack-w) * 1.4526);
 }
 .op-strip {
   position: absolute;
-  top: calc(var(--u) * -56.5);
-  left: calc(var(--u) * -34);
-  width: calc(var(--u) * 174);
-  height: calc(var(--u) * 88);
+  inset: 0;
+  will-change: transform, opacity;
+}
+.op-strip > canvas {
+  position: absolute;
+  top: calc(var(--u) * -48.5);
+  left: calc(var(--u) * -23);
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 70);
+  will-change: transform;
+}
+/* The point of light where the foil gives way, and its streak. */
+.op-blade {
+  position: absolute;
+  top: calc(var(--u) * 4.5);
+  left: calc(var(--u) * -24);
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 26);
+  background:
+    radial-gradient(closest-side, #fff 30%, transparent) 50% 50% / 14% 26% no-repeat,
+    radial-gradient(closest-side, rgb(255 250 232 / 0.9), transparent) 50% 50% / 100% 11% no-repeat,
+    radial-gradient(closest-side, rgb(255 246 218 / 0.55), transparent) 50% 50% / 54% 100% no-repeat;
   will-change: transform, opacity;
 }
 /* From 8 units over the cut to 14 under it; it opens from the cut. */
@@ -141,6 +178,7 @@
   width: 100%;
   height: calc(var(--u) * 22);
   transform-origin: 50% 36.4%;
+  will-change: transform, opacity;
 }
 /* The cut is 12 units over the foot of its picture. */
 .op-glow {

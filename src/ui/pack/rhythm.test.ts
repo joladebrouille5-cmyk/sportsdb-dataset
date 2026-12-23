@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OpeningPlan } from "../../economy/opening";
-import { HUSH, rhythmOf } from "./rhythm";
+import { HUSH, rhythmOf, stepAt } from "./rhythm";
 
 /** A plan of cards of these rarities, the best first, as planOpening lays it out. */
 function plan(rarities: number[]): OpeningPlan {
@@ -58,9 +58,10 @@ describe("rhythmOf", () => {
   it("la lumière annonce la carte : rien pour un Bronze, plus longtemps pour un Or que pour un Argent", () => {
     const cards = rhythmOf(plan([3, 2, 1, 0])).cards;
     const [bronze, silver, gold] = cards.map((c) => c.rise - c.at);
-    expect(bronze).toBe(0);
-    expect(silver).toBeGreaterThan(0);
-    expect(gold).toBeGreaterThan(silver!);
+    // The time for the one before to get out of the way.
+    expect(bronze).toBeLessThanOrEqual(0.1);
+    expect(silver).toBeGreaterThan(bronze! + 0.1);
+    expect(gold).toBeGreaterThan(silver! + 0.05);
   });
   it("un Or qui n'est pas la meilleure carte se retourne en arrivant ; un Élite après son silence", () => {
     const cards = rhythmOf(plan([3, 3, 2, 0])).cards;
@@ -79,7 +80,7 @@ describe("rhythmOf", () => {
   it("sans Or ni Élite, pas d'indices, et la dernière carte reste un peu plus longtemps", () => {
     const r = rhythmOf(plan([1, 0, 0]));
     expect([r.clues, r.reveal]).toEqual([null, null]);
-    expect(r.cards[2]!.leave - r.cards[2]!.there).toBeGreaterThan(r.cards[0]!.leave - r.cards[0]!.there + 0.3);
+    expect(r.cards[2]!.leave - r.cards[2]!.there).toBeGreaterThan(r.cards[0]!.leave - r.cards[0]!.there + 0.25);
   });
   it("le sachet vide quitte la scène avant les indices", () => {
     for (const m of packs.filter((p) => best(p) >= 2)) {
@@ -100,5 +101,19 @@ describe("rhythmOf", () => {
       ];
       expect(times, m.join()).toEqual([...times].sort((a, b) => a - b));
     }
+  });
+});
+
+describe("stepAt", () => {
+  const labels = { idle: 0, cut: 0.16, cards: 1.7, "card-2": 2.5, clues: 4.6, reveal: 4.6, summary: 4.6 };
+  it("l'étape en cours", () => {
+    expect(stepAt(labels, 0)).toBe("idle");
+    expect(stepAt(labels, 0.15)).toBe("idle");
+    expect(stepAt(labels, 0.16)).toBe("cut");
+    expect(stepAt(labels, 3)).toBe("card-2");
+  });
+  it("ce qu'un pack n'a pas ne cache pas ce qui suit : au même instant, la dernière étape l'emporte", () => {
+    expect(stepAt(labels, 4.6)).toBe("summary");
+    expect(stepAt(labels, 9)).toBe("summary");
   });
 });

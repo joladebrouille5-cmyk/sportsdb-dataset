@@ -19,7 +19,9 @@ const OPEN = 0.6;
 
 /** One card: how long it has, by rarity how long the light in the mouth comes before it, and how long it takes to rise. */
 const CARD = 0.8;
-const GLOW = [0, 0.12, 0.24, 0.3] as const;
+const GLOW = [0, 0.13, 0.22, 0.27] as const;
+/** The card before gets out of the way first. */
+const PASS = 0.09;
 const RISE = 0.42;
 /** An Or or an Élite that is not the best card turns over as it arrives, and is looked at. */
 const STAR = 0.5;
@@ -104,7 +106,7 @@ export function rhythmOf({ cards, hero, out }: OpeningPlan): Rhythm {
     const r = rarity(card);
     const quick = Math.min(1, haste(k, out.length)) * pace;
     const at = t;
-    const rise = at + GLOW[r] * quick;
+    const rise = at + ((k > 0 ? PASS : 0) + GLOW[r]) * quick;
     const there = rise + RISE * quick;
     const turn = r >= 2 ? there + (r === 3 ? HUSH * pace : -EARLY * quick) : null;
     t += length + (!hero && k === out.length - 1 ? LAST_LOOK : 0);
@@ -125,4 +127,17 @@ export function rhythmOf({ cards, hero, out }: OpeningPlan): Rhythm {
   }
   const summary = take(SETTLE);
   return { cut, off, open, cards: beats, empty, clues, reveal, summary, end: t };
+}
+
+/** The label a timeline is at. Labels that share an instant follow the order they were given in: the last one holds. */
+export function stepAt(labels: Record<string, number>, time: number): string {
+  let step = "";
+  let since = -Infinity;
+  for (const [label, at] of Object.entries(labels)) {
+    if (at <= time + 1e-4 && at >= since) {
+      step = label;
+      since = at;
+    }
+  }
+  return step;
 }

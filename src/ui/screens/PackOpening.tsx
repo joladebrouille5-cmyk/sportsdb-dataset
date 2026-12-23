@@ -383,7 +383,15 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
               <img data-op="foil" src={packArt(pack.pack)} alt="" draggable={false} />
             </div>
             <canvas className="op-lip" data-op="lip" />
-            <canvas className="op-strip" data-op="strip" />
+            <div className="op-hold" data-op="hold" data-bleed="">
+              <div data-op="held" data-bleed="">
+                <img src={packArt(pack.pack)} alt="" draggable={false} />
+              </div>
+            </div>
+            <div className="op-strip" data-op="strip">
+              <canvas data-op="curl" />
+              <i className="op-blade" data-op="blade" />
+            </div>
             <img className="op-inside" data-op="inside" src={packArt("inside")} alt="" />
           </div>
         </div>
@@ -433,7 +441,8 @@ function elementsOf(root: HTMLElement, hero: boolean): OpeningElements {
     scene: part("scene"), rays: part("rays"), dark: part("dark"), floor: part("floor"), beam: part("beam"),
     pack: part("pack"), front: part("front"), floats: all("float"), whole: part("whole"),
     foil: {
-      strip: part<HTMLCanvasElement>("strip"), lip: part<HTMLCanvasElement>("lip"), mouth: part("mouth"), slit: part("slit"),
+      hold: part("hold"), held: part("held"), strip: part("strip"), curl: part<HTMLCanvasElement>("curl"), blade: part("blade"),
+      lip: part<HTMLCanvasElement>("lip"), mouth: part("mouth"), slit: part("slit"),
       front: part<HTMLImageElement>("foil"), inside: part<HTMLImageElement>("inside"),
     },
     glows: { silver: part("silver"), gold: part("gold") }, flash: part("flash"),
