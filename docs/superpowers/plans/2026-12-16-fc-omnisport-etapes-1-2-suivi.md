@@ -326,3 +326,12 @@ Task 12: review : spec ✅, quality approved, 0 Critical, 0 Important, 2 Minor
 Task 12: ⚠️ resolved: autoBuild timed by the controller on the whole catalogue, 7.5 to 10.9 ms median, 15.2 ms at most over 100 runs (limit 50 ms)
 Task 12: minor (carried to T13): ensurePlayable's comment does not say that a benched outfield player is used when only a goalkeeper is left outside; no test for it; no loose guard on the speed of autoBuild
 Task 12: complete (commits 95b07c7..41afacd, review clean)
+Task 13: dispatched (base 05e34b3, implementer on) with task-13-brief.md + task-13-notes.md + common-notes.md
+Task 13: implementer DONE_WITH_CONCERNS (commit 0f82bf8, pushed); the deviation is decided before review
+Ruling: the collectif may cost at most 5 points of note × fit at each place of an automatic team — the literal rule put Zaïre-Emery 79 in for Pedri 92 and took 0.5 s; with the bound the dream team keeps its note (95) and its collectif goes from 23 to 52 — costs a few points of collectif in automatic teams, one constant to change
+Task 13: review dispatched ([modèle], package review-05e34b3..0f82bf8.diff)
+Task 13: review : spec ✅, 1 Important (the test of the keeper rule passes with the rule removed), 2 Minor. The reviewer wrote a stray copy of src into public/data by mistake and removed it; the controller checked: tree clean, public/data holds only foot.json. Fix round 1 dispatched (FIX_BASE 0f82bf8)
+Task 13: minor (deferred): `const value` hides the function `value` inside seekCollectif (squad.ts); a starter is never moved into an empty slot when fewer than 11 cards are owned
+Task 13: fix round 1/5 (1 addressed, 0 open — the keeper-rule test now fails without the rule; commits 0f82bf8..80ba6b1)
+Task 13: ⚠️ resolved: the controller timed autoBuild on the whole catalogue (9.5 to 15.1 ms median, 21.1 ms at most) and read the five elevens: all dream teams, notes 94 and 95, collectif 52 to 70; full suite and tsc pass
+Task 13: complete (commits 05e34b3..80ba6b1, review clean)
