@@ -315,3 +315,14 @@ Task 11: minor (deferred): Onboarding.tsx is 509 lines; NameField/Die, Showcase/
 Task 11: fix round 1/5 (3 addressed, 0 open — 44 px colour buttons, two distinct dice, no empty frame on film; the implementer also moved the stamp's flakes behind the crest; commits 9628531..ae8a41f)
 Task 11: ⚠️ resolved: Boot to Onboarding, Onboarding to Collection and Boot to Collection filmed, no empty frame (implementer, re-reviewer and controller); keyboard, boot sound and vibration on a phone -> T25
 Task 11: complete (commits f29512c..ae8a41f, review clean)
+Task 11: founding video and captures sent to the user
+Task 12: dispatched (base 95b07c7, implementer on) with task-12-brief.md + task-12-notes.md + common-notes.md
+Task 12: implementer DONE_WITH_CONCERNS (commit f06b1c9, pushed); concern 2 is about correctness, handled before review
+Ruling: changeFormation places the eleven with the fewest players far from their position (0.8) first, then note × fit, then least movement — with note × fit alone, 4-3-3 to 3-5-2 put a full-back at centre-forward for 0.3 point — costs a few tenths of team rating after a change of formation
+Ruling: autoBuild stays on note × fit as the brief says (Rodri on the bench in 4-4-2), and ensurePlayable may remove cards not owned and draw on the bench last — matches ruling 5 of the notes — costs nothing known
+Ruling (replaces the one on changeFormation): highest total of note × fit − d²/200, d = distance between the old slot and the new one in % of the pitch — « fewest at 0.8 first » moved four players in a chain (98d5d70, Rodri at centre-back); five rules simulated over the 20 changes, this one leaves one player to replace in the commonest changes and no full-back at centre-forward — costs up to a point of team rating in a few changes
+Task 12: change before review done (98d5d70 then 41afacd, pushed; the four expected changes match, the one difference comes from the simulation's starting eleven); review dispatched ([modèle], package review-95b07c7..41afacd.diff)
+Task 12: review : spec ✅, quality approved, 0 Critical, 0 Important, 2 Minor
+Task 12: ⚠️ resolved: autoBuild timed by the controller on the whole catalogue, 7.5 to 10.9 ms median, 15.2 ms at most over 100 runs (limit 50 ms)
+Task 12: minor (carried to T13): ensurePlayable's comment does not say that a benched outfield player is used when only a goalkeeper is left outside; no test for it; no loose guard on the speed of autoBuild
+Task 12: complete (commits 95b07c7..41afacd, review clean)
