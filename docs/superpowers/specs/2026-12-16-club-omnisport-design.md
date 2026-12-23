@@ -306,12 +306,13 @@ corriger un bug à l'identique.
   sont déjà dans le projet.
 
 ### 9.3 Les moments signature
-1. **L'ouverture de pack**, d'après le prototype vidéo validé :
-   - le pack flotte dans une tribune, puis tremble et éclate ;
-   - les indices arrivent sous un projecteur : nation, puis club, puis note ;
-   - la carte se retourne en 3D avec un reflet holographique.
-   - **Correction demandée : plus d'affiche du joueur en pied.** On passe directement des indices à la carte.
-   - Seuls les Or et Élite ont les indices. Les bronzes et argents s'affichent ensemble en éventail, rapidement.
+1. **L'ouverture de pack** (séquence revue le 23 décembre) :
+   - le pack flotte dans une tribune ; le doigt découpe la bande du haut, la lumière sort par la fente, la bande
+     s'enroule et s'envole ; un simple toucher fait toute la coupe ;
+   - les cartes sortent du pack une par une, de la plus faible à la meilleure ; une lueur annonce l'argent et l'or ;
+   - la meilleure sort en dernier. Si elle est Or ou Élite, les indices la précèdent sous un projecteur : nation,
+     puis club, puis note ; puis la carte se retourne en 3D (reflet holographique et silence avant une Élite).
+   - Pas d'affiche du joueur en pied : on passe directement des indices à la carte.
 2. **L'entrée en match :** les deux blasons face à face, puis les 3 meilleurs athlètes de chaque équipe, avec un
    habillage de retransmission TV.
 3. **Le temps fort en match :** la photo de l'athlète glisse dans le cadre, la ligne du temps fort s'affiche et

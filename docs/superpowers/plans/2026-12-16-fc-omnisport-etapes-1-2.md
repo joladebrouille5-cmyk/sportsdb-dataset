@@ -740,14 +740,15 @@ attaquants), Bronze et Argent, plus 1 Or. Vente : Bronze 50 à 120, Argent 150 �
   `go({ t: "push", s: { id: "pack", pendingId } })`.
 - `PackOpening({ pendingId })` lit `save.pending` et ne donne les cartes qu'à la fin (`revealPack`).
 - `timeline.ts` : `buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalog, opts: { reduced: boolean }): gsap.core.Timeline`,
-  avec les étiquettes `idle`, `burst`, `clues`, `reveal`, `fan`, `summary` (les scripts e2e sautent de l'une à
+  avec les étiquettes `idle`, `cut`, `cards`, `clues`, `reveal`, `summary` (les scripts e2e sautent de l'une à
   l'autre).
 
-Séquence (spec 9.3) : le pack flotte devant la tribune (`Backdrop` et `LightRays`) → toucher : il tremble, la lumière
-passe par les jointures, montée sonore → éclat (flash, particules, impact, vibration forte) → si la meilleure carte
-est Or ou Élite : projecteur, puis la nation, le club et la note qui grimpe, puis la carte se retourne en 3D (Élite :
-reflet holographique et scintillement) → les autres Or et Élite se retournent une par une → Bronze et Argent arrivent
-ensemble en éventail, doublons marqués « +X » → résumé, « Envoyer au club ». Pas d'affiche du joueur en pied.
+Séquence (spec 9.3, revue le 23 décembre) : le pack flotte devant la tribune (`Backdrop` et `LightRays`) → le doigt
+découpe la bande du haut (ou un toucher la découpe d'un coup) : lumière dans la fente, son de l'aluminium, vibrations →
+les cartes sortent une par une, de la plus faible à la meilleure, et se rangent au pied de l'écran, doublons marqués
+« +X » → si la meilleure est Or ou Élite : projecteur, puis la nation, le club et la note qui grimpe, puis la carte se
+retourne en 3D (Élite : silence, reflet holographique et scintillement) → résumé, « Envoyer au club ». Pas d'affiche du
+joueur en pied.
 Toucher l'écran accélère l'étape en cours ; « Passer » va au résumé.
 
 - [ ] **Step 1: Implement.**
@@ -1017,7 +1018,7 @@ avec un collectif d'au moins 70 ». Prix du mercato : `quickSellValue × 3`.
 
 **Interfaces:**
 - Premier lancement (spec 7.5) : `Boot` → `Onboarding` → pack de bienvenue (`rollWelcome`, l'Or garanti a ses indices,
-  le reste arrive en éventail) → `autoBuild` → `Squad` avec un repère « Touche un joueur pour le remplacer » →
+  les seize cartes sortent une par une, l'Or en dernier) → `autoBuild` → `Squad` avec un repère « Touche un joueur pour le remplacer » →
   première saison en Division 10 → premier avant-match avec un repère sur la tactique, puis sur la première
   décision. Chaque repère ne s'affiche qu'une fois (`seen`).
 - `Settings` : volume des effets, volume de l'ambiance, vibrations, réduire les animations, vitesse de match par
