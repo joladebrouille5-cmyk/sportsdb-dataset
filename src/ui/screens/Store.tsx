@@ -5,7 +5,7 @@ import { useGame } from "../../core/store";
 import { msUntilNextDay } from "../../core/time";
 import type { Catalog } from "../../data/catalog";
 import { buyPack, claimFreePack, packRng } from "../../economy/packs";
-import { firstInView, packContents, packRates, shelfOf, type ShelfItem } from "../../economy/shelf";
+import { backInView, firstInView, packContents, packRates, shelfOf, type ShelfItem } from "../../economy/shelf";
 import { haptic } from "../../fx/haptics";
 import { useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
@@ -26,8 +26,8 @@ export const PACK_FLASHES = [2600, 7000] as const;
 /** How long the button says what is missing. */
 const SAID_MS = 2400;
 
-/** The pack last opened: the store comes back to it, or to the next one of its kind. */
-let cameFrom: { pendingId: string; kind: string } | null = null;
+/** The pack that has left for its opening, and the place it left: what the store comes back to (backInView). */
+let cameFrom: { key: string; pendingId: string } | null = null;
 
 const figures = new Intl.NumberFormat("fr-FR");
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -79,13 +79,13 @@ function Touchline({ catalog }: { catalog: Catalog }) {
   const live = shelfOf(save, now);
   const [left, setLeft] = useState<ShelfItem[] | null>(null);
   const items = left ?? live;
-  const [index, setIndex] = useState(() => {
+  // The pack in the light is known by its key: one more on the shelf must not put another under the finger.
+  const [inView, setInView] = useState(() => {
     const back = cameFrom;
     cameFrom = null;
-    const kept = back && (live.some((i) => i.key === back.pendingId) ? back.pendingId : back.kind);
-    return firstInView(live, kept === "gratuit" ? null : kept);
+    return live[back ? backInView(live, back) : firstInView(live, null)]!.key;
   });
-  const at = Math.min(index, items.length - 1);
+  const at = firstInView(items, inView);
   const item = items[at]!;
   useEffect(() => setTicking(item.kind === "free" && !item.ready), [item]);
 
@@ -109,8 +109,10 @@ function Touchline({ catalog }: { catalog: Catalog }) {
     else setGone(null);
   }, [entered]);
 
+  // Not a state: a second press in the same breath must find it closed.
+  const leaving = useRef(false);
   const open = () => {
-    if (left) return;
+    if (leaving.current) return;
     let pendingId: string | null = item.kind === "waiting" ? item.pendingId : null;
     if (item.kind !== "waiting") {
       update((s) => {
@@ -123,8 +125,9 @@ function Touchline({ catalog }: { catalog: Catalog }) {
       if (pendingId) void flush();
     }
     if (!pendingId) return;
+    leaving.current = true;
     setLeft(items);
-    cameFrom = { pendingId, kind: item.def.id };
+    cameFrom = { key: item.key, pendingId };
     if (!reduce && pack.current) {
       liftPack(pack.current);
       setGone(item.key);
@@ -138,7 +141,7 @@ function Touchline({ catalog }: { catalog: Catalog }) {
 
   /** The pack itself under the finger: opens what is already the player's, says what the others hold. */
   const pressPack = (pressed: ShelfItem) => {
-    if (left) return;
+    if (leaving.current) return;
     if (pressed.kind === "sale") {
       sound.play("tap");
       haptic("selection");
@@ -161,7 +164,7 @@ function Touchline({ catalog }: { catalog: Catalog }) {
         <img className="store-beam" src={packArt("beam")} alt="" draggable={false} />
       </div>
       <div className="store-scene">
-        <Shelf items={items} index={at} onIndex={setIndex} onPress={pressPack} gone={gone} packRef={packRef} />
+        <Shelf items={items} index={at} onIndex={(i) => setInView(items[i]!.key)} onPress={pressPack} gone={gone} packRef={packRef} />
         <span className="store-dusk" aria-hidden="true" />
       </div>
       <div className="store-marks" aria-hidden="true">

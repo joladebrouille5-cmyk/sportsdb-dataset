@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newSave, type Save } from "../core/save";
 import { indexCatalog } from "../data/catalog";
 import type { Card, Rarity } from "../data/types";
-import { matchReward, quickSellValue, sellCard } from "./wallet";
+import { forSale, matchReward, quickSellValue, sellCard } from "./wallet";
 
 const card = (id: string, rarity: Rarity, note: number): Card => ({
   id, pid: id, sport: "foot", name: id, short: id, pos: "MC", note, rarity, stats: [1, 1, 1], nation: "fr",
@@ -56,6 +56,21 @@ describe("sellCard", () => {
     expect(sellCard(s, "toString", cat)).toBe(s);
     const sold = sellCard(s, "a", cat);
     expect(sellCard(sold, "a", cat)).toBe(sold);
+  });
+});
+
+describe("forSale", () => {
+  const foot = (xi: (string | null)[], bench: (string | null)[]) => ({ foot: { formation: "4-3-3" as const, xi, bench } });
+  it("dit si une carte peut être vendue, et sinon pourquoi", () => {
+    const s = owning("a", "b", "c");
+    const team: Save = { ...s, squads: foot(["a", ...Array(10).fill(null)], ["b", null, null, null, null]) };
+    expect([forSale(team, "a"), forSale(team, "b"), forSale(team, "c")]).toEqual(["team", "team", "yes"]);
+    expect(forSale(team, "nobody")).toBe("no");
+    expect(forSale(team, "toString")).toBe("no");
+  });
+  it("une carte de l'équipe qui n'est plus au club n'est pas à vendre non plus", () => {
+    const s: Save = { ...owning("b"), squads: foot(["a", ...Array(10).fill(null)], [null, null, null, null, null]) };
+    expect(forSale(s, "a")).toBe("no");
   });
 });
 

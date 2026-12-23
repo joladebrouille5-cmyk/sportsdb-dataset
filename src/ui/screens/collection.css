@@ -21,6 +21,15 @@
   font-size: var(--fs-32);
   text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
 }
+.col-sale {
+  font-size: var(--fs-24);
+  animation: col-sale 200ms var(--ease-out);
+}
+@keyframes col-sale {
+  from {
+    opacity: 0;
+  }
+}
 .col-count-owned {
   text-align: right;
 }

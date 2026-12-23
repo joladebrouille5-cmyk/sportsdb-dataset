@@ -220,9 +220,8 @@ export function buildOpening(el: OpeningElements, pack: PendingPack, cat: Catalo
       .to(el.floor, { opacity: 0.42, duration: 0.5 }, T + 0.25)
       .to(el.beam, { scaleX: reduced ? 1 : 0.8, duration: 0.5, ease: "power2.inOut" }, T + 0.25);
     tl.call(() => sound.swell(0.7, 500), undefined, T + 0.4);
-    // The other cards are drawn while the light goes down: the tear has enough to move.
-    const others = el.cards.slice(1).map((c) => c.box);
-    if (others.length) tl.set(others, AWAY, 0).set(others, { display: "block" }, clues.at);
+    // The other cards are drawn one after the other while the light goes down: the tear has enough to move.
+    el.cards.slice(1).forEach(({ box }, i) => tl.set(box, AWAY, 0).set(box, { display: "block" }, clues.at + i * 0.07));
 
     show(el.clues.flag, clues.flag, clues.badge, { y: 34, scale: 0.94 });
     const { flag } = el.clues;

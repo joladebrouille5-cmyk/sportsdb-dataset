@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNav, type NavAction } from "../../app/nav";
+import { useNav } from "../../app/nav";
 import { useScreenEntered, useScreenLeft } from "../../app/Stage";
 import { useGame } from "../../core/store";
 import type { Catalog } from "../../data/catalog";
@@ -22,6 +22,7 @@ import { OpenedCards } from "../pack/OpenedCards";
 import { HALVES, RIMS, TEAR_BOX, TEAR_PATH } from "../pack/tear";
 import { buildOpening, type OpeningElements } from "../pack/timeline";
 import { landPack, liftPack, packAirborne } from "../pack/travel";
+import { wayOut } from "../pack/wayOut";
 import { PACK_BACKDROP, PACK_FLASHES } from "./Store";
 import "./pack-opening.css";
 
@@ -34,11 +35,6 @@ const OUT_MS = 160;
 /** When the counter starts to turn once the duplicates' coins have left, and how long it is looked at after the last. */
 const FIRST_COIN_MS = 420;
 const COUNTED_MS = 620;
-
-/** Where the game goes once the cards are in the club: back where the pack was taken, or to the store. */
-export function wayOut(depth: number): NavAction {
-  return depth > 1 ? { t: "pop" } : { t: "tab", tab: "store" };
-}
 
 /** The opening of a pack that waits in the save. Its cards are given at its end; until then it can be opened again. */
 export function PackOpening({ pendingId }: { pendingId: string }) {

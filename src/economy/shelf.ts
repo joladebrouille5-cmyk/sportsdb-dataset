@@ -44,6 +44,15 @@ export function firstInView(items: ShelfItem[], kept: string | null): number {
   );
 }
 
+/**
+ * The pack in view on the way back from an opening: `key` is where the player opened it, `pendingId` the pack itself. The
+ * same pack if it was left as it was; the one they bought, to buy another; otherwise what comes first.
+ */
+export function backInView(items: ShelfItem[], { key, pendingId }: { key: string; pendingId: string }): number {
+  if (items.some((i) => i.key === pendingId)) return firstInView(items, pendingId);
+  return firstInView(items, items.some((i) => i.key === key && i.kind === "sale") ? key : null);
+}
+
 const atLeast = ({ rarity, count }: { rarity: Rarity; count: number }) => `au moins ${count} ${RARITY_NAMES[rarity]}`;
 
 /** « 5 cartes, au moins 1 Or » */

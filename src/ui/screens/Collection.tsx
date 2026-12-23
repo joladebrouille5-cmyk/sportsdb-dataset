@@ -16,10 +16,12 @@ import { Backdrop } from "../components/Backdrop";
 import { Button, usePressed } from "../components/Button";
 import { cardName, cardVars, CardView } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
+import { Coins } from "../components/Coins";
 import { Flag } from "../components/Flag";
 import { closeOnBack } from "../components/Sheet";
 import { TopBar } from "../components/TopBar";
 import { createPace } from "./pace";
+import { useSale } from "./sale";
 import "./collection.css";
 
 const COLUMNS = 3;
@@ -118,11 +120,32 @@ export function Collection() {
 
   const page = (
     <div className="col">
-      <TopBar title="Collection" right={catalog && <Counter owned={count} total={catalog.cards.length} />} />
+      <TopBar title="Collection" right={catalog && <Tally owned={count} total={catalog.cards.length} />} />
       {catalog ? <Album catalog={catalog} owned={owned} /> : <p className="col-wait label">Chargement</p>}
     </div>
   );
   return photo ? <Backdrop src={photo}>{page}</Backdrop> : page;
+}
+
+/** How long the balance is shown after a sale: its roll, then a look at it. */
+const SALE_MS = 2600;
+
+/** The cards of the club; for a moment after a sale, the coins it brought in, rolling to the new balance. */
+function Tally({ owned, total }: { owned: number; total: number }) {
+  const from = useSale((s) => s.from);
+  const coins = useGame((s) => s.save.coins);
+  const entered = useScreenEntered();
+  useEffect(() => {
+    if (from === null || !entered) return;
+    const done = setTimeout(() => useSale.setState({ from: null }), SALE_MS);
+    return () => clearTimeout(done);
+  }, [from, entered]);
+  if (from === null) return <Counter owned={owned} total={total} />;
+  return (
+    <div className="col-sale">
+      <Coins value={entered ? coins : from} />
+    </div>
+  );
 }
 
 /** « 214 / 2 456 », the first figure running up to its value. */

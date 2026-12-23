@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newSave, type Save } from "../core/save";
 import { classiquesToElite, freePackReady, PACKS, type PackId, type PendingPack } from "./packs";
-import { firstInView, packContents, packRates, packWarranty, shelfOf } from "./shelf";
+import { backInView, firstInView, packContents, packRates, packWarranty, shelfOf } from "./shelf";
 
 const noon = (d: number, h = 12, m = 0) => new Date(2026, 11, d, h, m);
 const waiting = (id: string, pack: PackId): PendingPack => ({ id, pack, cards: ["a"], best: "a", at: 0 });
@@ -70,6 +70,34 @@ describe("firstInView", () => {
     expect(at(save({ pending }), "elite")).toBe("elite");
     expect(at(save({ pending }), "elite-4")).toBe("elite-4");
     expect(at(save({ pending }), "classique-1")).toBe("gratuit");
+  });
+});
+
+describe("backInView", () => {
+  const today = taken("2026-12-23");
+  const at = (s: Save, from: Parameters<typeof backInView>[1]) => {
+    const items = shelfOf(s, noon(23));
+    return items[backInView(items, from)]!.key;
+  };
+  it("un pack laissé sans l'ouvrir est encore là", () => {
+    const s = save({ pending: [waiting("sport-3", "sport"), waiting("elite-4", "elite")], economy: today });
+    expect(at(s, { key: "elite", pendingId: "elite-4" })).toBe("elite-4");
+    expect(at(s, { key: "elite-4", pendingId: "elite-4" })).toBe("elite-4");
+  });
+  it("un pack qui attendait a été ouvert : au tour du suivant, pas de celui qui est en vente", () => {
+    const s = save({ pending: [waiting("elite-5", "elite")], economy: today });
+    expect(at(s, { key: "elite-4", pendingId: "elite-4" })).toBe("elite-5");
+  });
+  it("le dernier qui attendait a été ouvert : le premier en vente", () => {
+    expect(at(save({ economy: today }), { key: "elite-4", pendingId: "elite-4" })).toBe("classique");
+  });
+  it("un pack acheté et ouvert : le même en rayon, pour recommencer, même si d'autres attendent", () => {
+    const s = save({ pending: [waiting("elite-4", "elite")], economy: today });
+    expect(at(s, { key: "sport", pendingId: "sport-6" })).toBe("sport");
+  });
+  it("le pack du jour ouvert : ce qui attend, sinon le premier en vente, pas le compte à rebours", () => {
+    expect(at(save({ economy: today }), { key: "gratuit", pendingId: "gratuit-1" })).toBe("classique");
+    expect(at(save({ pending: [waiting("elite-4", "elite")], economy: today }), { key: "gratuit", pendingId: "gratuit-1" })).toBe("elite-4");
   });
 });
 

@@ -1,5 +1,5 @@
 // The scenarios of the store and of the opening of a pack, added to those of scenarios.cjs, whose helpers they take.
-module.exports = ({ setSave, clubOf, clubOf200 }) => {
+module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
   const { cards } = require("../../public/data/foot.json");
   /** Today, as the save writes it (src/core/time.ts). */
   const today = () => {
@@ -97,10 +97,256 @@ module.exports = ({ setSave, clubOf, clubOf200 }) => {
     until: '.opening[data-phase="summary"]',
   };
 
+  /** What the proofs look at: the coins, the cards and the packs that wait, as they are written on the phone. */
+  const stored = async (page) => {
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 500)));
+    return page.evaluate(() => {
+      const { coins, owned, pending, economy } = JSON.parse(localStorage.getItem("fc-save"));
+      return { coins, cards: Object.keys(owned).sort(), pending: pending.map((p) => [p.id, ...p.cards]), opened: economy.opened };
+    });
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const must = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  /** The phone's back button, as App.tsx answers it. */
+  const pressBack = (page) => page.evaluate(async () => {
+    const nav = await import("/src/app/nav.ts");
+    const sheet = await import("/src/ui/components/Sheet.tsx");
+    const action = nav.backAction(nav.useNav.getState().stack, sheet.hasOpenSheet());
+    if (action === "close-sheet") sheet.closeTopSheet();
+    else if (action === "pop") nav.useNav.getState().go({ t: "pop" });
+    return action;
+  });
+
   return {
     "pack-elite": opening(ELITE),
     "pack-bronze": opening(BRONZE),
     "pack-bienvenue": opening(WELCOME),
+
+    // Nothing is lost and nothing is won twice: the game closed and the back button at each step of an opening, two
+    // presses in the same breath, two packs that hold the same card, a pack that is not there, midnight in the store.
+    "pack-preuves": {
+      url: "?tab=store",
+      ready: ".store",
+      save: () => ({ ...club(), economy: economy({ freePackDay: today() }), pending: [ELITE] }),
+      async run({ page, shot, wait }) {
+        const there = (selector) => page.waitForSelector(`main[data-phase="there"] ${selector}`, { timeout: 15_000 });
+        const enter = async () => {
+          await there(".store");
+          await wait(200);
+          await page.evaluate(() => document.querySelector(".store-button").click());
+          await there(".opening");
+          await wait(700);
+        };
+        /** From the touch to `label`, held there; "sent" is the coins on their way to the counter. */
+        const goTo = async (label) => {
+          if (label === "idle") return;
+          await page.locator(".op-touch").click();
+          await page.evaluate((label) => {
+            const t = window.__fc.opening;
+            t.time((t.labels[label === "sent" ? "summary" : label] ?? 0) + 0.1, false);
+          }, label);
+          await wait(120);
+          if (label === "sent") await page.evaluate(() => document.querySelector(".op-send").click());
+        };
+        const reload = async () => {
+          await page.reload();
+          await page.waitForFunction(() => window.__fc?.getSave().club);
+          await page.evaluate(() => window.__fc.go({ t: "tab", tab: "store" }));
+          await there(".store");
+        };
+        /** The store entered anew with another save. */
+        const enterWith = async (save) => {
+          await page.evaluate((s) => {
+            window.__fc.setSave(s);
+            window.__fc.go({ t: "tab", tab: "hub" });
+          }, save);
+          await there("[data-hub-ready]");
+          await page.evaluate(() => window.__fc.go({ t: "tab", tab: "store" }));
+          await there(".store");
+        };
+        const start = await stored(page);
+        const steps = ["idle", "burst", "flag", "badge", "note", "reveal", "hush", "turn", "fan"];
+
+        for (const step of [...steps, "summary", "sent"]) {
+          await enter();
+          await goTo(step);
+          await reload();
+          must(same(await stored(page), start), `jeu fermé à « ${step} » : le pack ou les cartes ont changé`);
+        }
+        console.log(`  jeu fermé à ${steps.length + 2} étapes : le pack attend avec les mêmes cartes, rien n'est donné`);
+
+        for (const step of steps) {
+          await enter();
+          await goTo(step);
+          await pressBack(page);
+          await there(".store");
+          must(same(await stored(page), start), `retour à « ${step} » : le pack ou les cartes ont changé`);
+        }
+        console.log(`  bouton retour à ${steps.length} étapes : retour à la boutique, le pack attend`);
+
+        // From the summary, « Envoyer au club » and the back button give the cards; pressed twice, they give them once.
+        const SALE = 485;
+        const given = (after, what) => {
+          const news = after.cards.filter((id) => !start.cards.includes(id));
+          must(news.length === 3 && news.every((id) => ELITE.cards.includes(id)), `${what} : ${news.length} nouvelles cartes`);
+          must(after.coins === start.coins + SALE, `${what} : ${after.coins - start.coins} pièces au lieu de ${SALE}`);
+          must(after.pending.length === 0, `${what} : le pack attend encore`);
+          must(after.opened === start.opened + 1 || after.opened === start.opened, `${what} : ${after.opened} packs ouverts`);
+        };
+        const ways = {
+          "une touche": (p) => p.evaluate(() => document.querySelector(".op-send").click()),
+          "deux touches": (p) => p.evaluate(() => {
+            document.querySelector(".op-send").click();
+            document.querySelector(".op-send").click();
+          }),
+          "retour": pressBack,
+          "touche puis retour": async (p) => {
+            await p.evaluate(() => document.querySelector(".op-send").click());
+            await pressBack(p);
+          },
+          "deux retours": async (p) => {
+            await pressBack(p);
+            await pressBack(p);
+          },
+          "autre onglet": (p) => p.evaluate(() => window.__fc.go({ t: "tab", tab: "hub" })),
+        };
+        const initial = await page.evaluate(() => window.__fc.getSave());
+        for (const [what, leave] of Object.entries(ways)) {
+          await enterWith(initial);
+          await enter();
+          await goTo("summary");
+          await leave(page);
+          await there(what === "autre onglet" ? "[data-hub-ready]" : ".store");
+          given(await stored(page), what);
+        }
+        console.log(`  résumé quitté de ${Object.keys(ways).length} façons : 3 nouvelles cartes et +${SALE} pièces, une seule fois`);
+
+        // Two packs that hold the same new card: it is new in the first, a duplicate in the second.
+        const TWIN = { ...ELITE, id: "w-jumeau" };
+        await enterWith({ ...initial, pending: [...initial.pending, TWIN] });
+        const tags = async () => {
+          await enter();
+          await goTo("summary");
+          await wait(700);
+          return page.evaluate(() => [...document.querySelectorAll(".op-tag")].map((t) => t.dataset.kind));
+        };
+        const first = await tags();
+        must(first.filter((k) => k === "new").length === 3, `premier pack : ${first}`);
+        await page.evaluate(() => document.querySelector(".op-send").click());
+        const second = await tags();
+        must(second.every((k) => k === "sale"), `second pack : ${second}`);
+        await shot("tout-en-double");
+        const between = await stored(page);
+        await page.evaluate(() => document.querySelector(".op-send").click());
+        await there(".store");
+        const last = await stored(page);
+        must(last.pending.length === 0 && same(last.cards, between.cards), "second pack : des cartes en trop");
+        console.log(`  deux packs aux mêmes cartes : nouvelles puis toutes en double (+${last.coins - between.coins} pièces)`);
+
+        // Bought twice in the same breath: one pack, one price.
+        await enterWith({ ...initial, pending: [], coins: 5000 });
+        await page.evaluate(() => document.querySelectorAll(".shelf-hit")[1].click());
+        await wait(900);
+        const before = await stored(page);
+        await page.evaluate(() => {
+          const buy = document.querySelector(".store-button");
+          buy.click();
+          buy.click();
+        });
+        await there(".opening");
+        const bought = await stored(page);
+        must(bought.pending.length === 1, `deux touches sur le prix : ${bought.pending.length} packs`);
+        console.log(`  achat touché deux fois : 1 pack, ${bought.coins - before.coins} pièces`);
+        await pressBack(page);
+        await there(".store");
+        must(same((await stored(page)).pending, bought.pending), "pack acheté puis quitté : il n'attend plus");
+        await shot("pack-achete-attend");
+
+        // A pack that is not there: back to the store.
+        await page.evaluate(() => window.__fc.go({ t: "push", s: { id: "pack", pendingId: "nulle-part" } }));
+        await there(".store");
+        must((await page.locator(".opening").count()) === 0, "pack inconnu : l'ouverture est restée");
+
+        // The free pack taken, five seconds before midnight, and midnight goes by under the eyes.
+        await page.evaluate(() => {
+          const real = Date.now.bind(Date);
+          const midnight = new Date(real());
+          midnight.setHours(24, 0, 0, 0);
+          const shift = midnight.getTime() - real() - 5000;
+          const Real = Date;
+          window.Date = class extends Real {
+            constructor(...a) {
+              super(...(a.length ? a : [real() + shift]));
+            }
+            static now() {
+              return real() + shift;
+            }
+          };
+        });
+        await enterWith({ ...initial, pending: [] });
+        // The free pack is the first of the shelf when none waits.
+        await page.evaluate(() => document.querySelectorAll(".shelf-hit")[0].click());
+        await wait(700);
+        await shot("avant-minuit");
+        const taken = await page.locator(".store-wait").count();
+        await page.waitForFunction(() => !document.querySelector(".store-wait"), undefined, { timeout: 12_000 });
+        await wait(400);
+        await shot("apres-minuit");
+        must(taken === 1 && (await page.locator(".store-button").innerText()).toUpperCase() === "OUVRIR", "minuit : le pack du jour n'est pas revenu");
+        console.log("  minuit passé dans la boutique : le pack du jour revient");
+      },
+    },
+
+    // Selling from the card screen: a card of the team is kept, another goes, once, and its coins roll in the collection.
+    vente: {
+      url: "?tab=collection",
+      ready: "[data-collection-ready]",
+      save: () => ({ ...teamSave(), club: clubOf("Racing Colmar"), coins: 3200 }),
+      async run({ page, shot, tap, wait, smooth }) {
+        const read = () => page.evaluate(() => {
+          const { coins, owned, squads } = window.__fc.getSave();
+          return { coins, owned: Object.keys(owned), xi: squads.foot.xi.concat(squads.foot.bench).filter(Boolean) };
+        });
+        const before = await read();
+        const open = async (cardId) => {
+          await page.evaluate((cardId) => window.__fc.go({ t: "push", s: { id: "card", cardId } }), cardId);
+          await page.waitForSelector('main[data-phase="there"] [data-card-ready]');
+          await wait(1100);
+        };
+        await open(before.xi[0]);
+        if (await page.locator(".det-sell").count()) throw new Error("une carte de l'équipe est à vendre");
+        await shot("dans-l-equipe");
+        await tap(".topbar-back");
+
+        const free = before.owned.filter((id) => !before.xi.includes(id));
+        const card = cards.filter((c) => free.includes(c.id)).sort((a, b) => b.note - a.note)[0];
+        await open(card.id);
+        await shot("a-vendre");
+        await tap(".det-sell");
+        await wait(400);
+        await shot("confirmation");
+        // Twice in the same breath: sold once.
+        await page.evaluate(() => {
+          const sell = document.querySelector(".sell-answers .btn--primary");
+          sell.click();
+          sell.click();
+        });
+        await page.waitForSelector('main[data-phase="there"] [data-collection-ready]');
+        await wait(smooth ? 0 : 260);
+        await shot("les-pieces-roulent");
+        await wait(900);
+        await shot("nouveau-solde");
+        await wait(2400);
+        await shot("retour-au-compte");
+        const after = await read();
+        const gain = after.coins - before.coins;
+        if (after.owned.includes(card.id) || after.owned.length !== before.owned.length - 1) throw new Error("carte vendue encore au club");
+        if (gain < 50 || gain > 2000) throw new Error(`vente : ${gain} pièces`);
+        console.log(`  vendue une fois malgré deux touches : +${gain} pièces, ${before.owned.length} → ${after.owned.length} cartes`);
+      },
+    },
 
     // The touchline of the store, in each of its states.
     store: {

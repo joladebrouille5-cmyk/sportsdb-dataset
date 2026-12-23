@@ -18,10 +18,16 @@ export function quickSellValue(card: Card): number {
   return Math.round((min + ((max - min) * (note - low)) / (high - low)) / 5) * 5;
 }
 
-/** Sells an owned card. A starter or a substitute of any team is not for sale. */
+/** Whether a card can be sold: "no" when the club does not own it, "team" for a starter or a substitute of any team. */
+export function forSale(s: Pick<Save, "owned" | "squads">, cardId: string): "yes" | "team" | "no" {
+  if (!Object.hasOwn(s.owned, cardId)) return "no";
+  return Object.values(s.squads).some((q) => inSquad(q, cardId)) ? "team" : "yes";
+}
+
+/** Sells an owned card that is for sale; otherwise returns the same save. */
 export function sellCard(s: Save, cardId: string, cat: Catalog): Save {
   const card = cat.byId.get(cardId);
-  if (!card || !Object.hasOwn(s.owned, cardId) || Object.values(s.squads).some((q) => inSquad(q, cardId))) return s;
+  if (!card || forSale(s, cardId) !== "yes") return s;
   const { [cardId]: _sold, ...owned } = s.owned;
   return { ...s, coins: s.coins + quickSellValue(card), owned };
 }

@@ -1,11 +1,12 @@
 import { animate, motion } from "motion/react";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
 import { bestSlotFor, findSlot } from "../../club/replace";
 import { placeCard } from "../../club/squad";
 import { useGame } from "../../core/store";
 import { RARITY_NAMES, STAT_LABELS, type Card } from "../../data/catalog";
+import { forSale, quickSellValue, sellCard } from "../../economy/wallet";
 import { spring, useReducedMotion } from "../../fx/motion";
 import { Backdrop } from "../components/Backdrop";
 import { Button } from "../components/Button";
@@ -13,6 +14,8 @@ import { CardView } from "../components/CardView";
 import { ClubBadge } from "../components/ClubBadge";
 import { Flag } from "../components/Flag";
 import { TopBar } from "../components/TopBar";
+import { afterSale, useSale } from "./sale";
+import { SellSheet } from "./SellSheet";
 import { useArrival } from "./squadArrival";
 import "./card-detail.css";
 
@@ -22,7 +25,11 @@ const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", y
 export function CardDetail({ cardId }: { cardId: string }) {
   const catalog = useGame((s) => s.catalog);
   const card = catalog?.byId.get(cardId);
-  const have = useGame((s) => s.save.owned[cardId]);
+  const owned = useGame((s) => s.save.owned[cardId]);
+  // Once sold, the screen stays as it was while it goes away.
+  const kept = useRef({ cardId, owned });
+  if (owned || kept.current.cardId !== cardId) kept.current = { cardId, owned };
+  const have = kept.current.owned;
   const go = useNav((s) => s.go);
   const reduce = useReducedMotion();
   const entered = useScreenEntered();
@@ -57,6 +64,7 @@ export function CardDetail({ cardId }: { cardId: string }) {
 
           {/* The team is football's so far. */}
           {have && card.sport === "foot" && <TeamButton card={card} />}
+          {have && <Sell card={card} />}
 
           <Stats card={card} />
 
@@ -93,6 +101,37 @@ function TeamButton({ card }: { card: Card }) {
     <Button kind={at ? "secondary" : "primary"} className="det-team" onPress={show}>
       {at ? "Voir dans l’équipe" : "Mettre dans l’équipe"}
     </Button>
+  );
+}
+
+const number = new Intl.NumberFormat("fr-FR");
+
+/** « Vendre », which asks first. A card of the team is not for sale: one line says so instead. */
+function Sell({ card }: { card: Card }) {
+  const [asking, setAsking] = useState(false);
+  const [sold, setSold] = useState(false);
+  const state = useGame((s) => forSale(s.save, card.id));
+
+  const sell = () => {
+    const { save, catalog, update } = useGame.getState();
+    if (sold || !catalog || sellCard(save, card.id, catalog) === save) return;
+    setSold(true);
+    setAsking(false);
+    useSale.setState({ from: save.coins });
+    update((s) => sellCard(s, card.id, catalog));
+    const { stack, go } = useNav.getState();
+    go(afterSale(stack));
+  };
+
+  if (state === "team") return <p className="det-kept">Retire-la de l’équipe pour pouvoir la vendre.</p>;
+  if (state === "no" && !sold) return null;
+  return (
+    <>
+      <Button kind="quiet" className="det-sell" onPress={() => !sold && setAsking(true)}>
+        {`Vendre (+${number.format(quickSellValue(card))})`}
+      </Button>
+      <SellSheet card={card} open={asking} sold={sold} onSell={sell} onClose={() => setAsking(false)} />
+    </>
   );
 }
 

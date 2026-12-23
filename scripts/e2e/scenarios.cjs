@@ -139,7 +139,7 @@ const hubSave = () => ({ ...teamSave(), club: clubOf("Racing Colmar") });
 
 module.exports = {
   // The store and the openings of packs, in their own file.
-  ...require("./scenarios-packs.cjs")({ setSave, clubOf, clubOf200 }),
+  ...require("./scenarios-packs.cjs")({ setSave, clubOf, clubOf200, teamSave }),
 
   // The home of the club. The video opens on its arrival (ten seconds), then goes through its states.
   hub: {
