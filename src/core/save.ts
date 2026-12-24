@@ -187,8 +187,9 @@ function repairFixture(x: unknown, ids: ReadonlySet<string>): Fixture | null {
 }
 
 /**
- * A season is one piece: a club or a match that cannot be read, and the whole season is dropped, to be drawn again. The
- * rest of the save stays.
+ * A season is one piece: a club or a match that cannot be read, or a round without the player's one match, and the whole
+ * season is dropped, to be drawn again. The rest of the save stays. The round to play and the end of the season are read
+ * from the scores, so that neither can block the season or have a match paid twice.
  */
 function repairSeason(x: unknown): SeasonState | null {
   if (!isObj(x) || !whole(x.number, 1, Number.MAX_SAFE_INTEGER) || !whole(x.division, 1, 10) || !isNum(x.seed)) return null;
@@ -197,6 +198,9 @@ function repairSeason(x: unknown): SeasonState | null {
   const ids = new Set(["user", ...clubs.map((c) => c.id)]);
   const fixtures = (x.fixtures as unknown[]).map((f) => repairFixture(f, ids)).filter((f): f is Fixture => f !== null);
   if (x.clubs.length !== 5 || ids.size !== 6 || x.fixtures.length !== 30 || fixtures.length !== 30) return null;
+  const mine = Array.from({ length: 10 }, (_, r) => fixtures.filter((f) => f.round === r + 1 && (f.home === "user" || f.away === "user")));
+  if (mine.some((round) => round.length !== 1)) return null;
+  const next = mine.findIndex(([f]) => f!.score === null);
   return {
     number: x.number,
     division: x.division,
@@ -204,8 +208,8 @@ function repairSeason(x: unknown): SeasonState | null {
     userName: typeof x.userName === "string" ? x.userName : "",
     clubs,
     fixtures,
-    round: x.round,
-    done: x.done === true,
+    round: next < 0 ? 10 : next + 1,
+    done: next < 0,
   };
 }
 

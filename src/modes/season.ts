@@ -75,14 +75,14 @@ const STAND_IN = 3;
 
 /**
  * A team ready for a match. The player's eleven must be complete; a rival whose card left the catalogue takes another
- * one of its level.
+ * one of its level, outside `taken`.
  */
-export function teamSheet(club: ClubProfile | AiClub, squad: Squad, cat: Catalog): TeamSheet {
+export function teamSheet(club: ClubProfile | AiClub, squad: Squad, cat: Catalog, taken: ReadonlySet<string> = new Set()): TeamSheet {
   const rival = "style" in club ? club : null;
   let team = squad;
   if (rival && [...squad.xi, ...squad.bench].some((id) => id !== null && !cat.byId.has(id))) {
     const kept = [...squad.xi, ...squad.bench].flatMap((id) => (id === null ? [] : cat.byId.get(id) ?? []));
-    const spares = cat.cards.filter((c) => Math.abs(c.note - rival.note) <= STAND_IN);
+    const spares = cat.cards.filter((c) => Math.abs(c.note - rival.note) <= STAND_IN && !taken.has(c.id));
     team = ensurePlayable(squad, [...kept, ...spares], cat);
   }
   const cards = (ids: (string | null)[]): Card[] => ids.flatMap((id) => (id === null ? [] : cat.byId.get(id) ?? []));
@@ -92,6 +92,20 @@ export function teamSheet(club: ClubProfile | AiClub, squad: Squad, cat: Catalog
     name: club.name, short: club.short, crest: club.crest, squad: team, xi, bench: cards(team.bench),
     chem: squadChemistry(team, cat), style: rival?.style ?? null,
   };
+}
+
+/**
+ * The team sheet of a rival of the season. A stand-in is no other rival's card: the clubs take theirs one after the
+ * other, so that two of them never field the same one.
+ */
+export function rivalSheet(season: SeasonState, id: string, cat: Catalog): TeamSheet {
+  const taken = new Set(season.clubs.flatMap((c) => [...c.squad.xi, ...c.squad.bench].flatMap((card) => card ?? [])));
+  for (const club of season.clubs) {
+    const sheet = teamSheet(club, club.squad, cat, taken);
+    if (club.id === id) return sheet;
+    for (const card of [...sheet.xi, ...sheet.bench]) taken.add(card.id);
+  }
+  throw new Error(`rival inconnu : ${id}`);
 }
 
 const collator = new Intl.Collator("fr");

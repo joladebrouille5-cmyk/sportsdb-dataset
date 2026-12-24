@@ -31,7 +31,7 @@ describe("les villes", () => {
   it("chaque nom de club tient en 22 signes et prend le bon article", () => {
     const article: Record<string, string> = {
       FC: "le ", RC: "le ", SC: "le ", CD: "le ", CF: "le ", SV: "le ", TSV: "le ", VfB: "le ", KV: "le ", RFC: "le ",
-      VV: "le ", GD: "le ", Racing: "le ", Stade: "le ", Real: "le ", AS: "l’", US: "l’", AC: "l’", UD: "l’",
+      VV: "le ", GD: "le ", Racing: "le ", Real: "le ", AS: "l’", US: "l’", AC: "l’", UD: "l’",
     };
     for (const town of TOWNS) {
       const names = clubNames(town);
@@ -45,6 +45,10 @@ describe("les villes", () => {
         expect(clubForms(name).name, name).toBe(wanted + name);
       }
     }
+  });
+
+  it("aucun club ne porte un nom de stade", () => {
+    expect(TOWNS.flatMap(clubNames).filter((n) => /^Stade\b/.test(n))).toEqual([]);
   });
 
   it("« KV » ne va qu'aux villes flamandes", () => {

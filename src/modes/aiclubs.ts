@@ -8,7 +8,6 @@ import { fit, FORMATION_IDS, FORMATIONS, type FormationId, type Slot } from "../
 import { BENCH_SIZE, squadNote, XI_SIZE, type Squad } from "../club/squad";
 import type { Rng } from "../core/rng";
 import type { Card, Catalog, FootPos } from "../data/types";
-import { de } from "../match/sports/foot/french";
 import { TACTICS } from "../match/sports/foot/tactics";
 import type { TacticId } from "../match/sports/foot/types";
 import { TOWNS, type Town } from "./towns";
@@ -40,7 +39,8 @@ const FLEMISH: ReadonlySet<string> = new Set(["Ypres", "Tongres", "Hasselt", "Tu
 
 const before = (...forms: string[]) => (town: string) => forms.map((f) => `${f} ${town}`);
 const FORMS: Record<Town["country"], (town: string) => string[]> = {
-  fr: (town) => [...before("AS", "US", "FC", "SC", "Racing")(town), `Stade ${de(town)}`],
+  // No « Stade de … »: in the commentary it reads like a ground.
+  fr: before("AS", "US", "FC", "SC", "Racing"),
   en: (town) => [CITIES.has(town) ? "City" : "Town", "United", "Rovers", "Athletic"].map((f) => `${town} ${f}`),
   es: before("CD", "UD", "Real", "CF"),
   // No « SS »: in a French sentence, « de la SS … » cannot be said.

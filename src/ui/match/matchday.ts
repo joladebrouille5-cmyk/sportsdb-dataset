@@ -8,7 +8,7 @@ import type { Save } from "../../core/save";
 import type { Card, Catalog } from "../../data/types";
 import type { Side } from "../../match/engine";
 import type { FootResult, MatchSetup, TacticId, TeamSheet } from "../../match/sports/foot/types";
-import { matchSeed, standings, teamSheet, userFixture, type StandingRow } from "../../modes/season";
+import { matchSeed, rivalSheet, standings, teamSheet, userFixture, type StandingRow } from "../../modes/season";
 import { matchColours, type SideColours } from "./colours";
 import { groundOf, type Ground } from "./grounds";
 
@@ -41,11 +41,7 @@ export function prepareMatchday(save: Save, cat: Catalog): Matchday | "season" |
   const owned = Object.keys(save.owned).flatMap((id) => cat.byId.get(id) ?? []);
   const squad = ensurePlayable(save.squads.foot, owned, cat);
   if (!isComplete(squad)) return "squad";
-  const sheet = (id: string): TeamSheet => {
-    if (id === "user") return teamSheet(club, squad, cat);
-    const rival = season.clubs.find((c) => c.id === id)!;
-    return teamSheet(rival, rival.squad, cat);
-  };
+  const sheet = (id: string): TeamSheet => (id === "user" ? teamSheet(club, squad, cat) : rivalSheet(season, id, cat));
   const [home, away] = [sheet(fixture.home), sheet(fixture.away)];
   const side: Side = fixture.home === "user" ? "home" : "away";
   return {

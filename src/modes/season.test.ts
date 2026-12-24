@@ -6,7 +6,7 @@ import { exportSave, importSave, migrate, newSave, type Save } from "../core/sav
 import { indexCatalog } from "../data/catalog";
 import type { RawCatalog } from "../data/types";
 import {
-  DIVISION_NOTE, matchSeed, newSeason, seasonOutcome, standings, startNextSeason, teamSheet, userFixture,
+  DIVISION_NOTE, matchSeed, newSeason, rivalSheet, seasonOutcome, standings, startNextSeason, teamSheet, userFixture,
   type SeasonState,
 } from "./season";
 import { TOWNS } from "./towns";
@@ -123,6 +123,20 @@ describe("la feuille de match", () => {
     expect(sheet.xi[0]!.pos).toBe("G");
     expect(Math.abs(sheet.xi[4]!.note - rival.note)).toBeLessThanOrEqual(5);
     expect(sheet.xi.filter((_, i) => i !== 4).map((c) => c.id)).toEqual(rival.squad.xi.filter((_, i) => i !== 4));
+  });
+
+  it("le remplaçant d'une carte partie n'est la carte d'aucun autre rival, ni d'un autre remplaçant", () => {
+    // Every rival has lost its fifth starter, and would take the same stand-in were it alone.
+    const holed = {
+      ...season,
+      clubs: season.clubs.map((c, k) => ({ ...c, note: rival.note, squad: { ...c.squad, xi: c.squad.xi.map((id, i) => (i === 4 ? `foot:partie-${k}` : id)) } })),
+    };
+    const cards = holed.clubs.flatMap((c) => {
+      const sheet = rivalSheet(holed, c.id, cat);
+      expect(sheet.xi).toHaveLength(11);
+      return [...sheet.xi, ...sheet.bench].map((card) => card.id);
+    });
+    expect(new Set(cards).size).toBe(cards.length);
   });
 
   it("la graine d'un match vient de la saison, de la journée et des deux clubs", () => {
@@ -257,6 +271,25 @@ describe("la saison dans la sauvegarde", () => {
       const repaired = migrate({ ...s, coins: 77, division: 6, season });
       expect([repaired.season, repaired.division, repaired.coins]).toEqual([null, 6, 77]);
     }
+  });
+
+  it("sans un match du joueur et un seul à chaque journée, la saison est abandonnée", () => {
+    const good = s.season!;
+    const second = userFixture({ ...good, round: 2 })!;
+    const fixtures = good.fixtures.map((f) => (f.round === 2 && f.home === second.home ? { ...f, round: 1 } : f));
+    expect(migrate({ ...s, season: { ...good, fixtures } }).season).toBeNull();
+  });
+
+  it("la journée à jouer et la fin se lisent aux scores, quoi qu'en dise la sauvegarde", () => {
+    const good = s.season!;
+    const until = (round: number) => good.fixtures.map((f) => (f.round <= round ? { ...f, score: [1, 0] as [number, number] } : f));
+    const at = (round: number, done: boolean, played: number) => {
+      const { season } = migrate({ ...s, season: { ...good, round, done, fixtures: until(played) } });
+      return [season!.round, season!.done];
+    };
+    expect(at(1, false, 3)).toEqual([4, false]);
+    expect(at(7, true, 3)).toEqual([4, false]);
+    expect(at(2, false, 10)).toEqual([10, true]);
   });
 
   it("répare la division, à partir de la saison s'il y en a une", () => {

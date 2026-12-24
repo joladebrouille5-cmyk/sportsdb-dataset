@@ -74,6 +74,14 @@ describe("un match terminé", () => {
     expect(finishMatch(start, { ...m, round: 2 }, cat, 10).save).toBe(start);
   });
 
+  it("ne paie pas une seconde fois un match dont le score est écrit, même si la journée ou la fin sont abîmées", () => {
+    const m = play(start);
+    const once = finishMatch(start, m, cat, 10).save;
+    // The round went back without the score: a damaged save.
+    const back: Save = { ...once, season: { ...once.season!, round: 1 } };
+    expect(finishMatch(back, m, cat, 11)).toEqual({ save: back, coins: 0 });
+  });
+
   it("joue les autres matchs de la même façon à chaque fois", () => {
     const m = play(start);
     expect(finishMatch(start, m, cat, 10).save).toEqual(finishMatch(start, m, cat, 99).save);
