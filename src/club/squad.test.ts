@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeRng } from "../core/rng";
+import { rollWelcome } from "../economy/packs";
 import { indexCatalog } from "../data/catalog";
 import type { Card, Catalog, FootPos, RawCatalog } from "../data/types";
 import { chemistryFactor, squadChemistry } from "./chemistry";
 import { FORMATION_IDS, FORMATIONS, type FormationId } from "./formations";
 import {
-  autoBuild, changeFormation, emptySquad, ensurePlayable, fit, inSquad, isComplete, placeCard, removeCard,
+  autoBuild, changeFormation, emptySquad, ensurePlayable, firstTeam, fit, inSquad, isComplete, placeCard, removeCard,
   squadNote, type Squad,
 } from "./squad";
 
@@ -367,5 +368,43 @@ describe("squadNote", () => {
   it("ignore le banc", () => {
     expect(squadNote(placeCard(s, "p1", { zone: "bench", index: 0 }), cat))
       .toBe(squadNote(removeCard(s, "p1"), cat));
+  });
+});
+
+describe("firstTeam", () => {
+  const slots = FORMATIONS["4-3-3"].map((s) => s.pos);
+  const welcome = (seed: number) => rollWelcome(makeRng(seed), full).map((id) => full.byId.get(id)!);
+
+  it("met chaque titulaire à son poste, onze complet (200 packs de bienvenue)", () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const cards = welcome(seed);
+      const team = firstTeam(cards, "4-3-3", full);
+      expect(posIn(team, full), `graine ${seed}`).toEqual(slots);
+      expect(new Set(ids(team)).size, `graine ${seed}`).toBe(16);
+    }
+  });
+
+  it("garde le meilleur joueur à chaque poste quand rien d’autre ne les sépare", () => {
+    const cards = apart([...eleven(70), card("striker", "BU", 80), card("winger", "DC", 90)]);
+    const team = firstTeam(cards, "4-3-3", catalogOf(cards));
+    expect(team.xi[9]).toBe("striker");
+    expect(team.xi.slice(1, 5)).toContain("winger");
+    expect(team.xi).not.toContain("p9");
+  });
+
+  it("préfère le poste naturel à une meilleure note hors poste", () => {
+    // « Équipe auto » mettrait le défenseur de 70 à droite de l’attaque, devant l’ailier de 56.
+    const cards = apart([...eleven(70).filter((c) => c.pos !== "AD"), card("ad", "AD", 55), card("dc", "DC", 70)]);
+    const cat = catalogOf(cards);
+    expect(posIn(autoBuild(cards, "4-3-3", cat), cat)[8]).toBe("DC");
+    expect(firstTeam(cards, "4-3-3", cat).xi[8]).toBe("ad");
+  });
+
+  it("faute de joueurs à tous les postes, compose comme « Équipe auto », sans trou", () => {
+    const cards = apart([...eleven(70).filter((c) => c.pos !== "AD"), card("dc", "DC", 70)]);
+    const cat = catalogOf(cards);
+    const team = firstTeam(cards, "4-3-3", cat);
+    expect(team).toEqual(autoBuild(cards, "4-3-3", cat));
+    expect(isComplete(team)).toBe(true);
   });
 });

@@ -115,11 +115,23 @@ function candidates(slots: Slot[], sorted: Card[], prefer: (c: Card) => number):
   });
 }
 
-/** The best cards for these slots. `prefer` puts some cards before others, whatever their rating. */
-function bestFor(slots: Slot[], sorted: Card[], prefer: (c: Card) => number = () => 0): (Card | null)[] {
+/** Which cards may stand at a position. */
+type Suits = (card: Card, pos: FootPos) => boolean;
+const anyone: Suits = () => true;
+
+/**
+ * The best cards for these slots. `prefer` puts some cards before others, whatever their rating; a slot that no
+ * card `suits` stays empty.
+ */
+function bestFor(
+  slots: Slot[], sorted: Card[], prefer: (c: Card) => number = () => 0, suits: Suits = anyone,
+): (Card | null)[] {
   const pool = candidates(slots, sorted, prefer);
   const rank = new Map(pool.map((c, i) => [c, i]));
-  return assign(slots, pool, (slot, c) => weight(c, slot.pos, prefer(c), c.note * 1000 + 999 - rank.get(c)!));
+  // A card that does not suit weighs nothing, as an empty place: one that does always counts for far more.
+  const line = assign(slots, pool, (slot, c) =>
+    suits(c, slot.pos) ? weight(c, slot.pos, prefer(c), c.note * 1000 + 999 - rank.get(c)!) : 0);
+  return line.map((c, i) => (c && suits(c, slots[i]!.pos) ? c : null));
 }
 
 // --- Building and changing a squad ---
@@ -155,9 +167,10 @@ const CONCESSION = 5;
  * The collectif counted in: from this eleven, the exchange that raises `note × chemistryFactor` the most,
  * of a starter with a card outside or of two starters, again and again until none raises it.
  * No place ever falls more than `CONCESSION` below what the eleven given had there. The goalkeeper stays
- * in goal and the outfield players outside. Ties go to the first exchange found.
+ * in goal and the outfield players outside, and no card goes where it does not `suit`. Ties go to the first
+ * exchange found.
  */
-function seekCollectif(formation: FormationId, xi: (Card | null)[], sorted: Card[]): (Card | null)[] {
+function seekCollectif(formation: FormationId, xi: (Card | null)[], sorted: Card[], suits: Suits): (Card | null)[] {
   const slots = FORMATIONS[formation];
   const floor = slots.map((slot, i) => {
     const card = xi[i];
@@ -166,7 +179,7 @@ function seekCollectif(formation: FormationId, xi: (Card | null)[], sorted: Card
   /** Whether `card` may take a slot over from `from`, without breaking what the keeper's rule had right. */
   const may = (card: Card, from: Card, i: number) => {
     const { pos } = slots[i]!;
-    return value(card, pos) >= floor[i]! && (keeperRight(card, pos) || !keeperRight(from, pos));
+    return suits(card, pos) && value(card, pos) >= floor[i]! && (keeperRight(card, pos) || !keeperRight(from, pos));
   };
   // The only cards that can ever come in at each place.
   const eligible = slots.map((slot, i) => sorted.filter((c) => value(c, slot.pos) >= floor[i]!));
@@ -205,12 +218,22 @@ function seekCollectif(formation: FormationId, xi: (Card | null)[], sorted: Card
  * The strongest team these cards make: the best eleven by note × fit, then exchanges for the collectif.
  * The bench is picked from the cards left. `cat` is not needed: the cards carry all that counts.
  */
-export function autoBuild(cards: Card[], formation: FormationId, cat: Catalog): Squad {
+export function autoBuild(cards: Card[], formation: FormationId, cat: Catalog, suits: Suits = anyone): Squad {
   const sorted = [...new Map(cards.map((c) => [c.id, c])).values()].sort(best);
-  const line = seekCollectif(formation, bestFor(FORMATIONS[formation], sorted), sorted);
+  const start = bestFor(FORMATIONS[formation], sorted, undefined, suits);
+  const line = seekCollectif(formation, start, sorted, suits);
   const xi = line.map((c) => c?.id ?? null);
   const starters = new Set(xi);
   return { formation, xi, bench: pickBench(sorted.filter((c) => !starters.has(c.id))) };
+}
+
+/**
+ * The first team of a new club: every starter at a position of his own, the best such eleven. Cards that cannot
+ * fill the pitch that way make the team « Équipe auto » would: no place is left empty that a card could fill.
+ */
+export function firstTeam(cards: Card[], formation: FormationId, cat: Catalog): Squad {
+  const natural = autoBuild(cards, formation, cat, (card, pos) => fit(card, pos) === 1);
+  return isComplete(natural) ? natural : autoBuild(cards, formation, cat);
 }
 
 /**

@@ -41,7 +41,7 @@ module.exports = () => {
         await shot("creation");
 
         await page.locator(".onb-found").tap();
-        await wait(230);
+        await wait(120);
         if (!smooth) await shot("tampon-levé");
         await wait(smooth ? 0 : 500);
         if (!smooth) await shot("tampon");
@@ -89,6 +89,8 @@ module.exports = () => {
         await wait(2600);
         const full = await onView(page);
         must(full.pitch === 11 && full.bench === 5, `équipe arrivée : ${JSON.stringify(full)}`);
+        const out = await page.locator(".pitch-player .card-pos[data-out]").count();
+        must(out === 0, `première équipe : ${out} joueurs hors de leur poste`);
         await shot("equipe");
         save = await stored(page);
         must(Object.keys(save.owned).length === 16, `${Object.keys(save.owned).length} cartes`);
@@ -104,6 +106,23 @@ module.exports = () => {
           await reopen("[data-hub-ready]");
           must((await stored(page)).pending.length === 0, "rouvert à l'accueil : un pack revient");
           await shot("accueil-reprise");
+          // Emptied by hand, the team stays empty: on the screen it was built on, and when the screen is come back to.
+          const emptied = { formation: "4-3-3", xi: Array(11).fill(null), bench: Array(5).fill(null) };
+          const team = () => page.locator(".navbar-tab:nth-of-type(2)").tap();
+          const club = () => page.locator(".navbar-tab:nth-of-type(1)").tap();
+          await team();
+          await there(page, ".squad");
+          await wait(400);
+          const mine = await stored(page);
+          await page.evaluate((s) => window.__fc.setSave(s), { ...mine, squads: { foot: emptied } });
+          await wait(2500);
+          must((await onView(page)).pitch === 0, "onze vidé à la main : il revient aussitôt");
+          await club();
+          await there(page, "[data-hub-ready]");
+          await team();
+          await there(page, ".squad");
+          await wait(2500);
+          must((await onView(page)).pitch === 0, "onze vidé à la main : il revient au retour sur l'équipe");
           // Closed on the way from the pack to the team: the pitch is still to be filled, and fills.
           const unbuilt = await stored(page);
           unbuilt.squads.foot = { formation: "4-3-3", xi: Array(11).fill(null), bench: Array(5).fill(null) };

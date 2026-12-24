@@ -7,7 +7,7 @@ import { firstStep } from "../../club/firstSteps";
 import { FORMATION_IDS, type FormationId } from "../../club/formations";
 import { movedCards, sameSquad } from "../../club/replace";
 import {
-  autoBuild, changeFormation, placeCard, removeCard, squadNote, type SlotRef, type Squad as Team,
+  autoBuild, changeFormation, firstTeam, placeCard, removeCard, squadNote, type SlotRef, type Squad as Team,
 } from "../../club/squad";
 import { useGame } from "../../core/store";
 import type { Card, Catalog } from "../../data/catalog";
@@ -34,6 +34,9 @@ const FIRST_STEP = 110;
 /** The links are drawn once the cards are about to land. */
 const DRAW_AFTER = 360;
 const DRAW_AFTER_ENTRANCE = 560;
+
+/** A team has been seen on this pitch since the game was opened: one emptied by hand is not born again. */
+let born = false;
 
 const change = (next: Team) => useGame.getState().update((s) => ({ ...s, squads: { ...s.squads, foot: next } }));
 /** Runs `work` once the frame that answers the finger has been painted: laying out a new team takes several. */
@@ -119,11 +122,11 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
     play((now) => changeFormation(now, f, catalog));
   };
 
-  const auto = (step = STEP) => {
+  const auto = (build = autoBuild, step = STEP) => {
     if (cards.length === 0) return showToast("Ton club n’a pas encore de joueur.");
     play(
       (now) => {
-        const next = autoBuild(cards, now.formation, catalog);
+        const next = build(cards, now.formation, catalog);
         if (!sameSquad(next, now)) return next;
         showToast("C’est déjà ton meilleur onze.");
         return now;
@@ -134,14 +137,19 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
 
   // A first team is born under the eyes of its player: the pitch is empty, then the cards take their places.
   const unbuilt = useGame((s) => firstStep(s.save) === "equipe");
+  // Decided as the screen is arrived on, not by what becomes of the team under the player's hands.
+  const [awaited] = useState(() => !born && firstStep(useGame.getState().save) === "equipe");
   useEffect(() => {
-    if (!unbuilt || !entered || left || open) return;
+    if (!unbuilt) born = true;
+  }, [unbuilt]);
+  useEffect(() => {
+    if (!awaited || born || !unbuilt || !entered || left || open) return;
     const timer = setTimeout(() => {
       haptic("medium");
-      auto(FIRST_STEP);
+      auto(firstTeam, FIRST_STEP);
     }, EMPTY_PITCH);
     return () => clearTimeout(timer);
-  }, [unbuilt, entered, left, open]);
+  }, [awaited, unbuilt, entered, left, open]);
 
   const choose = (ref: SlotRef, cardId: string) => {
     setAnswered(true);
