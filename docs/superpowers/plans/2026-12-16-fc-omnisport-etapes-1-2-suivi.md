@@ -487,3 +487,15 @@ Task 22: minor (carried to T25): the six faces of the pre-match are enlarged 1.4
 Task 22: fix round 2/5 (2 addressed, 0 open; commits 0b3561c..9131720)
 Task 22: minor (deferred): on a 4× screen the poster photo (225 px) ends about 17 px above the foot of the head (calculated, faded by the mask); a comment of poster.css:11 still names useNaturalLimit
 Task 22: complete (commits e2283de..9131720, review clean)
+Task 24a: started, BASE f3e6d56, implementer dispatched
+Task 24a: implementer cut by the usage limit before any commit (tree kept, sensitive edits read by the controller: nothing alarming), resumed at 14:40 UTC
+Task 24a: implementer reported DONE_WITH_CONCERNS (c12171d, eb81047, f0df2e4; 840/840, tsc and build clean, resources compile); checked for secrets and pushed; review dispatched on f3e6d56..f0df2e4
+Task 24a: Ruling: the first team fields the eleven of the welcome pack at their own positions (rollWelcome draws one player per slot): a centre-back on the wing in the very first team reads as a bug — « Équipe auto » itself is unchanged — cost if wrong: a first note one point lower; goes with the review's findings
+Task 24a: carried to T24: from the team to « Jouer » (coach mark or first season); carried to T26: README still presents the old game, splash seen on no device
+Task 24a: review: approved, no Critical/Important; three minors. ⚠️ splash theme switch: resolved, BridgeActivity.onCreate sets AppTheme_NoActionBar; look on a device: the first install will show it
+Task 24a: Ruling: two minors join a fix round (the first team at its own positions, as already ruled; a team emptied by hand must stay empty) — the first build goes to the user right after — cost if wrong: one small round
+Task 24a: minor (deferred): `onb-closer 2.6s` in onboarding.css is a duration outside the tokens
+Task 24a: fix round 1 reported (2c792d5, 844/844), checked for secrets and pushed; re-review dispatched on f0df2e4..2c792d5
+Task 24a: carried to T24: module flag `born` of Squad.tsx if the game can be restarted from the settings
+Task 24a: fix round 1/5 (2 addressed, 0 open; commits f0df2e4..2c792d5)
+Task 24a: complete (commits f3e6d56..2c792d5, review clean); first Android builds started
