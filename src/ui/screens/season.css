@@ -1,0 +1,189 @@
+/* The season: its head, the next match, the table, the rounds. One scroll, the next match first. */
+.season {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+}
+/* It stops at the navigation bar: nothing of the page shows through it. */
+.season-scroll {
+  position: absolute;
+  inset: 0 0 calc(var(--nav-h) + var(--safe-bottom));
+  overflow-y: auto;
+  padding: var(--safe-top) var(--safe-right) var(--sp-16) var(--safe-left);
+  scrollbar-width: none;
+}
+
+.season-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-16);
+}
+.season-title {
+  flex: 1;
+  min-width: 0;
+}
+.season-title h1 {
+  font-size: var(--fs-32);
+  line-height: 1;
+}
+.season-title p {
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}
+/* The ten rounds: a full mark, a half one, an outlined one; the one to play lit. */
+.season-run {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+.season-run i {
+  width: 7px;
+  height: 100%;
+  transform: skewX(-12deg);
+  background: var(--line);
+}
+.season-run i[data-result="V"] {
+  background: var(--up);
+}
+.season-run i[data-result="N"] {
+  height: 55%;
+  background: var(--ivory-3);
+}
+.season-run i[data-result="D"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--down);
+}
+.season-run i[data-next] {
+  background: var(--ivory);
+  animation: season-next 1.8s ease-in-out infinite alternate;
+}
+@keyframes season-next {
+  to { opacity: 0.25; }
+}
+
+.season-over {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-32) var(--sp-16) var(--sp-24);
+  text-align: center;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.season-over p {
+  font-size: var(--fs-32);
+}
+
+/* On a short phone everything draws in, and the whole table stays in view. */
+@media (max-height: 760px) {
+  .season-head {
+    padding-block: var(--sp-4);
+  }
+  .season-head .division-badge {
+    scale: 0.9;
+  }
+  .season .next-picture {
+    height: 124px;
+  }
+  .season .next-play {
+    padding-block: var(--sp-8);
+  }
+  .season .table[data-form] .table-row {
+    height: 40px;
+  }
+  .season .table-zone {
+    height: 15px;
+  }
+}
+
+/* --- The arrival: the table comes in row by row, then the rounds ------------------------------------------------ */
+
+.season:not([data-still]) .season-table li,
+.season:not([data-still]) .rounds {
+  opacity: 0;
+}
+.season[data-arrived]:not([data-still]) .season-table li {
+  animation: season-row var(--dur-slow) var(--ease-out) both;
+}
+.season-table li:nth-child(1) { animation-delay: 560ms; }
+.season-table li:nth-child(2) { animation-delay: 610ms; }
+.season-table li:nth-child(3) { animation-delay: 660ms; }
+.season-table li:nth-child(4) { animation-delay: 710ms; }
+.season-table li:nth-child(5) { animation-delay: 760ms; }
+.season-table li:nth-child(6) { animation-delay: 810ms; }
+.season-table li:nth-child(7) { animation-delay: 860ms; }
+.season-table li:nth-child(8) { animation-delay: 910ms; }
+.season[data-arrived]:not([data-still]) .rounds {
+  animation: season-row var(--dur-slow) var(--ease-out) 940ms both;
+}
+/* `translate`, never `transform`: the rows also slide to their new ranks. */
+@keyframes season-row {
+  from { opacity: 0; translate: 36px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+.season[data-still] .season-run i {
+  animation: none;
+}
+
+/* --- Before the first season ------------------------------------------------------------------------------------ */
+
+.season-waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  padding: calc(var(--sp-16) + var(--safe-top)) calc(var(--sp-16) + var(--safe-right))
+    calc(var(--nav-h) + var(--safe-bottom) + var(--sp-16)) calc(var(--sp-16) + var(--safe-left));
+}
+.season-wait-head h1 {
+  font-size: var(--fs-48);
+  line-height: 1;
+}
+.season-wait-head p {
+  color: var(--ivory-2);
+  font-size: var(--fs-15);
+}
+/* The ladder: ten rungs on the bias, each a step narrower towards the top. */
+.ladder {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ladder li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  justify-self: start;
+  padding: 0 var(--sp-16);
+  background: var(--ink-2);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  color: var(--ivory-3);
+}
+.ladder li b {
+  width: 1.4em;
+  font-size: var(--fs-18);
+}
+.ladder li span {
+  font-size: var(--fs-15);
+}
+.ladder li:nth-child(1) { width: 52%; }
+.ladder li:nth-child(2) { width: 57%; }
+.ladder li:nth-child(3) { width: 62%; }
+.ladder li:nth-child(4) { width: 67%; }
+.ladder li:nth-child(5) { width: 72%; }
+.ladder li:nth-child(6) { width: 77%; }
+.ladder li:nth-child(7) { width: 82%; }
+.ladder li:nth-child(8) { width: 87%; }
+.ladder li:nth-child(9) { width: 93%; }
+.ladder li:nth-child(10) { width: 100%; }
+.ladder li[data-here] {
+  color: var(--ink);
+  background: var(--ivory);
+}
+.season-waiting[data-arrived] .ladder li {
+  animation: season-row var(--dur-slow) var(--ease-out) both;
+}

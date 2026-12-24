@@ -1,0 +1,26 @@
+/* A shield cut on the bias: ivory rim, ink field, the sport's colour at its head. */
+.division-badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.division-badge::before,
+.division-badge::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ivory);
+  clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+}
+.division-badge::after {
+  inset: 2px;
+  background: linear-gradient(var(--sport) 0 16%, var(--ink) 16%);
+}
+.division-badge b {
+  line-height: 1;
+  padding-top: 0.04em;
+  color: var(--ivory);
+}

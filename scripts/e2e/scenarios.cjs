@@ -142,6 +142,8 @@ module.exports = {
   ...require("./scenarios-packs.cjs")({ setSave, clubOf, clubOf200, teamSave }),
   // The match, before, during and after.
   ...require("./scenarios-match.cjs")({ setSave, clubOf, teamSave }),
+  // The season and its end.
+  ...require("./scenarios-season.cjs")({ clubOf, teamSave }),
 
   // The home of the club. The video opens on its arrival (ten seconds), then goes through its states.
   hub: {

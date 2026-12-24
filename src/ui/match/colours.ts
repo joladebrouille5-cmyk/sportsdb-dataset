@@ -53,3 +53,6 @@ export function matchColours(home: Crest, away: Crest): [SideColours, SideColour
   const visitor = [away.c1, away.c2, away.c3, WHITE, BLACK].find((c) => apart(c, home.c1))!;
   return [dress(home.c1, home), dress(visitor, away)];
 }
+
+/** A club on its own, in its own colour. */
+export const clubColours = (crest: Crest): SideColours => dress(crest.c1, crest);

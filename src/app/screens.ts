@@ -12,6 +12,8 @@ export const SCREENS: Partial<Record<Screen["id"], ComponentType<any>>> = {
   card: lazy(() => import("../ui/screens/CardDetail").then((m) => ({ default: m.CardDetail }))),
   store: lazy(() => import("../ui/screens/Store").then((m) => ({ default: m.Store }))),
   pack: lazy(() => import("../ui/screens/PackOpening").then((m) => ({ default: m.PackOpening }))),
+  season: lazy(() => import("../ui/screens/Season").then((m) => ({ default: m.Season }))),
+  seasonEnd: lazy(() => import("../ui/screens/SeasonEnd").then((m) => ({ default: m.SeasonEnd }))),
   prematch: lazy(() => import("../ui/screens/PreMatch").then((m) => ({ default: m.PreMatch }))),
   match: lazy(() => import("../ui/screens/Match").then((m) => ({ default: m.Match }))),
   postmatch: lazy(() => import("../ui/screens/PostMatch").then((m) => ({ default: m.PostMatch }))),
