@@ -19,3 +19,11 @@ export function weekKey(d: Date = new Date()): string {
 export function msUntilNextDay(d: Date = new Date()): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - d.getTime();
 }
+
+/** Milliseconds to the local midnight that ends `day` (YYYY-MM-DD), or ends today if that day is past: what is claimed
+ * once a day comes back then, however far the clock has been set back. */
+export function msUntilDayAfter(day: string | null, now: Date = new Date()): number {
+  const last = day !== null && day > dayKey(now) ? day : dayKey(now);
+  const [y, m, d] = last.split("-").map(Number) as [number, number, number];
+  return new Date(y, m - 1, d + 1).getTime() - now.getTime();
+}

@@ -8,6 +8,7 @@ import { matchReward } from "../economy/wallet";
 import type { Side } from "../match/engine";
 import { simulateQuick } from "../match/sports/foot/sim";
 import { finishMatch, type PlayedMatch } from "./finish";
+import { settleObjectives } from "./objectives";
 import { matchSeed, standings, startNextSeason, teamSheet, userFixture } from "./season";
 
 const cat = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8")) as RawCatalog);
@@ -95,5 +96,20 @@ describe("un match terminé", () => {
     expect(standings(save.season!).map((r) => r.p)).toEqual(Array(6).fill(10));
     const last: PlayedMatch = { ...play(start), round: 10 };
     expect(finishMatch(save, last, cat, 11).save).toBe(save);
+  });
+});
+
+describe("les objectifs d'un match", () => {
+  const club: Save = { ...start, owned: Object.fromEntries(start.season!.clubs[0]!.squad.xi.map((id) => [id!, { at: 1, seen: true }])) };
+
+  it("avancent une fois, pas deux pour le même match", () => {
+    const now = new Date(2027, 0, 6, 12).getTime();
+    const open = settleObjectives(club, cat, new Date(now));
+    const goals = { id: "g", kind: "marquer" as const, target: 99, param: null, progress: 0, reward: { coins: 1, pack: null }, label: "", claimed: false };
+    const save: Save = { ...open, objectives: { ...open.objectives!, daily: [goals] } };
+    const m = play(save, [2, 2]);
+    const once = finishMatch(save, m, cat, now).save;
+    expect(once.objectives!.daily[0]!.progress).toBe(2);
+    expect(finishMatch(once, m, cat, now).save).toBe(once);
   });
 });

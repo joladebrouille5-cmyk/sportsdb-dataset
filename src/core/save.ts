@@ -7,7 +7,11 @@ import { emptySquad, isComplete, type Squad } from "../club/squad";
 import { PACKS, type PackId, type PendingPack } from "../economy/packs";
 import { TACTICS } from "../match/sports/foot/tactics";
 import type { TacticId } from "../match/sports/foot/types";
+import type { MercatoOffer, MercatoState } from "../economy/mercato";
 import type { AiClub } from "../modes/aiclubs";
+import {
+  labelOf, OBJECTIVE_KINDS, SCORER_NATIONS, type Objective, type ObjectivesState,
+} from "../modes/objectives";
 import type { Fixture, SeasonState } from "../modes/season";
 
 export const SAVE_VERSION = 1;
@@ -45,6 +49,10 @@ export interface Save {
   division: number;
   /** Null until the first season is drawn. */
   season: SeasonState | null;
+  /** Null until the club has players. */
+  objectives: ObjectivesState | null;
+  /** The offers of the day; null until first drawn. */
+  mercato: MercatoState | null;
 }
 
 export function newSave(now: number): Save {
@@ -61,6 +69,8 @@ export function newSave(now: number): Save {
     pending: [],
     division: 10,
     season: null,
+    objectives: null,
+    mercato: null,
   };
 }
 
@@ -213,6 +223,58 @@ function repairSeason(x: unknown): SeasonState | null {
   };
 }
 
+const isDay = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+
+/** What the objective asks for must still be something the game knows. */
+function knownParam(kind: Objective["kind"], param: unknown): boolean {
+  if (kind === "tactique") return TACTIC_IDS.includes(param as TacticId);
+  if (kind === "buteur_nation") return typeof param === "string" && Object.hasOwn(SCORER_NATIONS, param);
+  if (kind === "collectif") return typeof param === "string" && /^\d{1,3}$/.test(param);
+  return param === null;
+}
+
+/** Null for an objective that cannot be read. Its words are written again from what it asks. */
+function repairObjective(x: unknown): Objective | null {
+  if (!isObj(x) || !word(x.id) || !OBJECTIVE_KINDS.includes(x.kind as Objective["kind"])) return null;
+  const kind = x.kind as Objective["kind"];
+  if (!whole(x.target, 1, 999) || !knownParam(kind, x.param)) return null;
+  const param = x.param as string | null;
+  const reward = isObj(x.reward) ? x.reward : {};
+  return {
+    id: x.id,
+    kind,
+    target: x.target,
+    param,
+    progress: Math.min(x.target, count(x.progress, 0)),
+    reward: { coins: count(reward.coins, 0), pack: PACK_IDS.includes(reward.pack as PackId) ? (reward.pack as PackId) : null },
+    label: labelOf(kind, x.target, param),
+    claimed: x.claimed === true,
+  };
+}
+
+/** One piece: an objective that cannot be read, and they are all drawn again. */
+function repairObjectives(x: unknown): ObjectivesState | null {
+  if (!isObj(x) || !isDay(x.day) || typeof x.week !== "string" || !/^\d{4}-W\d{2}$/.test(x.week)) return null;
+  const list = (raw: unknown): Objective[] | null => {
+    if (!Array.isArray(raw)) return null;
+    const read = (raw as unknown[]).map(repairObjective);
+    return read.every((o) => o !== null) ? (read as Objective[]) : null;
+  };
+  const daily = list(x.daily);
+  const weekly = list(x.weekly);
+  return daily && weekly ? { day: x.day, week: x.week, daily, weekly } : null;
+}
+
+function repairMercato(x: unknown): MercatoState | null {
+  if (!isObj(x) || !isDay(x.day) || !Array.isArray(x.offers)) return null;
+  const offers: MercatoOffer[] = [];
+  for (const o of x.offers as unknown[]) {
+    if (!isObj(o) || !word(o.cardId) || !whole(o.price, 0, Number.MAX_SAFE_INTEGER)) return null;
+    offers.push({ cardId: o.cardId, price: o.price, sold: o.sold === true });
+  }
+  return { day: x.day, offers };
+}
+
 /**
  * Rebuilds a save from the known fields only, repairing each one on its own.
  * A new field of `Save` is added here next to its default in `newSave`.
@@ -250,6 +312,8 @@ export function migrate(raw: unknown): Save {
     pending,
     division: isNum(raw.division) ? Math.min(10, Math.max(1, Math.round(raw.division))) : (season?.division ?? d.division),
     season,
+    objectives: repairObjectives(raw.objectives),
+    mercato: repairMercato(raw.mercato),
   };
 }
 
