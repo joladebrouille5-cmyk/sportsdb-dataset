@@ -83,7 +83,7 @@
 .bug-clock {
   min-width: 74px;
   padding: 2px 14px 3px;
-  background: rgb(6 18 15 / 0.86);
+  background: color-mix(in srgb, var(--ink) 86%, transparent);
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
   font-size: var(--fs-13);
   font-weight: 700;

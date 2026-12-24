@@ -76,7 +76,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: rgb(6 18 15 / 0.55);
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 /* What wipes the picture before it cuts back to the centre circle. */
 .moment-wipe {
