@@ -466,3 +466,24 @@ Task 20: minor (carried to T25): the photographers' flashes still multiply on a 
 Task 20: fix round 1/5 (4 addressed, 0 open — late choice, direct result at half-time, two pauses, boards; commits 1367555..02b6d72)
 Task 20: minor (carried to T25): after a decision the match goes on for 0.42 s under the sheet: an announcement to screen readers may be missed, a goal could start under it
 Task 20: complete (commits 16ff1d1..02b6d72, review clean)
+Task 22: started, BASE e2283de, implementer dispatched
+Plan: Ruling: a Task 24a is added between Task 22 and the first Android builds: the way from a new club to a team (part of Task 24: today no screen gives the welcome pack, the first build would start with an empty club), the icon, the splash screen and the names (part of Task 26) — cost if wrong: none, the work is only moved forward
+Task 22: implementer cut by the usage limit after 690f104 (5 commits checked for secrets and pushed, 2 small edits uncommitted)
+Task 22: resumed; controller's look at the captures: season screen, table and hub kept; sent during the work: empty height of « Maintien » and « Relégation », stripe touching « MONTÉE » at 360, ordinals in capitals, flat field of « Montée » with any club colours
+Task 22: implementer reported DONE_WITH_CONCERNS (a2de576..ff84133, 829/829, tsc and build clean, whole loop played); concerns read: nothing on correctness, « Champion » left dark in its lower part; 7 commits checked for secrets and pushed; review dispatched on e2283de..ff84133
+Task 22: controller's finding on the captures: the ten results and the staircase stand 40 px too far right (default padding of `ol`, never reset in story.css): goes with the review's findings
+Task 22: controller's finding, confirmed on the code: the 1.25× rule counts device pixels (spec 9.4, naturalLimit.ts), and the stadium of the ceremonies (`.end-ground img`, max-height 440px) reaches 1.83× on a 3× screen; same rule broken by `.poster-ground` (Task 20, 420px, 1.75×): both go in the fix round
+Task 22: review of e2283de..ff84133: no Critical, 2 Important (table blinks when it reorders and its stagger never plays; scrolled content under the status bar), 8 minors
+Task 22: Ruling: four of the minors join round 1 (invisible button that takes taps, ceremony that can come back, ladder that blinks, skip without feedback) — they show or lose something in the hands of the player, who gets a build right after — cost if wrong: a slightly longer round
+Task 22: Ruling: « Champion » joins round 1: the rarest moment must not be poorer than « Montée » (spec 9.1, 15.2) — cost if wrong: one ceremony drawn again
+Task 22: minor (deferred): colours outside the tokens (`#fff3cf` in SeasonEnd.tsx, `rgb(244 239 228 / 0.1)` in season-end.css and next-match.css)
+Task 22: minor (deferred): duplications: V/N/D derivation in Rounds.tsx and SeasonHead.tsx, result words in Table.tsx and Rounds.tsx, « first hole of the team » in Hub.tsx and Season.tsx
+Task 22: fix round 1 dispatched (BASE ff84133)
+Task 22: fix round 1 reported (0b3561c, 829/829, tsc and build clean), checked for secrets and pushed; films looked at by the controller: cup, ten results and centred stairs hold; re-review dispatched on ff84133..0b3561c
+Task 22: fix round 1/5 (8 addressed, 2 open — poster photo loses its limit after the intro; new: it jumps in size at the end of the intro; commits ff84133..0b3561c)
+Task 22: fix round 2 dispatched (BASE 0b3561c)
+Task 22: fix round 2 reported (9131720), checked for secrets and pushed; re-review dispatched on 0b3561c..9131720
+Task 22: minor (carried to T25): the six faces of the pre-match are enlarged 1.45× on a 3.5× screen (`PreMatch.tsx`, Task 20); the scenario `poster-35` fails on them until then
+Task 22: fix round 2/5 (2 addressed, 0 open; commits 0b3561c..9131720)
+Task 22: minor (deferred): on a 4× screen the poster photo (225 px) ends about 17 px above the foot of the head (calculated, faded by the mask); a comment of poster.css:11 still names useNaturalLimit
+Task 22: complete (commits e2283de..9131720, review clean)
