@@ -10,6 +10,7 @@ import { backAction, tabOf, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
 import { Stage, useStage } from "./Stage";
 import { barTab, onView } from "./stageState";
+import { useDaily } from "./useDaily";
 import "./app.css";
 
 /** Shown for a screen whose component is not registered yet: its title and a back button. */
@@ -29,6 +30,7 @@ export function App() {
   const dir = useNav((s) => s.dir);
   const go = useNav((s) => s.go);
   const reduce = useReducedMotion();
+  useDaily();
   const top = stack[stack.length - 1]!;
   const layer = { key: `${stack.length}:${top.id}`, screen: top };
   const stage = useStage(layer, dir);

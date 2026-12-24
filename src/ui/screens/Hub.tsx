@@ -17,6 +17,7 @@ import { Button } from "../components/Button";
 import { CrestView } from "../components/CrestView";
 import { Ordinal } from "../season/Ordinal";
 import { TopBar } from "../components/TopBar";
+import { HubObjectives } from "../objectives/HubObjectives";
 import { HubSections } from "./HubSections";
 import { useNaturalLimit } from "./naturalLimit";
 import { useArrival } from "./squadArrival";
@@ -67,7 +68,6 @@ function ClubHome({ catalog, club }: { catalog: Catalog; club: ClubProfile }) {
           <h1 className="hub-name display" data-long={club.name.length > LONG_NAME || undefined}>
             {club.name}
           </h1>
-          {/* The objectives (to come) take their place under the panel. */}
           {note !== null && (
             <p className="hub-rating">
               <span className="label">Note du club</span>
@@ -78,6 +78,7 @@ function ClubHome({ catalog, club }: { catalog: Catalog; club: ClubProfile }) {
         </div>
       </header>
       <FootPanel catalog={catalog} squad={squads.foot} />
+      <HubObjectives />
       <HubSections />
     </div>
   );

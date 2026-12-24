@@ -65,7 +65,7 @@ export function labelOf(kind: ObjectiveKind, target: number, param: string | nul
       return target > 1 ? `Marque ${target} buts avec ${nation.many}` : `Marque avec ${nation.one}`;
     }
     case "ecart_2":
-      return `Gagne avec 2 buts d’écart${times(target)}`;
+      return target > 1 ? `Gagne ${target} fois avec 2 buts d’écart` : "Gagne avec 2 buts d’écart";
   }
 }
 

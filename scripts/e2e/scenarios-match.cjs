@@ -260,7 +260,7 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         await until(page, 'main[data-phase="there"] .post');
         await wait(2400);
         await shot("homme-du-match");
-        await tap(".post-tab:nth-child(2)");
+        await tap('.post-tabs [role="tab"]:nth-child(2)');
         await wait(1100);
         await shot("notes");
         await tap(".post-go .btn");

@@ -70,8 +70,11 @@
   line-height: 1.1;
   color: var(--ivory-2);
 }
+.hub-season sup {
+  font-size: var(--fs-11);
+}
 .hub-rank {
-  padding: 0 8px;
+  padding: 3px 8px 0;
   color: var(--ink);
   background: var(--ivory);
   text-shadow: none;
@@ -85,7 +88,7 @@
   --rise: 20px;
   --slant: 18px;
   position: relative;
-  flex: 1.7 0 278px;
+  flex: 1.7 0 240px;
   max-height: 420px;
   display: flex;
   flex-direction: column;
@@ -451,16 +454,29 @@
   }
 }
 
-/* The next opponent takes its room from the panel: on a short phone the two figures give some of theirs. */
+/*
+ * A short phone: the next opponent and the objectives take their room from the panel. The two figures stand side by
+ * side under the title, a size down, and the other sports give a little of theirs.
+ */
 @media (max-height: 760px) {
-  .hub-foot:has(.hub-next) .hub-team {
-    gap: var(--sp-4);
+  .hub-team {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: var(--sp-16);
+    row-gap: var(--sp-4);
   }
-  .hub-foot:has(.hub-next) .hub-note {
+  .hub-title {
+    grid-column: 1 / -1;
+  }
+  .hub-note {
     font-size: var(--fs-48);
   }
-  .hub-foot:has(.hub-next) .hub-chemistry {
-    font-size: var(--fs-32);
+  .hub-chemistry {
+    font-size: var(--fs-48);
+  }
+  .hub-others {
+    flex-basis: 118px;
   }
   .hub-foot:has(.hub-next) .hub-action {
     padding-block: var(--sp-8);

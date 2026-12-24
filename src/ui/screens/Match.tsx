@@ -9,6 +9,7 @@ import { sound } from "../../fx/sound";
 import { FootMatch } from "../../match/sports/foot/sim";
 import type { FootEvent, FootResult, LiveStats } from "../../match/sports/foot/types";
 import { finishMatch } from "../../modes/finish";
+import { progressed } from "../../modes/objectives";
 import { Button } from "../components/Button";
 import { ScoreBug, type BugSide } from "../components/ScoreBug";
 import { readingTime, usesReader } from "../match/assistive";
@@ -285,7 +286,8 @@ function Live({ day }: { day: Matchday }) {
       );
       update(() => next);
       void flush();
-      useMatchday.setState({ outcome: { result, coins, before, after: tableOf(next) } });
+      const objectives = progressed(save.objectives, next.objectives);
+      useMatchday.setState({ outcome: { result, coins, before, after: tableOf(next), objectives } });
 
       setMoment(null);
       setQuestion(null);

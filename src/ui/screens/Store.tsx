@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
 import { useGame } from "../../core/store";
-import { msUntilNextDay } from "../../core/time";
 import type { Catalog } from "../../data/catalog";
 import { buyPack, claimFreePack, packRng } from "../../economy/packs";
-import { backInView, firstInView, packContents, packRates, shelfOf, type ShelfItem } from "../../economy/shelf";
+import { backInView, firstInView, freePackWait, packContents, packRates, shelfOf, type ShelfItem } from "../../economy/shelf";
 import { haptic } from "../../fx/haptics";
 import { useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
@@ -17,6 +16,9 @@ import { TopBar } from "../components/TopBar";
 import { RatesSheet } from "../pack/RatesSheet";
 import { Shelf } from "../pack/Shelf";
 import { landPack, liftPack, packAirborne } from "../pack/travel";
+import { Tabs } from "../components/Tabs";
+import { Mercato } from "../store/Mercato";
+import { clock, useNow } from "./now";
 import "./store.css";
 
 /** The night stadium shared with the opening (PackOpening.tsx): from one screen to the other only the light changes. */
@@ -29,15 +31,16 @@ const SAID_MS = 2400;
 /** The pack that has left for its opening, and the place it left: what the store comes back to (backInView). */
 let cameFrom: { key: string; pendingId: string } | null = null;
 
-const figures = new Intl.NumberFormat("fr-FR");
-const pad = (n: number) => String(n).padStart(2, "0");
-/** « 05:12:08 » */
-function clock(ms: number): string {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-}
+const TABS = [["packs", "Packs"], ["mercato", "Mercato"]] as const;
+/** The store opens on the side it was left on. */
+let lastTab: (typeof TABS)[number][0] = "packs";
 
-/** The store: the packs stand on the touchline, the one in the light can be opened, or bought and opened. */
+const figures = new Intl.NumberFormat("fr-FR");
+
+/**
+ * The store: the packs stand on the touchline, the one in the light can be opened, or bought and opened; beside them,
+ * the players of the day's mercato.
+ */
 export function Store() {
   const catalog = useGame((s) => s.catalog);
   const photo = catalog?.backdrops[PACK_BACKDROP % catalog.backdrops.length];
@@ -49,23 +52,24 @@ export function Store() {
   );
 }
 
-/** The time, kept right enough for what depends on it: each second under the eyes, at midnight otherwise. */
-function useNow(eachSecond: boolean): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const read = () => setNow(new Date());
-    // A timer sleeps with the phone: the time is read again when the game comes back.
-    document.addEventListener("visibilitychange", read);
-    const timer = setTimeout(read, eachSecond ? 1000 - (Date.now() % 1000) + 5 : msUntilNextDay() + 50);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", read);
-    };
-  }, [now, eachSecond]);
-  return now;
+function Touchline({ catalog }: { catalog: Catalog }) {
+  const [tab, setTab] = useState(lastTab);
+  const choose = (next: typeof tab) => {
+    lastTab = next;
+    setTab(next);
+  };
+  const coins = useGame((s) => s.save.coins);
+  const entered = useScreenEntered();
+  return (
+    <div className="store" data-arrived={entered || undefined} data-tab={tab}>
+      <TopBar title="Boutique" right={<Coins value={coins} />} />
+      <Tabs label="Boutique" tabs={TABS} current={tab} onChoose={choose} className="store-tabs" />
+      {tab === "packs" ? <Packs catalog={catalog} /> : <Mercato catalog={catalog} />}
+    </div>
+  );
 }
 
-function Touchline({ catalog }: { catalog: Catalog }) {
+function Packs({ catalog }: { catalog: Catalog }) {
   const save = useGame((s) => s.save);
   const update = useGame((s) => s.update);
   const flush = useGame((s) => s.flush);
@@ -157,8 +161,7 @@ function Touchline({ catalog }: { catalog: Catalog }) {
   };
 
   return (
-    <div className="store" data-arrived={entered || undefined}>
-      <TopBar title="Boutique" right={<Coins value={save.coins} />} />
+    <>
       {/* The light comes from above the screen (data-bleed). */}
       <div className="store-sky" data-bleed="" aria-hidden="true">
         <img className="store-beam" src={packArt("beam")} alt="" draggable={false} />
@@ -177,7 +180,7 @@ function Touchline({ catalog }: { catalog: Catalog }) {
         <p className="store-holds">{packContents(item.def)}</p>
       </section>
       <div className="store-action">
-        <Action item={item} now={now} short={short === item.key} onOpen={open} onRefused={refuse} />
+        <Action item={item} now={now} freePackDay={save.economy.freePackDay} short={short === item.key} onOpen={open} onRefused={refuse} />
         <div className="store-rates">
           {packRates(item.def).length > 0 && (
             <Button kind="quiet" onPress={() => setRates(true)}>
@@ -187,18 +190,26 @@ function Touchline({ catalog }: { catalog: Catalog }) {
         </div>
       </div>
       <RatesSheet def={item.def} pity={save.economy.pity} open={rates} onClose={() => setRates(false)} />
-    </div>
+    </>
   );
 }
 
-interface ActionProps { item: ShelfItem; now: Date; short: boolean; onOpen: () => void; onRefused: () => void }
+interface ActionProps {
+  item: ShelfItem;
+  now: Date;
+  freePackDay: string | null;
+  short: boolean;
+  onOpen: () => void;
+  onRefused: () => void;
+}
 
-function Action({ item, now, short, onOpen, onRefused }: ActionProps) {
+function Action({ item, now, freePackDay, short, onOpen, onRefused }: ActionProps) {
   if (item.kind === "free" && !item.ready) {
+    const wait = freePackWait(freePackDay, now);
     return (
       <p className="store-wait">
-        <span className="label">Le prochain dans</span>
-        <span className="store-clock display num">{clock(msUntilNextDay(now))}</span>
+        <span className="label">{"ms" in wait ? "Le prochain dans" : "Le prochain arrive le"}</span>
+        <span className="store-clock display num">{"ms" in wait ? clock(wait.ms) : wait.date}</span>
       </p>
     );
   }

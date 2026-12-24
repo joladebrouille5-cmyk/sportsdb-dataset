@@ -8,6 +8,7 @@ import type { Save } from "../../core/save";
 import type { Card, Catalog } from "../../data/types";
 import type { Side } from "../../match/engine";
 import type { FootResult, MatchSetup, TacticId, TeamSheet } from "../../match/sports/foot/types";
+import type { Objective } from "../../modes/objectives";
 import { matchSeed, rivalSheet, standings, teamSheet, userFixture, type StandingRow } from "../../modes/season";
 import { matchColours, type SideColours } from "./colours";
 import { groundOf, type Ground } from "./grounds";
@@ -28,6 +29,8 @@ export interface Outcome {
   /** The table, before the round and after it. */
   before: StandingRow[];
   after: StandingRow[];
+  /** The objectives the match moved, and where each stood before it. */
+  objectives: { objective: Objective; from: number }[];
 }
 
 /**

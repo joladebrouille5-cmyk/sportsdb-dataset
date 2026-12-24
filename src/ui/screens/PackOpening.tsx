@@ -4,7 +4,8 @@ import { useScreenEntered, useScreenLeft } from "../../app/Stage";
 import { useGame } from "../../core/store";
 import type { Catalog } from "../../data/catalog";
 import { planOpening, type OpeningPlan } from "../../economy/opening";
-import { PACKS, revealPack, type PendingPack } from "../../economy/packs";
+import { PACKS, type PendingPack } from "../../economy/packs";
+import { openPack } from "../../modes/objectives";
 import { haptic } from "../../fx/haptics";
 import { LightRays } from "../../fx/LightRays";
 import { useReducedMotion } from "../../fx/motion";
@@ -161,7 +162,7 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   const give = useCallback(() => {
     if (given.current) return;
     given.current = true;
-    update((s) => revealPack(s, pack.id, catalog).save);
+    update((s) => openPack(s, pack.id, catalog, new Date()));
     void flush();
   }, [update, flush, pack, catalog]);
   const gone = useRef(false);

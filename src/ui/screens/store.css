@@ -4,7 +4,7 @@
  */
 .store {
   /* A pack's picture is 1.4526 times as tall as it is wide; its shelf keeps the turf under it. */
-  --pack-w: min(62vw, 252px, (100dvh - var(--safe-top) - var(--safe-bottom) - 374px) / 1.4526);
+  --pack-w: min(62vw, 252px, (100dvh - var(--safe-top) - var(--safe-bottom) - 418px) / 1.4526);
   --turf-h: 86px;
   /* The words and the button under the scene. */
   --foot-h: 204px;
@@ -14,8 +14,13 @@
   height: 100%;
   padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
 }
-.store .topbar {
+.store .topbar,
+.store-tabs {
   z-index: 3;
+}
+.store-tabs {
+  position: relative;
+  grid-auto-columns: 1fr;
 }
 .store .topbar-right .coins {
   font-size: var(--fs-18);

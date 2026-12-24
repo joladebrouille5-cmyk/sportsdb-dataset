@@ -5,12 +5,13 @@ import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
 import { useGame } from "../../core/store";
 import { haptic } from "../../fx/haptics";
-import { dur, spring, useReducedMotion } from "../../fx/motion";
+import { dur, useReducedMotion } from "../../fx/motion";
 import { useBurst } from "../../fx/Particles";
 import { sound } from "../../fx/sound";
 import { Button } from "../components/Button";
 import { CardView } from "../components/CardView";
 import { Coins } from "../components/Coins";
+import { Tabs } from "../components/Tabs";
 import { usesReader } from "../match/assistive";
 import type { SideColours } from "../match/colours";
 import { outOfTen, Ratings } from "../match/foot/Ratings";
@@ -20,13 +21,16 @@ import { useMatchday, type Matchday, type Outcome } from "../match/matchday";
 import { Poster, posterColours } from "../match/Poster";
 import { posterFold, type Spread } from "../match/posterFold";
 import { Table, type TableClub } from "../match/Table";
+import { Progress } from "../objectives/Progress";
 import { flyCoins } from "../pack/coinFlight";
 import "../match/postmatch.css";
 
 const BEATS = [["star", "Homme du match"], ["notes", "Notes"], ["table", "Classement"]] as const;
+/** A last page when the match moved an objective. */
+const OBJECTIVES = ["objectives", "Objectifs"] as const;
 /** The board that closed the match (Slate.tsx), where the head comes from. */
 const BOARD: Spread = { top: 0.612, lean: 0.224, gap: 0, clubs: [[0.2, 0.52], [0.8, 0.52]], scale: 1.25, plate: [0.36, 1.35] };
-type Beat = (typeof BEATS)[number][0];
+type Beat = (typeof BEATS)[number][0] | (typeof OBJECTIVES)[0];
 
 /** The best player stays this long, then the ratings come, unless the player has touched something. */
 const STAR_MS = 4_200;
@@ -60,6 +64,7 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
   const report = useMemo(() => reportOf(day, result), [day, result]);
   const balance = useGame((s) => s.save.coins);
   const season = useGame((s) => s.save.season);
+  const beats: readonly (readonly [Beat, string])[] = outcome.objectives.length > 0 ? [...BEATS, OBJECTIVES] : BEATS;
   const [beat, setBeat] = useState<Beat>("star");
   const [touched, setTouched] = useState(false);
   const [folded, setFolded] = useState(reduce);
@@ -122,8 +127,8 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
   }, [beat, reduce]);
 
   const next = () => {
-    const at = BEATS.findIndex(([id]) => id === beat);
-    if (at < BEATS.length - 1) return show(BEATS[at + 1]![0]);
+    const at = beats.findIndex(([id]) => id === beat);
+    if (at < beats.length - 1) return show(beats[at + 1]![0]);
     go(useNav.getState().stack.length > 1 ? { t: "pop" } : { t: "tab", tab: "season" });
   };
   const [home, away] = result.score;
@@ -136,26 +141,12 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
         <b className="post-score display" aria-hidden="true">{home}<i>–</i>{away}</b>
       </Poster>
 
-      <div className="post-tabs" role="tablist" aria-label="Le match en détail">
-        {BEATS.map(([id, label]) => (
-          <button
-            key={id} type="button" role="tab" aria-selected={beat === id} className="post-tab"
-            onClick={() => {
-              if (beat === id) return;
-              haptic("selection");
-              show(id);
-            }}
-          >
-            {label}
-            {beat === id && <motion.i layoutId="page" className="post-tab-on" transition={spring.ui} />}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Le match en détail" tabs={beats} current={beat} onChoose={setBeat} className="post-tabs" />
 
       <div className="post-stage">
         <AnimatePresence mode="wait" initial={false}>
           <motion.section
-            key={beat} className="post-page" data-page={beat} role="tabpanel" aria-label={BEATS.find(([id]) => id === beat)![1]}
+            key={beat} className="post-page" data-page={beat} role="tabpanel" aria-label={beats.find(([id]) => id === beat)![1]}
             initial={{ opacity: beat === "star" ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: dur.fast }}
           >
@@ -172,6 +163,7 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
                 </div>
               </>
             )}
+            {beat === "objectives" && <Progress moves={outcome.objectives} />}
           </motion.section>
         </AnimatePresence>
       </div>

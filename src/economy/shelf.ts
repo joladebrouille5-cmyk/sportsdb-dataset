@@ -1,5 +1,6 @@
 /** What stands on the shelf of the store, and what it says of each pack. Pure functions. */
 import type { Save } from "../core/save";
+import { msUntilDayAfter } from "../core/time";
 import { RARITY_NAMES } from "../data/catalog";
 import type { Rarity } from "../data/types";
 import { classiquesToElite, freePackReady, PACKS, PITY, type PackDef, type PackId } from "./packs";
@@ -54,6 +55,21 @@ export function backInView(items: ShelfItem[], { key, pendingId }: { key: string
 }
 
 const atLeast = ({ rarity, count }: { rarity: Rarity; count: number }) => `au moins ${count} ${RARITY_NAMES[rarity]}`;
+
+/** A day and an hour of daylight saving: past this, the next free pack is not tomorrow's. */
+const TOMORROW_MS = 25 * 3_600_000;
+const dated = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
+/**
+ * What a claimed free pack says of the next one: the time left until it comes, or its date when the clock has been set
+ * back and it is further than tomorrow.
+ */
+export function freePackWait(freePackDay: string | null, now: Date): { ms: number } | { date: string } {
+  const ms = msUntilDayAfter(freePackDay, now);
+  if (ms <= TOMORROW_MS) return { ms };
+  const date = dated.format(new Date(now.getTime() + ms));
+  return { date: date.replace(/^1 /, "1er ") };
+}
 
 /** « 5 cartes, au moins 1 Or » */
 export function packContents({ size, min }: PackDef): string {

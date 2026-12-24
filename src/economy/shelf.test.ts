@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newSave, type Save } from "../core/save";
 import { classiquesToElite, freePackReady, PACKS, type PackId, type PendingPack } from "./packs";
-import { backInView, firstInView, packContents, packRates, packWarranty, shelfOf } from "./shelf";
+import { backInView, firstInView, packContents, packRates, packWarranty, shelfOf, freePackWait } from "./shelf";
 
 const noon = (d: number, h = 12, m = 0) => new Date(2026, 11, d, h, m);
 const waiting = (id: string, pack: PackId): PendingPack => ({ id, pack, cards: ["a"], best: "a", at: 0 });
@@ -126,5 +126,14 @@ describe("ce que dit le rayon", () => {
       "Au moins 1 Or par pack.", "Un Élite au plus tard au 15e pack : encore 15 au maximum.",
     ]);
     expect(packWarranty(PACKS.classique, 14)[1]).toBe("Un Élite au plus tard au 15e pack : c’est le prochain.");
+  });
+});
+
+describe("l'attente du pack du jour", () => {
+  const now = new Date(2027, 0, 6, 22, 0);
+  it("compte jusqu'à minuit le jour même, et donne la date quand l'horloge a reculé", () => {
+    expect(freePackWait("2027-01-06", now)).toEqual({ ms: 2 * 3_600_000 });
+    expect(freePackWait("2027-01-09", now)).toEqual({ date: "10 janvier" });
+    expect(freePackWait("2027-01-31", now)).toEqual({ date: "1er février" });
   });
 });

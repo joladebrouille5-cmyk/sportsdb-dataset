@@ -146,6 +146,8 @@ module.exports = {
   ...require("./scenarios-season.cjs")({ clubOf, teamSave }),
   // From a new player to a club with its team.
   ...require("./scenarios-first.cjs")(),
+  // The objectives and the mercato.
+  ...require("./scenarios-objectives.cjs")({ setSave, clubOf, teamSave }),
 
   // The home of the club. The video opens on its arrival (ten seconds), then goes through its states.
   hub: {
