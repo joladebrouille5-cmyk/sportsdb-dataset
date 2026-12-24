@@ -513,3 +513,9 @@ Task 23: fix round 1 reported (76de4ce, 888/888), checked for secrets and pushed
 Task 23: fix round 1/5 (7 addressed, 0 open; commits b69a39d..76de4ce)
 Task 23: minor (carried to T25): a team emptied by hand freezes the mercato (yesterday's offers stay on sale under today's clock)
 Task 23: complete (commits 8d7d478..76de4ce, review clean)
+Task 24: started, BASE 5de79ab, implementer dispatched
+Task 24: implementer reported DONE_WITH_CONCERNS (34d0e5b, a8bf86d, 2efa156, c61ff5a, e5c1c00; 904/904, tsc and build clean; first kick-off at 66 s); checked for secrets and pushed; review dispatched on 5de79ab..e5c1c00
+Task 24: review: approved, no Critical/Important; seven minors
+Task 24: minor (carried to T25): `replaceSave` race with a pause; second broken save overwrites the first; Android back on a reopened pre-match; « Premier match » tappable while invisible; `collectif` mark missed for good
+Task 24: minor (deferred): values outside the tokens in coach.css and save-sheets.css
+Task 24: complete (commits 5de79ab..e5c1c00, review clean)
