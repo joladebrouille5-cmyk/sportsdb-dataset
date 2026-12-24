@@ -715,6 +715,8 @@ module.exports = {
     prepare: (page) =>
       setSave(page, {
         ...teamSave(),
+        // A club that has played: before its first match the game reopens on the team.
+        stats: { matches: 3, wins: 2, goals: 5 },
         club: {
           name: "Racing Colmar",
           short: "COL",
