@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClubProfile } from "../../club/crest";
 import { exportSave, newSave, SAVE_VERSION, type Save } from "../../core/save";
-import { checkImport, freshStart, sameName } from "./saveActions";
+import { checkImport, freshStart, imported, sameName } from "./saveActions";
 
 const club: ClubProfile = {
   name: "Étoile d’Albi", short: "ALB", founded: 1,
@@ -26,6 +26,14 @@ describe("vérifier un texte à importer", () => {
   });
   it("refuse une sauvegarde sans club : elle ne remplacerait le tien par rien", () => {
     expect(checkImport(exportSave(newSave(5)))).toEqual({ ok: false, reason: "Cette sauvegarde n’a pas encore de club." });
+  });
+});
+
+describe("remplacer par une sauvegarde importée", () => {
+  it("garde de ce téléphone ce qui y a déjà été montré", () => {
+    const here = { ...newSave(1), seen: ["sauvegarde-abimee", "repere:tactique"] };
+    const next = imported(here, { ...save, seen: ["repere:tactique", "repere:decision"] });
+    expect(next).toEqual({ ...save, seen: ["sauvegarde-abimee", "repere:tactique", "repere:decision"] });
   });
 });
 

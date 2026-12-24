@@ -51,10 +51,11 @@
   z-index: 5;
 }
 
+/* Above the sheets (30): what a sheet's button answers is read over it. */
 .layers {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: 35;
   pointer-events: none;
 }
 

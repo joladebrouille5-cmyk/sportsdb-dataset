@@ -33,6 +33,9 @@ export function checkImport(text: string): ImportCheck {
   return { ok: true, save, club: save.club, cards: Object.keys(save.owned).length, coins: save.coins, division: save.division };
 }
 
+/** The save to write for an import: what this phone has already shown is not shown again. */
+export const imported = (here: Save, next: Save): Save => ({ ...next, seen: [...new Set([...here.seen, ...next.seen])] });
+
 /** A new game on the same phone: the settings and what has been read stay. */
 export const freshStart = (save: Save, now: number): Save => ({ ...newSave(now), settings: save.settings, seen: save.seen });
 

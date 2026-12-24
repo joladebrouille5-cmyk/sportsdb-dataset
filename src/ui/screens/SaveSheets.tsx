@@ -9,7 +9,7 @@ import { sound } from "../../fx/sound";
 import { Button } from "../components/Button";
 import { CrestView } from "../components/CrestView";
 import { Sheet } from "../components/Sheet";
-import { checkImport, freshStart, sameName, type ImportCheck } from "./saveActions";
+import { checkImport, freshStart, imported, sameName, type ImportCheck } from "./saveActions";
 import "./save-sheets.css";
 
 const figures = new Intl.NumberFormat("fr-FR");
@@ -43,7 +43,7 @@ export function useCopy() {
 
 export function ByHandSheet({ text, onClose }: { text: string | null; onClose(): void }) {
   return (
-    <Sheet open={text !== null} onClose={onClose} title="Copier à la main">
+    <Sheet open={text !== null} onClose={onClose} title="À la main">
       <p className="save-words">Le téléphone n’a pas voulu copier. Sélectionne tout le texte, puis copie-le.</p>
       <textarea className="save-text" readOnly value={text ?? ""} rows={6} aria-label="Sauvegarde" onFocus={(e) => e.target.select()} />
     </Sheet>
@@ -93,7 +93,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose(): void 
             </div>
           </div>
           <p className="save-words">Ce club remplacera {current} sur ce téléphone.</p>
-          <Button kind="primary" haptic="heavy" onPress={() => void restartOn(check.save)}>
+          <Button kind="primary" haptic="heavy" onPress={() => void restartOn(imported(useGame.getState().save, check.save))}>
             Remplacer mon club
           </Button>
           <Button kind="quiet" sfx="back" onPress={onClose}>
@@ -193,7 +193,7 @@ export function BrokenSaveNotice() {
   };
   return (
     <>
-      <Sheet open={started && broken !== null && !read} onClose={dismiss} title="Sauvegarde abîmée">
+      <Sheet open={started && broken !== null && !read} onClose={dismiss} title="Sauvegarde">
         <div className="save-form">
           <p className="save-words">Ta sauvegarde n’a pas pu être lue&nbsp;: elle est mise de côté, copie-la pour la garder.</p>
           <Button kind="secondary" onPress={() => void copy(broken!, "Ancienne sauvegarde copiée.")}>

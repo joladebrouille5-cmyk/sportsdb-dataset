@@ -173,11 +173,23 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         await there(page, ".onb");
         await page.waitForSelector(".sheet");
         await wait(smooth ? 2500 : 900);
+        const cut = await page.locator(".sheet-title-text").evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+        must(!cut, "le titre de la feuille est coupé");
         await shot("annonce");
         const kept = () => page.evaluate(() => localStorage.getItem("fc-save-broken"));
         must((await kept()) === broken, "la sauvegarde abîmée n'est pas mise de côté");
         await page.locator(".sheet .btn", { hasText: "Copier" }).tap();
         await wait(800);
+        const onTop = await page.locator(".layers-toast").evaluate((toast) => {
+          toast.style.pointerEvents = "auto";
+          toast.closest(".layers").style.pointerEvents = "auto";
+          const r = toast.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          toast.style.pointerEvents = toast.closest(".layers").style.pointerEvents = "";
+          return toast.contains(hit);
+        });
+        must(onTop, "le message de copie est caché par la feuille");
+        await shot("annonce-copiee");
         must((await page.evaluate(() => navigator.clipboard.readText())) === broken, "copie de la sauvegarde abîmée");
         await page.locator(".sheet-close").tap();
         await wait(800);
