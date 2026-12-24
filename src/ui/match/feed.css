@@ -4,7 +4,7 @@
   height: var(--feed-h);
 }
 .feed-band {
-  --slab: 132px;
+  --slab: 118px;
   position: absolute;
   inset: 0;
 }
@@ -27,7 +27,7 @@
   box-shadow: inset 0 -4px 0 var(--club-trim, var(--line));
 }
 .feed-band[data-side="none"] {
-  --slab: 150px;
+  --slab: 136px;
 }
 .feed-band[data-side="1"] .feed-slab {
   right: 0;
@@ -54,7 +54,7 @@
   left: auto;
 }
 .feed-player img {
-  height: min(186px, var(--limit, 186px));
+  height: min(178px, var(--limit, 178px));
   max-width: none;
   align-self: flex-start;
 }
@@ -98,14 +98,8 @@
 .feed-name {
   font-size: var(--fs-32);
 }
-.feed-name small {
-  margin-left: 7px;
-  font-family: var(--font-text);
-  font-size: var(--fs-13);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ivory-2);
+.feed-name[data-long] {
+  font-size: var(--fs-24);
 }
 .feed-text {
   font-size: var(--fs-13);

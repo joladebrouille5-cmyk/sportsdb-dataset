@@ -11,7 +11,8 @@
 .slate-half {
   position: absolute;
   inset: 0 0 0 -12%;
-  background: linear-gradient(rgb(6 18 15 / 0.42), rgb(6 18 15 / 0.42)), var(--club);
+  color: var(--club-ink);
+  background: var(--club);
   clip-path: polygon(0 0, 66% 0, 46% 100%, 0 100%);
 }
 .slate-half[data-side="1"] {
@@ -21,8 +22,8 @@
 .slate-word {
   position: relative;
   padding: var(--sp-8) var(--sp-24);
-  color: var(--ink);
-  background: var(--ivory);
+  color: var(--ivory);
+  background: var(--ink);
   font-size: var(--fs-48);
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
 }
@@ -33,6 +34,7 @@
   gap: var(--sp-16);
 }
 .slate-score b {
+  color: var(--club-ink);
   min-width: 0.7em;
   font-size: var(--fs-72);
   text-align: center;

@@ -5,64 +5,50 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* The club's colour: the whole picture, then what is left of it above the scorer. */
 .moment-slab {
   position: absolute;
-  top: 33%;
-  left: -6%;
-  width: 112%;
-  height: 218px;
+  inset: 0 -6% -60px;
   background: var(--club);
-  clip-path: polygon(0 34px, 100% 0, 100% calc(100% - 34px), 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 96px), 0 calc(100% - 40px));
 }
 .moment-slab::after {
   content: "";
   position: absolute;
   inset: 0;
-  clip-path: polygon(0 calc(100% - 9px), 100% calc(100% - 43px), 100% calc(100% - 34px), 0 100%);
+  clip-path: polygon(0 calc(100% - 50px), 100% calc(100% - 106px), 100% calc(100% - 96px), 0 calc(100% - 40px));
   background: var(--club-trim);
 }
-.moment-room {
-  position: absolute;
-  top: calc(33% + 18px);
-  left: var(--sp-12);
-  right: 0;
-  height: 178px;
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-}
 .moment-word {
+  position: absolute;
+  top: calc(var(--safe-top) + 84px);
+  left: var(--sp-12);
   color: var(--club-ink);
   font-size: var(--fs-stage);
   line-height: 0.86;
-  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 .moment-player {
   position: absolute;
-  top: calc(33% - 58px);
-  right: -14px;
-  height: 276px;
+  right: -22px;
+  bottom: 82px;
   display: grid;
-  align-items: end;
-  overflow: hidden;
-  clip-path: polygon(-20% 0, 100% 0, 100% calc(100% - 38px), 0 100%, -20% 100%);
 }
 .moment-player img {
-  height: min(276px, var(--limit, 220px));
+  height: min(292px, 41dvh, var(--limit, 220px));
   max-width: none;
 }
+/* The scorer stands behind his name. */
 .moment-plate {
   position: absolute;
-  top: calc(33% + 206px);
-  left: 0;
-  max-width: 92%;
+  inset: auto 0 0;
+  height: 96px;
   display: flex;
   align-items: center;
-  gap: var(--sp-12);
-  padding: var(--sp-12) 34px var(--sp-12) var(--sp-16);
+  gap: var(--sp-16);
+  padding: 14px var(--sp-16) 0;
   background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+  clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%);
 }
 .moment-minute {
   font-size: var(--fs-48);
@@ -90,7 +76,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: rgb(6 18 15 / 0.62);
+  background: rgb(6 18 15 / 0.55);
 }
 /* What wipes the picture before it cuts back to the centre circle. */
 .moment-wipe {
@@ -109,32 +95,32 @@
   background: var(--ink);
 }
 
-/* Against: short, narrow, from the other side. */
-.moment[data-kind="against"] .moment-slab {
-  top: 42%;
-  height: 112px;
-  clip-path: polygon(0 0, 100% 20px, 100% 100%, 0 calc(100% - 20px));
+/* Against: in the place of the band, and no word. */
+.moment:not([data-kind="for"]) .moment-slab {
+  inset: auto 0 0;
+  height: calc(var(--feed-h) + 20px);
+  clip-path: polygon(0 0, 100% 20px, 100% 100%, 0 100%);
 }
 .moment[data-kind="against"] .moment-slab::after {
   display: none;
 }
-.moment[data-kind="against"] .moment-player {
-  top: calc(42% - 54px);
-  right: auto;
-  left: 4px;
-  height: 160px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 calc(100% - 20px));
+.moment:not([data-kind="for"]) .moment-player {
+  bottom: 0;
+  height: calc(var(--feed-h) + 72px);
+  overflow: hidden;
 }
-.moment[data-kind="against"] .moment-player img {
-  height: min(220px, var(--limit, 220px));
-  align-self: start;
+.moment:not([data-kind="for"]) .moment-player img {
+  height: min(236px, var(--limit, 220px));
+}
+.moment[data-kind="against"] .moment-player {
+  right: auto;
+  left: -14px;
 }
 .moment[data-kind="against"] .moment-plate {
-  top: calc(42% + 22px);
-  right: var(--sp-16);
-  left: auto;
-  max-width: 62%;
-  padding: 0;
+  inset: auto var(--sp-16) 0 calc(44% + var(--sp-8));
+  height: var(--feed-h);
+  padding: 8px 0 0;
+  gap: var(--sp-12);
   color: var(--club-ink);
   background: none;
   clip-path: none;
@@ -143,31 +129,25 @@
   color: inherit;
 }
 
-/* Missed: a word alone, half as tall. */
+/* Missed: a word alone, in the same place. */
 .moment[data-kind="missed"] .moment-slab {
-  top: 40%;
-  height: 132px;
   background: var(--ink);
-  clip-path: polygon(0 20px, 100% 0, 100% calc(100% - 20px), 0 100%);
+  clip-path: polygon(0 20px, 100% 0, 100% 100%, 0 100%);
 }
 .moment[data-kind="missed"] .moment-slab::after {
-  clip-path: polygon(0 calc(100% - 6px), 100% calc(100% - 26px), 100% calc(100% - 20px), 0 100%);
+  clip-path: polygon(0 20px, 100% 0, 100% 6px, 0 26px);
   background: var(--club);
 }
-.moment[data-kind="missed"] .moment-room {
-  top: calc(40% + 24px);
-  height: 82px;
+.moment-room {
+  position: absolute;
+  inset: auto 0 calc((var(--feed-h) - 74px) / 2) var(--sp-16);
+  height: 78px;
+  overflow: hidden;
 }
 .moment[data-kind="missed"] .moment-word {
+  top: auto;
+  bottom: 0;
+  left: 0;
   color: var(--ivory);
   font-size: var(--fs-72);
-}
-.moment[data-kind="missed"] .moment-player {
-  top: calc(40% - 62px);
-  height: 176px;
-  clip-path: polygon(-20% 0, 100% 0, 100% calc(100% - 4px), -20% calc(100% - 10px));
-}
-.moment[data-kind="missed"] .moment-player img {
-  height: min(224px, var(--limit, 220px));
-  align-self: start;
 }

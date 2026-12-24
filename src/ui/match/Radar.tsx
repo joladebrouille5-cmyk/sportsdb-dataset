@@ -137,6 +137,8 @@ export const Radar = forwardRef<RadarHandle, RadarProps>(function Radar(props, h
     const standH = (standW * natural.h) / natural.w;
     photo.style.width = `${standW}px`;
     photo.style.height = `${standH}px`;
+    // The photo's own grass stays out of the picture.
+    photo.style.clipPath = `inset(0 0 ${((1 - day.ground.edge) * 100).toFixed(2)}% 0)`;
     photo.style.transformOrigin = `50% ${day.ground.edge * 100}%`;
 
     const grassEl = turf.current!.firstElementChild as HTMLElement;

@@ -28,8 +28,9 @@ export function Slate({ word, home, away, score }: { word: string; home: BugSide
       <motion.p className="slate-word display" {...rise(0.16)}>{word}</motion.p>
       <motion.div className="slate-score" {...rise(0.22)}>
         <CrestView crest={home.crest} size={76} />
-        <b className="display">{score[0]}</b>
-        <b className="display">{score[1]}</b>
+        {([home, away] as const).map(({ colours }, i) => (
+          <b key={i} className="display" style={{ "--club-ink": colours.ink } as CSSProperties}>{score[i]}</b>
+        ))}
         <CrestView crest={away.crest} size={76} />
       </motion.div>
     </div>

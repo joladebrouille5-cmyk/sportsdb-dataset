@@ -206,7 +206,7 @@ function Live({ day }: { day: Matchday }) {
     if (next === face.current) return;
     face.current = next;
     if (time.current) time.current.textContent = next;
-    if (head.current) head.current.style.transform = `translateX(${along(now)}%)`;
+    if (head.current) head.current.style.transform = `translateX(${along(now)}cqw)`;
   }, []);
 
   // --- The match itself, from the first whistle to the last ---
@@ -324,7 +324,7 @@ function Live({ day }: { day: Matchday }) {
         <div className="live-picture">
           <Radar ref={radar} day={day} boards={boards} paused={paused} onCue={onCue} onSpot={onSpot} onCut={onCut} onMinute={onMinute} />
         </div>
-        <Feed item={moment ? null : item} crests={crests} colours={colours} />
+        <Feed item={moment || decision ? null : item} crests={crests} colours={colours} />
         <div className="live-over" style={{ pointerEvents: "none" }}>
           {moment && <Moment key={moment.key} moment={moment} onDone={() => { onCut(); setMoment(null); }} />}
           <AnimatePresence>

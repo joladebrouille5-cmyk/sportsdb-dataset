@@ -3,7 +3,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--ink);
+  /* Past the mown grass, the grass still. */
+  background: linear-gradient(var(--ink) 18%, var(--turf-1) 18%);
 }
 .radar-stand {
   position: absolute;

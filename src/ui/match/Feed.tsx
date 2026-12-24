@@ -18,11 +18,8 @@ export interface Highlight {
   label: string;
   text: string;
   card: Card | null;
-  /** The player who leaves, for a change. */
-  out?: Card | null;
   /** The card shown by the referee. */
   shown?: "jaune" | "rouge";
-  big?: boolean;
 }
 
 /**
@@ -48,7 +45,7 @@ function Band({ item, crests, colours, reduce }: {
   item: Highlight; crests: [Crest, Crest]; colours: [SideColours, SideColours]; reduce: boolean;
 }) {
   const limit = useNaturalLimit();
-  const { side, card, out, text, label, min, shown } = item;
+  const { side, card, text, label, min, shown } = item;
   // Each club speaks from its own edge of the screen.
   const from = side === 1 ? 1 : -1;
   const club = side === null ? undefined : { "--club": colours[side].main, "--club-ink": colours[side].ink, "--club-trim": colours[side].trim };
@@ -84,9 +81,8 @@ function Band({ item, crests, colours, reduce }: {
           <span className="feed-label">{label}</span>
         </motion.p>
         {card && (
-          <motion.p className="feed-name display display-line" {...rise(0.16)}>
+          <motion.p className="feed-name display display-line" data-long={card.short.length > 11 || undefined} {...rise(0.16)}>
             {card.short}
-            {out && <small>remplace {out.short}</small>}
           </motion.p>
         )}
         <motion.p className="feed-text" data-alone={!card || undefined} {...rise(0.2)}>{text}</motion.p>

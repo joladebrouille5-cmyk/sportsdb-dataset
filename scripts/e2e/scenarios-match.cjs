@@ -53,7 +53,7 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         await wait(700);
         await shot("but-contre");
         await until(page, '.moment[data-kind="missed"]');
-        await wait(650);
+        await wait(380);
         await shot("penalty-manque");
         await until(page, ".decision");
         await wait(1300);

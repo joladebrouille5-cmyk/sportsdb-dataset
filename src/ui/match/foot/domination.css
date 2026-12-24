@@ -9,6 +9,7 @@
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   height: 34px;
+  container-type: inline-size;
 }
 .domination-line::before {
   content: "";
@@ -39,11 +40,12 @@
   width: 1px;
   background: var(--ivory-3);
 }
-/* The playhead: as wide as the line, so that a share of itself is a share of the match. */
+/* The playhead, moved in shares of the line (cqw). */
 .domination-head {
   position: absolute;
-  inset: -3px 0;
-  border-left: 2px solid var(--ivory);
+  inset: -3px auto -3px -1px;
+  width: 2px;
+  background: var(--ivory);
 }
 /* A goal: the ball, on the side of who scored. A red card: the card. */
 .domination-mark {

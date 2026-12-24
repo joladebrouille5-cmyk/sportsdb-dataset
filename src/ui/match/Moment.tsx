@@ -53,28 +53,41 @@ export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }
         return;
       }
       if (kind === "for") {
-        const { chars } = new SplitText(q(".moment-word"), { type: "chars", aria: "none" });
-        tl.fromTo(q(".moment-slab"), { xPercent: -112 }, { xPercent: 0, duration: 0.3, ease: "power4.out" }, 0)
-          .fromTo(chars, { yPercent: 118, rotate: 5 }, { yPercent: 0, rotate: 0, duration: 0.46, stagger: 0.075, ease: "back.out(1.7)" }, 0.07)
-          .fromTo(q(".moment-player"), { xPercent: 86 }, { xPercent: 0, duration: 0.6, ease: "expo.out" }, 0.24)
-          .to(q(".moment-player"), { x: -14, duration: total - 0.8, ease: "none" }, 0.8)
-          .fromTo(q(".moment-plate"), { xPercent: -106 }, { xPercent: 0, duration: 0.42, ease: "power4.out" }, 0.46)
-          .to(q(".moment-word"), { scale: 1.05, duration: total, ease: "none", transformOrigin: "0% 100%" }, 0)
+        // First the word alone, over the whole picture; then it goes up and leaves the picture to the scorer.
+        const [w, h] = [el.clientWidth, el.clientHeight];
+        const word = q<HTMLElement>(".moment-word")[0]!;
+        const [plate] = q<HTMLElement>(".moment-plate");
+        const [player] = q<HTMLElement>(".moment-player");
+        const top = word.offsetTop;
+        const alone = (w - 2 * word.offsetLeft) / word.offsetWidth;
+        const bust = h - plate!.offsetHeight - player!.offsetHeight;
+        const beside = Math.min(alone, Math.max(0.6, (bust + player!.offsetHeight * 0.24 - top) / word.offsetHeight));
+        const band = top + word.offsetHeight * beside + 18;
+        const turn = total * 0.31;
+        const { chars } = new SplitText(word, { type: "chars", aria: "none" });
+        gsap.set(word, { transformOrigin: "0% 0%" });
+        tl.fromTo(q(".moment-slab"), { xPercent: -112 }, { xPercent: 0, duration: 0.26, ease: "power4.out" }, 0)
+          .set(word, { scale: alone, y: (h - word.offsetHeight * alone) / 2 - top + 16 }, 0)
+          .fromTo(chars, { yPercent: 130, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 0.42, stagger: 0.08, ease: "back.out(1.6)" }, 0.08)
           .call(() => {
-            const { clientWidth: w, clientHeight: h } = el;
             const colors = [colours.main, colours.trim, colours.ink];
-            burst(w * 0.12, h * 0.36, { count: 70, colors, power: 1.25 });
-            burst(w * 0.9, h * 0.3, { count: 70, colors, power: 1.25 });
-          }, undefined, 0.3)
+            burst(w * 0.12, h * 0.3, { count: 70, colors, power: 1.25 });
+            burst(w * 0.9, h * 0.24, { count: 70, colors, power: 1.25 });
+          }, undefined, 0.24)
+          .to(word, { scale: beside, y: 0, duration: 0.44, ease: "expo.inOut" }, turn)
+          .to(q(".moment-slab"), { y: band - h, duration: 0.44, ease: "expo.inOut" }, turn)
+          .fromTo(q(".moment-player"), { xPercent: 104 }, { xPercent: 0, duration: 0.6, ease: "expo.out" }, turn + 0.2)
+          .to(q(".moment-player"), { x: -12, duration: Math.max(0.2, total - turn - 0.8), ease: "none" }, turn + 0.8)
+          .fromTo(q(".moment-plate"), { yPercent: 104 }, { yPercent: 0, duration: 0.4, ease: "power4.out" }, turn + 0.14)
           .fromTo(q(".moment-wipe"), { xPercent: -130 }, { xPercent: 0, duration: 0.3, ease: "power2.in" }, total - 0.3)
           .set(all, { autoAlpha: 0 }, total)
           .to(q(".moment-wipe"), { xPercent: 130, duration: 0.34, ease: "power2.out" }, total + 0.02);
       } else if (kind === "against") {
         // No slide, no bounce: it is there, then the picture is cut.
         tl.fromTo(q(".moment-dim"), { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0)
-          .fromTo(q(".moment-slab"), { xPercent: 104 }, { xPercent: 0, duration: 0.2, ease: "power3.out" }, 0.22)
-          .fromTo(q(".moment-player"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.4)
-          .fromTo(q(".moment-plate"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.4)
+          .fromTo(q(".moment-slab"), { yPercent: 104 }, { yPercent: 0, duration: 0.2, ease: "power3.out" }, 0.22)
+          .fromTo(q(".moment-player"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.38)
+          .fromTo(q(".moment-plate"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.38)
           .set(all, { autoAlpha: 0 }, total - 0.09)
           .set(q(".moment-cut"), { autoAlpha: 1 }, total - 0.09)
           .set(q(".moment-cut"), { autoAlpha: 0 }, total + 0.06);
@@ -97,12 +110,14 @@ export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }
     <div ref={root} className="moment" data-kind={kind} style={style} data-bleed="" aria-hidden="true">
       <i className="moment-dim" />
       <i className="moment-slab" />
-      {kind !== "against" && (
+      {kind === "missed" ? (
         <span className="moment-room" data-bleed="">
           <b className="moment-word display">{word}</b>
         </span>
+      ) : (
+        kind === "for" && <b className="moment-word display">{word}</b>
       )}
-      <span className="moment-player">
+      <span className="moment-player" data-bleed="">
         {card ? <img src={card.imgHi ?? card.img} alt="" draggable={false} {...limit} /> : <CrestView crest={crest} size={150} />}
       </span>
       {kind !== "missed" && (

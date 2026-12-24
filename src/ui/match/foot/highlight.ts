@@ -18,7 +18,7 @@ export function highlightOf(event: Told, cast: Map<string, Card>): Omit<Highligh
   switch (event.t) {
     case "goal":
       return {
-        ...about, card: of(event.scorer), big: true,
+        ...about, card: of(event.scorer),
         label: event.kind === "csc" ? "But contre son camp" : event.kind === "penalty" ? "But sur penalty" : "But",
         // The scorer of an own goal plays for the others.
         side: event.kind === "csc" ? (side === 0 ? 1 : 0) : side,
@@ -30,7 +30,7 @@ export function highlightOf(event: Told, cast: Map<string, Card>): Omit<Highligh
     case "injury":
       return { ...about, card: of(event.player), label: "Blessure" };
     case "sub":
-      return { ...about, card: of(event.in), label: "Changement", out: of(event.out) };
+      return { ...about, card: of(event.in), label: "Changement" };
     case "plan":
       return { ...about, label: "Consigne" };
     case "whistle":

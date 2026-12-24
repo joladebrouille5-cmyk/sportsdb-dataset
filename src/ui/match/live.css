@@ -1,6 +1,6 @@
 /* The match, live: the picture above, one moment at a time under it, the line of the match, two buttons. */
 .live {
-  --feed-h: clamp(112px, 17dvh, 146px);
+  --feed-h: clamp(118px, 17dvh, 146px);
   position: absolute;
   inset: 0;
   display: flex;
