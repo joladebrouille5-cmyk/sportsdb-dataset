@@ -74,7 +74,18 @@ module.exports = ({ clubOf, teamSave }) => {
         dev: true,
         ready: ".hub",
         saves: () => ({ "Racing Colmar": save() }),
-        watches: [{ label: "l'arrivée sur la saison", enter: (page) => open(page, { played: 5 }), ms: 4000 }],
+        watches: [
+          { label: "l'arrivée sur la saison", enter: (page) => open(page, { played: 5 }), ms: 4000 },
+          {
+            label: "la cérémonie de montée",
+            enter: async (page) => {
+              await seed(page, { played: 10, rank: 1 });
+              await page.evaluate(() => window.__fc.go({ t: "push", s: { id: "seasonEnd" } }));
+              await page.waitForSelector('main[data-phase="there"] .end', { timeout: 15_000 });
+            },
+            ms: 5000,
+          },
+        ],
       },
       async run({ page, shot, wait, smooth }) {
         await open(page, { played: 0 });

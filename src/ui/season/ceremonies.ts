@@ -51,7 +51,7 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
   const settle = (at: number, seconds = 0.6) => {
     tl.addLabel("settle", at).to(head!, { height: low, duration: seconds, ease: "expo.inOut" }, at);
     for (const { el } of alone) tl.to(el, { scale: 1, y: 0, duration: seconds, ease: "expo.inOut" }, at);
-    tl.call(done, undefined, at + seconds * 0.8).set(head!, { clearProps: "height" }, at + seconds);
+    tl.call(done, undefined, at + seconds * 0.6).set(head!, { clearProps: "height" }, at + seconds);
   };
   const { chars } = new SplitText(word!, { type: "chars", aria: "none" });
   tl.set(head!, { height: full }, 0);
