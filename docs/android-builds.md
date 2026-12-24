@@ -8,8 +8,8 @@ npm run android      # GRADLE=/chemin/vers/gradle npm run android pour un autre 
 
 | fichier | pour quoi | appli installée |
 |---|---|---|
-| `MultiSportTCG-perso-<version>.apk` | à installer directement sur ton téléphone | « Multi-Sport perso » (`com.multisport.tcg.perso`) |
-| `MultiSportTCG-playstore-<version>.aab` | à envoyer dans la Google Play Console | « Multi-Sport TCG » (`com.multisport.tcg`) |
+| `FCOmnisport-perso-<version>.apk` | à installer directement sur ton téléphone | « FC Omnisport perso » (`com.multisport.tcg.perso`) |
+| `FCOmnisport-playstore-<version>.aab` | à envoyer dans la Google Play Console | « FC Omnisport » (`com.multisport.tcg`) |
 
 Outils : Node 22 ou plus, JDK 21, SDK Android 36. La CLI Capacitor reste en 8.x : la 9.x exige Node 24 et refuse
 de démarrer sur Node 22 (`The Capacitor CLI requires NodeJS >=24.0.0`) ; on la passera en 9.x quand les machines de
@@ -59,7 +59,7 @@ bonnes clés :
 | perso | CN=Multi-Sport TCG perso | `91:EC:A5:F6:C4:2F:9E:D9:22:59:CC:D7:A4:B7:ED:E5:3F:65:65:67:90:63:16:BA:9B:4B:95:8B:C7:80:BF:90` |
 | upload | CN=Multi-Sport TCG upload | `AE:6F:0A:BF:15:83:A7:8C:5A:F1:7F:54:83:CB:0F:80:34:2D:17:C2:E8:D1:A6:F1:4F:9B:38:00:A7:B0:81:80` |
 
-Vérifier un fichier : `scripts/android-keys.sh verify builds/MultiSportTCG-perso-<version>.apk perso` (ou un `.aab`
+Vérifier un fichier : `scripts/android-keys.sh verify builds/FCOmnisport-perso-<version>.apk perso` (ou un `.aab`
 avec `upload`).
 
 Si une clé est perdue :

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the two Android files of each release (see docs/android-builds.md):
-#   builds/MultiSportTCG-perso-<version>.apk      to install on your phone (separate app "Multi-Sport perso")
-#   builds/MultiSportTCG-playstore-<version>.aab  to upload to the Google Play Console
+#   builds/FCOmnisport-perso-<version>.apk      to install on your phone (separate app "FC Omnisport perso")
+#   builds/FCOmnisport-playstore-<version>.aab  to upload to the Google Play Console
 #
 #   npm run android            (GRADLE=/path/to/gradle npm run android to use another Gradle than the wrapper)
 #   npm run android:keys -- chemin/vers/cles-android-multisport.zip     first, on a machine without the keys
@@ -17,7 +17,7 @@ KEYS_SH="$ROOT/scripts/android-keys.sh"
 
 test_key=""
 if [ -f android/keys/signing.properties ]; then
-  "$KEYS_SH" check || { echo "Arrêt : android/keys/ ne contient pas les clés de Multi-Sport TCG." >&2; exit 1; }
+  "$KEYS_SH" check || { echo "Arrêt : android/keys/ ne contient pas les clés du jeu." >&2; exit 1; }
 elif [ "${CLE_DE_TEST:-}" = 1 ]; then
   echo "CLE_DE_TEST=1 : APK signé avec la clé de test de cette machine. Il ne s'installera pas par-dessus l'appli"
   echo "perso déjà sur un téléphone ; pas de fichier Play Store."
@@ -46,20 +46,20 @@ else
 fi
 
 apk=$(ls app/build/outputs/apk/perso/*.apk)
-version=$(basename "$apk" | sed -E 's/^MultiSportTCG-(.*)-perso\.apk$/\1/')
+version=$(basename "$apk" | sed -E 's/^FCOmnisport-(.*)-perso\.apk$/\1/')
 mkdir -p "$ROOT/builds"
 if [ -n "$test_key" ]; then
-  out="$ROOT/builds/MultiSportTCG-perso-$version-CLE-DE-TEST.apk"
+  out="$ROOT/builds/FCOmnisport-perso-$version-CLE-DE-TEST.apk"
   cp "$apk" "$out"
   echo "Version $version (clé de test, à ne pas envoyer) :"
   ls -l "$out"
   exit 0
 fi
 aab=$(ls app/build/outputs/bundle/release/*.aab)
-cp "$apk" "$ROOT/builds/MultiSportTCG-perso-$version.apk"
-cp "$aab" "$ROOT/builds/MultiSportTCG-playstore-$version.aab"
+cp "$apk" "$ROOT/builds/FCOmnisport-perso-$version.apk"
+cp "$aab" "$ROOT/builds/FCOmnisport-playstore-$version.aab"
 # last guard: each file is signed with the key its destination expects
-"$KEYS_SH" verify "$ROOT/builds/MultiSportTCG-perso-$version.apk" perso
-"$KEYS_SH" verify "$ROOT/builds/MultiSportTCG-playstore-$version.aab" upload
+"$KEYS_SH" verify "$ROOT/builds/FCOmnisport-perso-$version.apk" perso
+"$KEYS_SH" verify "$ROOT/builds/FCOmnisport-playstore-$version.aab" upload
 echo "Version $version :"
-ls -l "$ROOT/builds/MultiSportTCG-perso-$version.apk" "$ROOT/builds/MultiSportTCG-playstore-$version.aab"
+ls -l "$ROOT/builds/FCOmnisport-perso-$version.apk" "$ROOT/builds/FCOmnisport-playstore-$version.aab"

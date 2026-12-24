@@ -118,10 +118,10 @@ Le jeu est empaqueté avec [Capacitor](https://capacitorjs.com) (dossier `androi
 
 ```bash
 npm install
-npm run android     # → builds/MultiSportTCG-perso-<version>.apk et builds/MultiSportTCG-playstore-<version>.aab
+npm run android     # → builds/FCOmnisport-perso-<version>.apk et builds/FCOmnisport-playstore-<version>.aab
 ```
 
-- **APK perso** : appli « Multi-Sport perso », à installer directement sur ton téléphone. Elle a son propre identifiant,
+- **APK perso** : appli « FC Omnisport perso », à installer directement sur ton téléphone. Elle a son propre identifiant,
   elle ne bloque donc ni la version Play Store ni d'anciens APK de test.
 - **AAB Play Store** : à envoyer dans la Google Play Console.
 
