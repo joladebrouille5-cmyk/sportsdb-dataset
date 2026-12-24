@@ -84,14 +84,14 @@
  */
 .end-half[data-side="1"] {
   background: color-mix(in srgb, var(--club) 76%, var(--ink));
-  clip-path: polygon(102% 0, 104% 0, 104% 100%, 70% 100%);
+  clip-path: polygon(102% 0, 104% 0, 104% 100%, 88% 100%);
 }
 .end-half[data-side="1"]::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--club-trim);
-  clip-path: polygon(102% 0, calc(102% + 9px) 0, calc(70% + 9px) 100%, 70% 100%);
+  clip-path: polygon(102% 0, calc(102% + 9px) 0, calc(88% + 9px) 100%, 88% 100%);
 }
 .end[data-kind="up"] .end-group {
   color: var(--club-ink);
@@ -185,7 +185,7 @@
 /* The number of the new division, stamped under the word. */
 .end-stamp {
   position: absolute;
-  top: 56%;
+  top: 53%;
   left: 0;
   right: 0;
   display: grid;
@@ -334,4 +334,20 @@
 }
 .end[data-still] .end-head::after {
   content: none !important;
+}
+
+/* A short screen: the stamped number leaves the staircase its room. */
+@media (max-height: 760px) {
+  .end-stamp {
+    top: 52%;
+  }
+  .end-stamp span {
+    font-size: var(--fs-24);
+  }
+  .end-stamp b {
+    font-size: calc(var(--fs-stage) * 0.72);
+  }
+  .end-stairs {
+    height: 96px;
+  }
 }

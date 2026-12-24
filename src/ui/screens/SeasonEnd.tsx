@@ -18,8 +18,10 @@ import { Table, type TableClub } from "../match/Table";
 import { flyCoins } from "../pack/coinFlight";
 import { ceremony } from "../season/ceremonies";
 import { DivisionBadge } from "../season/DivisionBadge";
+import { Ordinal } from "../season/Ordinal";
 import { Rewards } from "../season/Rewards";
-import { closingLine, ordinal, verdictOf, zonesOf, type Verdict } from "../season/seasonView";
+import { Record, Stairs } from "../season/Story";
+import { closingLine, verdictOf, zonesOf, type Verdict } from "../season/seasonView";
 import "./season-end.css";
 
 const WORDS: Record<Verdict, string> = { title: "Champion", up: "Montée", stay: "Maintien", down: "Relégation" };
@@ -84,9 +86,11 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
     if (!entered) return;
     sound.ambience("stadium", 900);
     sound.swell(kind === "down" ? 0.5 : kind === "stay" ? 0.8 : 1.3, 1_200);
+    // With motion reduced there is no ceremony to carry its sounds: one says how the season ends.
+    if (reduce) sound.play(kind === "title" || kind === "up" ? "levelup" : "whistle_end");
     show.current?.play();
     return () => sound.ambience(null, 900);
-  }, [entered, kind]);
+  }, [entered, kind, reduce]);
 
   // A tap goes to the end of the ceremony.
   const skip = () => {
@@ -128,6 +132,12 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
             {[0, 1].map((i) => <i key={i} className={kind === "up" ? "end-half" : "end-banner"} data-side={i} />)}
           </div>
         )}
+        {kind !== "title" && (
+          <>
+            <Record row={rows.find((r) => r.club === "user")!} />
+            <Stairs from={season.division} to={division} crest={club.crest} />
+          </>
+        )}
         <div className="end-group">
           <div className="end-crest">
             <CrestView crest={club.crest} size={76} label="Blason du club" />
@@ -147,7 +157,7 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
                   </>
                 )}
               </span>
-              <b className="display">{ordinal(outcome.rank)} de Division {season.division}</b>
+              <b className="display"><Ordinal rank={outcome.rank} /> de Division {season.division}</b>
             </p>
             <p className="end-line">{closingLine(kind, season.division)}</p>
           </div>

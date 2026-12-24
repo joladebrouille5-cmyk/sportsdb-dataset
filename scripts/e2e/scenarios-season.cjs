@@ -39,7 +39,7 @@ module.exports = ({ clubOf, teamSave }) => {
   /** The end of a season on screen, from the act to the review. */
   const ceremony = (options, extra = {}) => ({
     ...hub,
-    save: () => save(),
+    save: () => (extra.crest ? { ...save(), club: clubOf("Racing Colmar", extra.crest) } : save()),
     async run({ page, shot, wait, smooth }) {
       await seed(page, { played: 10, ...options });
       await page.evaluate(() => window.__fc.go({ t: "push", s: { id: "seasonEnd" } }));
@@ -154,7 +154,10 @@ module.exports = ({ clubOf, teamSave }) => {
       },
     },
     "season-end": ceremony({ rank: 1, division: 10 }, { next: true }),
-    "season-stay": ceremony({ rank: 3, division: 6 }, { stampAt: 0 }),
+    // The two ends of the range of club colours: a pale one and a very dark one.
+    "season-end-ivory": ceremony({ rank: 1, division: 6 }, { crest: { c1: "#f7f5f0", c2: "#0b1f4d", c3: "#0b1f4d" } }),
+    "season-end-black": ceremony({ rank: 2, division: 3 }, { crest: { c1: "#121212", c2: "#ffd100", c3: "#f7f5f0" } }),
+    "season-stay": ceremony({ rank: 3, division: 6 }, { stampAt: 1500 }),
     "season-down": ceremony({ rank: 6, division: 8 }),
     "season-title": ceremony({ rank: 1, division: 1 }),
     // What video.cjs films: the last round is over, the table, then the promotion and the next season.

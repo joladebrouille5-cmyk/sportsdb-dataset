@@ -15,7 +15,7 @@ import { sound } from "../../fx/sound";
 import { Backdrop } from "../components/Backdrop";
 import { Button } from "../components/Button";
 import { CrestView } from "../components/CrestView";
-import { ordinal } from "../season/seasonView";
+import { Ordinal } from "../season/Ordinal";
 import { TopBar } from "../components/TopBar";
 import { HubSections } from "./HubSections";
 import { useNaturalLimit } from "./naturalLimit";
@@ -91,7 +91,7 @@ function SeasonLine() {
   return (
     <p className="hub-season display">
       <span>Division {season.division}</span>
-      {rank > 0 && <span className="hub-rank">{ordinal(rank)}</span>}
+      {rank > 0 && <span className="hub-rank"><Ordinal rank={rank} /></span>}
     </p>
   );
 }

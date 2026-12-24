@@ -31,13 +31,16 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
   const full = root.clientHeight;
   const low = head!.offsetHeight;
   // Read before anything is transformed. The two grow, the small print keeps its size: each moves to make room.
-  // Between the banners of a title, the word has less room.
-  const room = kind === "title" ? root.clientWidth * 0.68 : root.clientWidth - 40;
-  const big = Math.min(WORD_ALONE, room / word!.offsetWidth);
-  const crestMore = crest!.offsetHeight * (CREST_ALONE - 1);
+  // Between the banners of a title, the word has less room; of a promotion too, short of the stripe on the right.
+  const room = kind === "title" ? root.clientWidth * 0.68 : kind === "up" ? root.clientWidth * 0.74 : root.clientWidth - 40;
+  // A short screen has a promotion to fit between the season told and the number stamped: both grow less.
+  const tight = kind === "up" && full < 760;
+  const crestAlone = tight ? 1.3 : CREST_ALONE;
+  const big = Math.min(tight ? 1.45 : WORD_ALONE, room / word!.offsetWidth);
+  const crestMore = crest!.offsetHeight * (crestAlone - 1);
   const wordMore = word!.offsetHeight * (big - 1);
   const alone = [
-    { el: crest!, scale: CREST_ALONE, y: -wordMore / 2 },
+    { el: crest!, scale: crestAlone, y: -wordMore / 2 },
     { el: word!, scale: big, y: crestMore / 2 },
     { el: under!, scale: 1, y: (crestMore + wordMore) / 2 },
     // The line of a season that changes nothing stays under the word.
@@ -49,19 +52,39 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
   const flakes = (at: number, x: number, y: number, count: number, power: number) => tl.call(() => burst(x, y, count, power), undefined, at);
   /** The head goes up, the words come back to their size, the rest of the screen follows. */
   const settle = (at: number, seconds = 0.6) => {
+    tl.to(q(".end-extra"), { opacity: 0, duration: 0.2 }, at);
     tl.addLabel("settle", at).to(head!, { height: low, duration: seconds, ease: "expo.inOut" }, at);
     for (const { el } of alone) tl.to(el, { scale: 1, y: 0, duration: seconds, ease: "expo.inOut" }, at);
     tl.call(done, undefined, at + seconds * 0.6).set(head!, { clearProps: "height" }, at + seconds);
   };
   const { chars } = new SplitText(word!, { type: "chars", aria: "none" });
+  const marks = q(".end-record li");
+  const [marker] = q<HTMLElement>(".end-marker");
+  /**
+   * The season is told match by match, the staircase rises, then the crest goes to its step: `move` tells how. A crest
+   * that changes division starts on the step it leaves.
+   */
+  const story = (at: number, beat: number, go: number, move: (to: gsap.core.Timeline, x: number, y: number) => void) => {
+    tl.fromTo(marks, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3, stagger: beat, ease: "power2.out" }, at)
+      .fromTo(q(".end-record p"), { opacity: 0 }, { opacity: 1, duration: 0.4 }, at + beat * 10)
+      .fromTo(q(".end-stairs li"), { scaleY: 0, transformOrigin: "bottom" }, { scaleY: 1, duration: 0.4, stagger: 0.04, ease: "power3.out" }, at);
+    const from = q<HTMLElement>(".end-stairs li[data-from]")[0]!;
+    const to = marker!.parentElement!;
+    const hop = gsap.timeline();
+    move(hop, from.offsetLeft - to.offsetLeft, to.offsetHeight - from.offsetHeight);
+    tl.add(hop, go);
+  };
   tl.set(head!, { height: full }, 0);
   for (const { el, scale, y } of alone) tl.set(el, { scale, y }, 0);
   const [crestY, underY] = [alone[0]!.y, alone[2]!.y];
   if (kind === "up") {
-    // Higher than the middle: the number comes under.
-    tl.set(q(".end-group"), { y: -full * 0.17 }, 0)
+    // Higher than the middle, to leave the number its place under, but clear of the season told above.
+    const record = q<HTMLElement>(".end-record")[0]!;
+    const scaled = under!.offsetTop + under!.offsetHeight - crest!.offsetTop + crestMore + wordMore;
+    const lift = Math.min(0, record.offsetTop + record.offsetHeight + 8 - (full - scaled) / 2);
+    tl.set(q(".end-group"), { y: lift }, 0)
       .fromTo(q(".end-half"), { xPercent: (i: number) => (i ? 104 : -104) }, { xPercent: 0, duration: 0.42, ease: "power4.out" }, 0)
-      .fromTo(crest!, { scale: CREST_ALONE * 3, opacity: 0 }, { scale: CREST_ALONE, opacity: 1, duration: 0.42, ease: "power3.in" }, 0.2)
+      .fromTo(crest!, { scale: crestAlone * 3, opacity: 0 }, { scale: crestAlone, opacity: 1, duration: 0.42, ease: "power3.in" }, 0.2)
       .fromTo(q(".end-group"), { x: 0 }, { x: 7, duration: 0.05, yoyo: true, repeat: 3 }, 0.62)
       .fromTo(chars, { yPercent: 130, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.42, stagger: 0.06, ease: "back.out(2)" }, 0.72)
       .fromTo(q(".end-under"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.55)
@@ -72,6 +95,11 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
       .fromTo(q(".end-stamp-new"), { scale: 3.4, opacity: 0, rotate: -9 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.3, ease: "power4.in" }, 1.92)
       .fromTo(q(".end-stamp"), { y: 0 }, { y: 12, duration: 0.05, yoyo: true, repeat: 1 }, 2.22)
       .to(q(".end-stamp"), { scale: 0.6, opacity: 0, duration: 0.3, ease: "power2.in" }, 3.25);
+    story(0.9, 0.09, 2.35, (hop, x, y) => {
+      hop.fromTo(marker!, { x }, { x: 0, duration: 0.6, ease: "power1.inOut" }, 0)
+        .fromTo(marker!, { y }, { y: -22, duration: 0.36, ease: "power2.out" }, 0)
+        .to(marker!, { y: 0, duration: 0.24, ease: "power2.in" }, 0.36);
+    });
     say("reveal_impact", 0.6);
     say("goal_roar", 0.7, 0.9);
     say("levelup", 2.2);
@@ -107,19 +135,34 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
       .fromTo(word!, { clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0% -10% 0)", duration: 0.7, ease: "power2.inOut" }, 0.5)
       .fromTo(q(".end-rule"), { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "power2.inOut" }, 0.7)
       .fromTo(q(".end-under"), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.1);
+    // The crest leaves its step, and comes back down on it.
+    story(0.7, 0.11, 1.9, (hop) => {
+      hop.to(marker!, { y: -18, duration: 0.35, ease: "power2.out" })
+        .to(marker!, { y: 0, duration: 0.3, ease: "bounce.out" });
+    });
     say("whistle_end", 0.15, 0.7);
+    say("swap", 2.35, 0.7);
     feel("light", 0.5);
-    settle(1.9, 0.8);
+    feel("medium", 2.4);
+    settle(3.2, 0.8);
   } else {
     // Everything goes down, slowly: the lights, the crest, the number.
     tl.fromTo(q(".end-ground img"), { filter: "saturate(1) brightness(0.8)" }, { filter: "saturate(0.05) brightness(0.3)", duration: 2.2, ease: "power1.inOut" }, 0)
       .fromTo(crest!, { y: crestY - 46, opacity: 0 }, { y: crestY, opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0.2)
       .fromTo(chars, { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.05 }, 0.8)
       .fromTo(under!, { opacity: 0, y: underY - 14 }, { opacity: 1, y: underY, duration: 0.7, ease: "power2.out" }, 1.7);
+    // It hangs on the edge of its step, then drops to the one below.
+    story(1, 0.13, 2.4, (hop, x, y) => {
+      hop.fromTo(marker!, { x, y }, { x: x * 0.7, y: y - 8, duration: 0.55, ease: "power1.inOut" })
+        .to(marker!, { x: 0, duration: 0.5, ease: "none" })
+        .to(marker!, { y: 0, duration: 0.5, ease: "bounce.out" }, "<");
+    });
     say("whistle_end", 0.1, 0.6, 0.9);
+    say("reveal_impact", 3.2, 0.4, 0.6);
+    feel("heavy", 3.2);
     say("swap", 1.75, 0.6, 0.7);
     feel("medium", 0.8);
-    settle(2.9, 0.8);
+    settle(4.2, 0.8);
   }
   return tl;
 }
