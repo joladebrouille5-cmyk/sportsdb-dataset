@@ -10,6 +10,13 @@
   right: var(--sp-16);
   text-shadow: none;
 }
+/* The lists would keep the browser's own indent, and stand aside of the crest. */
+.end-record ol,
+.end-stairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .end[data-kind="up"] .end-extra {
   --story-ink: var(--club-ink);
   --story-ground: var(--club);
@@ -107,4 +114,31 @@
   line-height: 0;
   text-transform: none;
   vertical-align: 0.55em;
+}
+
+/* A title: the season told between the two banners, and under the verdict the cup, which is won. */
+.end[data-kind="title"] .end-record {
+  left: calc(13% + var(--sp-8));
+  right: calc(13% + var(--sp-8));
+  text-align: center;
+  text-wrap: balance;
+}
+.end[data-kind="title"] .end-record ol {
+  gap: 2px;
+}
+.end-cup {
+  bottom: calc(var(--safe-bottom) + var(--sp-12));
+  display: grid;
+  justify-items: center;
+}
+.end-cup svg {
+  height: clamp(150px, 27dvh, 260px);
+  width: auto;
+  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.55));
+}
+.end-cup text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-anchor: middle;
+  text-transform: uppercase;
 }

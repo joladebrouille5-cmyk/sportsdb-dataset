@@ -52,6 +52,18 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         }
       },
     },
+    // The same head on a dense phone: the photo keeps to its own pixels.
+    "prematch-3x": {
+      ...hub,
+      save: () => save(),
+      density: 3,
+      async run({ page, shot, wait }) {
+        await page.evaluate(() => window.__fc.go({ t: "push", s: { id: "prematch" } }));
+        await page.waitForSelector('main[data-phase="there"] .pre', { timeout: 15_000 });
+        await wait(3000);
+        await shot("affiche");
+      },
+    },
     match: {
       ...hub,
       save: () => save(),

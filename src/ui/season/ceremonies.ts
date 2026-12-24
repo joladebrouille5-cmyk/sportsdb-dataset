@@ -33,8 +33,8 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
   // Read before anything is transformed. The two grow, the small print keeps its size: each moves to make room.
   // Between the banners of a title, the word has less room; of a promotion too, short of the stripe on the right.
   const room = kind === "title" ? root.clientWidth * 0.68 : kind === "up" ? root.clientWidth * 0.74 : root.clientWidth - 40;
-  // A short screen has a promotion to fit between the season told and the number stamped: both grow less.
-  const tight = kind === "up" && full < 760;
+  // A short screen has a promotion or a title to fit between the season told and what stands below: both grow less.
+  const tight = (kind === "up" || kind === "title") && full < 760;
   const crestAlone = tight ? 1.3 : CREST_ALONE;
   const big = Math.min(tight ? 1.45 : WORD_ALONE, room / word!.offsetWidth);
   const crestMore = crest!.offsetHeight * (crestAlone - 1);
@@ -60,28 +60,40 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
   const { chars } = new SplitText(word!, { type: "chars", aria: "none" });
   const marks = q(".end-record li");
   const [marker] = q<HTMLElement>(".end-marker");
-  /**
-   * The season is told match by match, the staircase rises, then the crest goes to its step: `move` tells how. A crest
-   * that changes division starts on the step it leaves.
-   */
-  const story = (at: number, beat: number, go: number, move: (to: gsap.core.Timeline, x: number, y: number) => void) => {
+  /** The season is told match by match. */
+  const tell = (at: number, beat: number) => {
     tl.fromTo(marks, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3, stagger: beat, ease: "power2.out" }, at)
-      .fromTo(q(".end-record p"), { opacity: 0 }, { opacity: 1, duration: 0.4 }, at + beat * 10)
-      .fromTo(q(".end-stairs li"), { scaleY: 0, transformOrigin: "bottom" }, { scaleY: 1, duration: 0.4, stagger: 0.04, ease: "power3.out" }, at);
+      .fromTo(q(".end-record p"), { opacity: 0 }, { opacity: 1, duration: 0.4 }, at + beat * 10);
+  };
+  /**
+   * The staircase rises, then the crest goes to its step: `move` tells how. A crest that changes division starts on the
+   * step it leaves.
+   */
+  const climb = (at: number, go: number, move: (to: gsap.core.Timeline, x: number, y: number) => void) => {
+    tl.fromTo(q(".end-stairs li"), { scaleY: 0, transformOrigin: "bottom" }, { scaleY: 1, duration: 0.4, stagger: 0.04, ease: "power3.out" }, at);
     const from = q<HTMLElement>(".end-stairs li[data-from]")[0]!;
     const to = marker!.parentElement!;
     const hop = gsap.timeline();
     move(hop, from.offsetLeft - to.offsetLeft, to.offsetHeight - from.offsetHeight);
     tl.add(hop, go);
   };
+  const [crestY, underY] = [alone[0]!.y, alone[2]!.y];
+  /** How tall the group stands while it holds the screen. */
+  const scaled = under!.offsetTop + under!.offsetHeight - crest!.offsetTop + crestMore + wordMore;
+  const record = q<HTMLElement>(".end-record")[0]!;
+  const told = record.offsetTop + record.offsetHeight;
   tl.set(head!, { height: full }, 0);
   for (const { el, scale, y } of alone) tl.set(el, { scale, y }, 0);
-  const [crestY, underY] = [alone[0]!.y, alone[2]!.y];
+  if (kind === "title") {
+    // In the middle of what the season told and the cup leave.
+    const cup = q<HTMLElement>(".end-cup")[0]!;
+    // The cup hangs from the bottom: where it stands once the head holds the whole screen.
+    const cupTop = full - (low - cup.offsetTop);
+    tl.set(q(".end-group"), { y: (told + cupTop - full) / 2 }, 0).to(q(".end-group"), { y: 0, duration: 0.8, ease: "expo.inOut" }, 7);
+  }
   if (kind === "up") {
     // Higher than the middle, to leave the number its place under, but clear of the season told above.
-    const record = q<HTMLElement>(".end-record")[0]!;
-    const scaled = under!.offsetTop + under!.offsetHeight - crest!.offsetTop + crestMore + wordMore;
-    const lift = Math.min(0, record.offsetTop + record.offsetHeight + 8 - (full - scaled) / 2);
+    const lift = Math.min(0, told + 8 - (full - scaled) / 2);
     tl.set(q(".end-group"), { y: lift }, 0)
       .fromTo(q(".end-half"), { xPercent: (i: number) => (i ? 104 : -104) }, { xPercent: 0, duration: 0.42, ease: "power4.out" }, 0)
       .fromTo(crest!, { scale: crestAlone * 3, opacity: 0 }, { scale: crestAlone, opacity: 1, duration: 0.42, ease: "power3.in" }, 0.2)
@@ -95,7 +107,8 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
       .fromTo(q(".end-stamp-new"), { scale: 3.4, opacity: 0, rotate: -9 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.3, ease: "power4.in" }, 1.92)
       .fromTo(q(".end-stamp"), { y: 0 }, { y: 12, duration: 0.05, yoyo: true, repeat: 1 }, 2.22)
       .to(q(".end-stamp"), { scale: 0.6, opacity: 0, duration: 0.3, ease: "power2.in" }, 3.25);
-    story(0.9, 0.09, 2.35, (hop, x, y) => {
+    tell(0.9, 0.09);
+    climb(0.9, 2.35, (hop, x, y) => {
       hop.fromTo(marker!, { x }, { x: 0, duration: 0.6, ease: "power1.inOut" }, 0)
         .fromTo(marker!, { y }, { y: -22, duration: 0.36, ease: "power2.out" }, 0)
         .to(marker!, { y: 0, duration: 0.24, ease: "power2.in" }, 0.36);
@@ -116,9 +129,19 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
     tl.to(q(".end-group"), { y: 0, duration: 0.6, ease: "expo.inOut" }, "settle");
   } else if (kind === "title") {
     tl.fromTo(q(".end-banner"), { yPercent: -102 }, { yPercent: 0, duration: 0.9, stagger: 0.18, ease: "bounce.out" }, 0.2)
-      .fromTo(crest!, { y: crestY + 130, opacity: 0, scale: 0.6 }, { y: crestY, opacity: 1, scale: CREST_ALONE, duration: 1.1, ease: "expo.out" }, 0.9)
+      .fromTo(crest!, { y: crestY + 130, opacity: 0, scale: 0.6 }, { y: crestY, opacity: 1, scale: crestAlone, duration: 1.1, ease: "expo.out" }, 0.9)
       .fromTo(chars, { yPercent: -150, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.3, stagger: 0.13, ease: "power3.in" }, 1.7)
       .fromTo(q(".end-under"), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 3.2);
+    // The season that won it, told one match at a time, then the cup comes up to be held.
+    tell(3.3, 0.12);
+    for (let i = 0; i < marks.length; i++) feel("selection", 3.3 + i * 0.12);
+    tl.fromTo(q(".end-cup"), { yPercent: 115, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.9, ease: "power3.out" }, 4.6)
+      .fromTo(q(".end-cup svg"), { scaleY: 1 }, { scaleY: 0.95, transformOrigin: "bottom", duration: 0.09, yoyo: true, repeat: 1 }, 5.45);
+    say("sparkle", 4.9);
+    say("reveal_impact", 5.45, 0.7, 0.8);
+    say("goal_roar", 5.5, 0.6);
+    feel("heavy", 5.45);
+    flakes(5.5, 0.5, 0.74, 70, 0.9);
     say("riser", 0.1, 0.8);
     say("reveal_impact", 2.95);
     say("goal_roar", 3);
@@ -128,15 +151,16 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
     flakes(2.95, 0.1, 0.45, 90, 1.3);
     flakes(2.95, 0.9, 0.45, 90, 1.3);
     // Then it rains, for as long as the screen is the club's alone.
-    for (let i = 0; i < 14; i++) flakes(3.15 + i * 0.22, 0.1 + ((i * 0.37) % 0.8), -0.02, 26, 0.45);
-    settle(5.2, 0.8);
+    for (let i = 0; i < 20; i++) flakes(3.15 + i * 0.22, 0.1 + ((i * 0.37) % 0.8), -0.02, 26, 0.45);
+    settle(7, 0.8);
   } else if (kind === "stay") {
     tl.fromTo(crest!, { y: crestY + 24, opacity: 0 }, { y: crestY, opacity: 1, duration: 0.8, ease: "power2.out" }, 0.1)
       .fromTo(word!, { clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0% -10% 0)", duration: 0.7, ease: "power2.inOut" }, 0.5)
       .fromTo(q(".end-rule"), { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "power2.inOut" }, 0.7)
       .fromTo(q(".end-under"), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.1);
     // The crest leaves its step, and comes back down on it.
-    story(0.7, 0.11, 1.9, (hop) => {
+    tell(0.7, 0.11);
+    climb(0.7, 1.9, (hop) => {
       hop.to(marker!, { y: -18, duration: 0.35, ease: "power2.out" })
         .to(marker!, { y: 0, duration: 0.3, ease: "bounce.out" });
     });
@@ -152,7 +176,8 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
       .fromTo(chars, { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.05 }, 0.8)
       .fromTo(under!, { opacity: 0, y: underY - 14 }, { opacity: 1, y: underY, duration: 0.7, ease: "power2.out" }, 1.7);
     // It hangs on the edge of its step, then drops to the one below.
-    story(1, 0.13, 2.4, (hop, x, y) => {
+    tell(1, 0.13);
+    climb(1, 2.4, (hop, x, y) => {
       hop.fromTo(marker!, { x, y }, { x: x * 0.7, y: y - 8, duration: 0.55, ease: "power1.inOut" })
         .to(marker!, { x: 0, duration: 0.5, ease: "none" })
         .to(marker!, { y: 0, duration: 0.5, ease: "bounce.out" }, "<");

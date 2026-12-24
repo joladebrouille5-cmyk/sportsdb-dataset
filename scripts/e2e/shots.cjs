@@ -222,7 +222,9 @@ const CHECKS = [overflowCheck, cutTextCheck, textSizeCheck, imageScaleCheck];
 async function capture(browser, url, name, phone) {
   const scenario = SCENARIOS[name];
   const size = `${phone.width}x${phone.height}`;
-  const { context, page, problems } = await openPage(browser, phone);
+  // A scenario may ask for denser screens than the phones': what a picture's enlargement is counted in.
+  const extra = scenario.density ? { deviceScaleFactor: scenario.density } : {};
+  const { context, page, problems } = await openPage(browser, phone, extra);
   await page.addInitScript(pageHelpers);
   const files = [];
   try {

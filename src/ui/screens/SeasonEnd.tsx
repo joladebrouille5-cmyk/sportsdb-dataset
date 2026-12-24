@@ -10,6 +10,7 @@ import { useReducedMotion } from "../../fx/motion";
 import { useBurst } from "../../fx/Particles";
 import { sound } from "../../fx/sound";
 import { seasonOutcome, standings, startNextSeason, type SeasonState } from "../../modes/season";
+import { haptic } from "../../fx/haptics";
 import { Button } from "../components/Button";
 import { CrestView } from "../components/CrestView";
 import { clubColours } from "../match/colours";
@@ -18,15 +19,19 @@ import { Table, type TableClub } from "../match/Table";
 import { flyCoins } from "../pack/coinFlight";
 import { ceremony } from "../season/ceremonies";
 import { DivisionBadge } from "../season/DivisionBadge";
+import { Cup } from "../season/Cup";
 import { Ordinal } from "../season/Ordinal";
 import { Rewards } from "../season/Rewards";
 import { Record, Stairs } from "../season/Story";
 import { closingLine, verdictOf, zonesOf, type Verdict } from "../season/seasonView";
+import { useNaturalLimit } from "./naturalLimit";
 import "./season-end.css";
 
 const WORDS: Record<Verdict, string> = { title: "Champion", up: "Montée", stay: "Maintien", down: "Relégation" };
 /** The coins leave this long after the season is closed; the counter turns as the first one lands. */
 const FIRST_COIN_MS = 420;
+/** The button to the next season comes in this long after the ceremony (season-end.css); before, it takes no tap. */
+const SEEN_MS = 950;
 /** Then the new season is shown. */
 const LEAVE_MS = 1_100;
 
@@ -60,6 +65,9 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
   const kind = verdictOf(season.division, outcome);
   const division = season.division - outcome.move;
   const [over, setOver] = useState(reduce);
+  /** « Saison suivante » can be pressed: it has been seen coming in. */
+  const [ready, setReady] = useState(reduce);
+  const limit = useNaturalLimit();
   /** Once the season is closed: the coins are in the save, the counter shows them as they land. */
   const [closing, setClosing] = useState<"no" | "flying" | "landed">("no");
   const { canvasRef, burst } = useBurst({ density: 1.25, life: kind === "title" ? 1.5 : 1 });
@@ -95,12 +103,20 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
   // A tap goes to the end of the ceremony.
   const skip = () => {
     if (over) return;
+    sound.play("swap", { volume: 0.7 });
+    haptic("light");
     show.current?.progress(1, true);
     setOver(true);
   };
 
+  useEffect(() => {
+    if (!over || ready) return;
+    const seen = window.setTimeout(() => setReady(true), SEEN_MS);
+    return () => window.clearTimeout(seen);
+  }, [over, ready]);
+
   const next = () => {
-    if (closing !== "no") return;
+    if (!ready || closing !== "no") return;
     useGame.getState().update((s) => startNextSeason(s, catalog, Date.now()));
     setClosing("flying");
     const tag = root.current!.querySelector<HTMLElement>(".end-gain")!;
@@ -117,13 +133,13 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
 
   return (
     <main
-      ref={root} className="end" data-kind={kind} data-over={over || undefined} data-still={reduce || undefined} data-closing={closing !== "no" || undefined}
+      ref={root} className="end" data-kind={kind} data-over={over || undefined} data-still={reduce || undefined} data-ready={ready || undefined} data-closing={closing !== "no" || undefined}
       style={{ "--club": colours.main, "--club-ink": colours.ink, "--club-trim": colours.trim } as CSSProperties}
       onPointerDown={skip}
     >
       <header className="end-head">
-        <div className="end-ground" data-flip={ground.flip || undefined} data-bleed="" aria-hidden="true">
-          <img src={ground.src} alt="" draggable={false} />
+        <div className="end-ground" data-flip={ground.flip || undefined} data-bleed="" style={limit.style} aria-hidden="true">
+          <img src={ground.src} alt="" draggable={false} onLoad={limit.onLoad} />
         </div>
         {kind === "title" && !reduce && <LightRays className="end-rays" tint="#fff3cf" intensity={0.9} fade={0.5} />}
         {(kind === "up" || kind === "title") && (
@@ -132,11 +148,11 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
             {[0, 1].map((i) => <i key={i} className={kind === "up" ? "end-half" : "end-banner"} data-side={i} />)}
           </div>
         )}
-        {kind !== "title" && (
-          <>
-            <Record row={rows.find((r) => r.club === "user")!} />
-            <Stairs from={season.division} to={division} crest={club.crest} />
-          </>
+        <Record row={rows.find((r) => r.club === "user")!} />
+        {kind === "title" ? (
+          <Cup season={season.number} colours={colours} />
+        ) : (
+          <Stairs from={season.division} to={division} crest={club.crest} />
         )}
         <div className="end-group">
           <div className="end-crest">

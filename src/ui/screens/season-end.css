@@ -39,12 +39,13 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  height: max(100%, 280px);
-  max-height: 440px;
+  /* Within 1.25 of the photo's own pixels on this screen (--limit), its drift included. */
+  --photo: calc(var(--limit, 300px) / 1.03);
+  height: min(max(100%, 280px), var(--photo));
   max-width: none;
   translate: -50% -50%;
   /* The photo stops short of a tall screen: it comes out of the ink and goes back into it. */
-  mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
   filter: saturate(0.8) brightness(0.5);
   animation: end-drift 18s ease-in-out infinite alternate;
 }
@@ -225,6 +226,9 @@
   gap: var(--sp-8);
   padding: var(--sp-8) var(--sp-16);
   box-shadow: inset 0 1px 0 var(--line);
+}
+.end:not([data-ready]) .end-go {
+  pointer-events: none;
 }
 .end-gain {
   font-size: var(--fs-32);

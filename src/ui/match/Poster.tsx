@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useNaturalLimit } from "../screens/naturalLimit";
 import { haptic } from "../../fx/haptics";
 import { sound } from "../../fx/sound";
 import { usePressed } from "../components/Button";
@@ -20,10 +21,11 @@ export const posterColours = ([home, away]: [SideColours, SideColours]) =>
  */
 export function Poster({ day, onBack, children }: { day: Matchday; onBack?: () => void; children: ReactNode }) {
   const { setup, ground } = day;
+  const limit = useNaturalLimit();
   return (
     <>
-      <div className="poster-ground" data-flip={ground.flip || undefined} data-bleed="" aria-hidden="true">
-        <img src={ground.src} alt="" draggable={false} />
+      <div className="poster-ground" data-flip={ground.flip || undefined} data-bleed="" style={limit.style} aria-hidden="true">
+        <img src={ground.src} alt="" draggable={false} onLoad={limit.onLoad} />
       </div>
       <i className="poster-slab" data-side="0" aria-hidden="true" />
       <i className="poster-slab" data-side="1" aria-hidden="true" />

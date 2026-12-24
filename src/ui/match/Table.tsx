@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Fragment } from "react";
 import type { Crest } from "../../club/crest";
 import type { StandingRow } from "../../modes/season";
 import { dur, spring, useReducedMotion } from "../../fx/motion";
@@ -31,14 +30,13 @@ export function Table({ rows, clubs, form = false, zones = [] }: TableProps) {
         <span>J</span><span>Diff.</span><span>Pts</span>
       </p>
       <ol className="table-rows">
-        {rows.map((row, i) => {
+        {rows.flatMap((row, i) => {
           const { name, crest } = clubs[row.club]!;
           const diff = row.gf - row.ga;
           const zone = zones.find((z) => (z.kind === "down" ? i + 1 > z.after : i + 1 <= z.after))?.kind;
           const line = zones.find((z) => z.after === i + 1);
-          return (
-            <Fragment key={row.club}>
-            <motion.li layout={reduce ? false : "position"} transition={spring.soft} className="table-row" data-us={row.club === "user" || undefined} data-zone={zone}>
+          const item = (
+            <motion.li key={row.club} layout={reduce ? false : "position"} transition={spring.soft} className="table-row" data-us={row.club === "user" || undefined} data-zone={zone}>
               <b className="table-rank display">{i + 1}</b>
               <CrestView crest={crest} size={28} />
               {form ? (
@@ -65,16 +63,18 @@ export function Table({ rows, clubs, form = false, zones = [] }: TableProps) {
                 </AnimatePresence>
               </b>
             </motion.li>
-            {line && (
-              <motion.li key={line.kind} layout={reduce ? false : "position"} transition={spring.soft} className="table-zone" data-kind={line.kind}>
-                <svg viewBox="0 0 10 8" width="10" height="8" aria-hidden="true">
-                  <path d={line.kind === "down" ? "M0 1h10L5 8z" : "M0 7h10L5 0z"} />
-                </svg>
-                {ZONE_WORDS[line.kind]}
-              </motion.li>
-            )}
-            </Fragment>
           );
+          if (!line) return [item];
+          // Beside the rows, under a name of its own: it stays where it is whichever clubs change places around it.
+          return [
+            item,
+            <motion.li key={`zone-${line.kind}`} layout={reduce ? false : "position"} transition={spring.soft} className="table-zone" data-kind={line.kind}>
+              <svg viewBox="0 0 10 8" width="10" height="8" aria-hidden="true">
+                <path d={line.kind === "down" ? "M0 1h10L5 8z" : "M0 7h10L5 0z"} />
+              </svg>
+              {ZONE_WORDS[line.kind]}
+            </motion.li>,
+          ];
         })}
       </ol>
     </div>

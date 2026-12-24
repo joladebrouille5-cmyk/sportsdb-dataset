@@ -4,17 +4,21 @@
  */
 .has-poster {
   --head: calc(clamp(128px, 23dvh, 216px) + var(--safe-top));
-  /* The photo goes up until its stand, half-way down, is in the middle of the head. */
-  --rise: calc(var(--head) / 2 - 190px);
 }
 
-/* The stadium, seen between the two clubs. Its height stays within 1.25 of its own pixels. */
+/*
+ * The stadium, seen between the two clubs. Its height stays within 1.25 of its own pixels, counted in those of the screen
+ * (--limit, from useNaturalLimit).
+ */
 .poster-ground {
   position: absolute;
   z-index: 2;
   inset: 0 0 auto;
   clip-path: inset(0 0 calc(100% - var(--head)) 0);
-  height: min(100%, 420px);
+  --photo: min(420px, var(--limit, 300px));
+  /* The photo goes up until its stand, near half-way down, is in the middle of the head. */
+  --rise: calc(var(--head) / 2 - var(--photo) * 0.45);
+  height: var(--photo);
   overflow: hidden;
   /* The photo goes no lower: it fades into the ink, as behind every screen. */
   mask-image: linear-gradient(#000 62%, transparent);

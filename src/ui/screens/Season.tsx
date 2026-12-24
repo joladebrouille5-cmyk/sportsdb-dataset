@@ -25,8 +25,11 @@ import "./season.css";
 const tableSeen = new Map<string, number>();
 /** The seasons whose end has been put on screen once: going back from it does not bring it up again. */
 const endShown = new Set<string>();
-/** The table stays as it was this long, then the clubs change places; at the end of a season the ceremony follows. */
-const MOVE_MS = 1_100;
+/**
+ * The table stays as it was this long, then the clubs change places; at the end of a season the ceremony follows. By then
+ * every row has arrived (season.css: the last one starts at 600 ms and takes `--dur-slow`).
+ */
+const MOVE_MS = 1_300;
 const END_MS = 2_600;
 
 /** The season of the club: the next match, the table, the rounds. The first one is drawn here, once the team is whole. */
@@ -48,6 +51,7 @@ export function Season() {
 function Waiting() {
   const go = useNav((s) => s.go);
   const entered = useScreenEntered();
+  const reduce = useReducedMotion();
   const squad = useGame((s) => s.save.squads.foot);
   const division = useGame((s) => s.save.division);
   const complete = () => {
@@ -56,7 +60,7 @@ function Waiting() {
     go({ t: "tab", tab: "squad" });
   };
   return (
-    <main className="season season-waiting" data-arrived={entered || undefined}>
+    <main className="season season-waiting" data-arrival={reduce ? "done" : entered ? "in" : "waiting"}>
       <header className="season-wait-head">
         <h1 className="display">Division {division}</h1>
         <p>Il faut onze titulaires pour ouvrir la saison.</p>
@@ -84,12 +88,20 @@ function Running({ season, catalog }: { season: SeasonState; catalog: Catalog })
     return all;
   }, [season, club]);
   const fixture = userFixture(season);
+  /**
+   * The arrival plays once, then its styles are taken away: React puts a row that changes place back into the page, which
+   * would play a CSS animation again.
+   */
+  const [landed, setLanded] = useState(false);
+  // The next match, which never moves, keeps its own (`data-arrived`).
+  const arrival = reduce || landed ? "done" : entered ? "in" : "waiting";
 
   useEffect(() => {
     if (!entered) return;
     sound.play("swap", { volume: 0.6 });
     const card = window.setTimeout(() => sound.play("card_flip", { volume: 0.5 }), 480);
     const move = window.setTimeout(() => {
+      setLanded(true);
       tableSeen.set(key, played);
       if (shown !== played) sound.play("swap", { volume: 0.5, rate: 1.15 });
       setShown(played);
@@ -106,14 +118,21 @@ function Running({ season, catalog }: { season: SeasonState; catalog: Catalog })
   useEffect(() => {
     if (!entered || !season.done || endShown.has(key)) return;
     const end = window.setTimeout(() => {
+      // Seen by hand in the meantime.
+      if (endShown.has(key)) return;
       endShown.add(key);
       go({ t: "push", s: { id: "seasonEnd" } });
     }, END_MS);
     return () => window.clearTimeout(end);
   }, [entered, season.done, key, go]);
 
+  const seeEnd = () => {
+    endShown.add(key);
+    go({ t: "push", s: { id: "seasonEnd" } });
+  };
+
   return (
-    <main className="season" data-arrived={entered || undefined} data-still={reduce || undefined}>
+    <main className="season" data-arrived={entered || undefined} data-arrival={arrival} data-still={reduce || undefined}>
       <div className="season-scroll">
         <SeasonHead season={season} />
         {fixture ? (
@@ -123,7 +142,7 @@ function Running({ season, catalog }: { season: SeasonState; catalog: Catalog })
         ) : (
           <div className="season-over">
             <p className="display">Saison terminée</p>
-            <Button kind="primary" size="l" onPress={() => go({ t: "push", s: { id: "seasonEnd" } })}>Voir le bilan</Button>
+            <Button kind="primary" size="l" onPress={seeEnd}>Voir le bilan</Button>
           </div>
         )}
         <div className="season-table">

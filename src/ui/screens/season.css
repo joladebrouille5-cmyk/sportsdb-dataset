@@ -7,9 +7,10 @@
 /* It stops at the navigation bar: nothing of the page shows through it. */
 .season-scroll {
   position: absolute;
-  inset: 0 0 calc(var(--nav-h) + var(--safe-bottom));
+  /* Under the status bar, not behind it: what scrolls goes out of sight below the clock. */
+  inset: var(--safe-top) 0 calc(var(--nav-h) + var(--safe-bottom));
   overflow-y: auto;
-  padding: var(--safe-top) var(--safe-right) var(--sp-16) var(--safe-left);
+  padding: 0 var(--safe-right) var(--sp-16) var(--safe-left);
   scrollbar-width: none;
 }
 
@@ -98,23 +99,24 @@
 
 /* --- The arrival: the table comes in row by row, then the rounds ------------------------------------------------ */
 
-.season:not([data-still]) .season-table li,
-.season:not([data-still]) .rounds {
+.season[data-arrival="waiting"] .season-table li,
+.season[data-arrival="waiting"] .rounds {
   opacity: 0;
 }
-.season[data-arrived]:not([data-still]) .season-table li {
+.season[data-arrival="in"] .season-table li {
   animation: season-row var(--dur-slow) var(--ease-out) both;
 }
-.season-table li:nth-child(1) { animation-delay: 560ms; }
-.season-table li:nth-child(2) { animation-delay: 610ms; }
-.season-table li:nth-child(3) { animation-delay: 660ms; }
-.season-table li:nth-child(4) { animation-delay: 710ms; }
-.season-table li:nth-child(5) { animation-delay: 760ms; }
-.season-table li:nth-child(6) { animation-delay: 810ms; }
-.season-table li:nth-child(7) { animation-delay: 860ms; }
-.season-table li:nth-child(8) { animation-delay: 910ms; }
-.season[data-arrived]:not([data-still]) .rounds {
-  animation: season-row var(--dur-slow) var(--ease-out) 940ms both;
+/* Written as fully as the rule above, whose shorthand would otherwise send them all at once. */
+.season[data-arrival="in"] .season-table li:nth-child(1) { animation-delay: 300ms; }
+.season[data-arrival="in"] .season-table li:nth-child(2) { animation-delay: 350ms; }
+.season[data-arrival="in"] .season-table li:nth-child(3) { animation-delay: 400ms; }
+.season[data-arrival="in"] .season-table li:nth-child(4) { animation-delay: 450ms; }
+.season[data-arrival="in"] .season-table li:nth-child(5) { animation-delay: 500ms; }
+.season[data-arrival="in"] .season-table li:nth-child(6) { animation-delay: 550ms; }
+.season[data-arrival="in"] .season-table li:nth-child(7) { animation-delay: 600ms; }
+.season[data-arrival="in"] .season-table li:nth-child(8) { animation-delay: 650ms; }
+.season[data-arrival="in"] .rounds {
+  animation: season-row var(--dur-slow) var(--ease-out) 650ms both;
 }
 /* `translate`, never `transform`: the rows also slide to their new ranks. */
 @keyframes season-row {
@@ -184,6 +186,9 @@
   color: var(--ink);
   background: var(--ivory);
 }
-.season-waiting[data-arrived] .ladder li {
+.season-waiting[data-arrival="waiting"] .ladder li {
+  opacity: 0;
+}
+.season-waiting[data-arrival="in"] .ladder li {
   animation: season-row var(--dur-slow) var(--ease-out) both;
 }
