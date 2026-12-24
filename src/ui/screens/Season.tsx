@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
 import { playAction } from "../../club/hub";
@@ -137,7 +137,7 @@ function Running({ season, catalog }: { season: SeasonState; catalog: Catalog })
 
 /** The next rival, read from the season: its colours and the ground as the match will show them. */
 function Upcoming({ season, catalog, round, home, rival: id, children }: {
-  season: SeasonState; catalog: Catalog; round: number; home: boolean; rival: string; children: React.ReactNode;
+  season: SeasonState; catalog: Catalog; round: number; home: boolean; rival: string; children: ReactNode;
 }) {
   const club = useGame((s) => s.save.club)!;
   const createdAt = useGame((s) => s.save.createdAt);
