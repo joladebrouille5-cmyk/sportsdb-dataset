@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The ink of the game (src/ui/styles/tokens.css): the splash screen and the window behind the web view. -->
+    <color name="ink">#06120F</color>
+</resources>
