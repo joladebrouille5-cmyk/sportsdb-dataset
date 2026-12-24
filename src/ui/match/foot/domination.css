@@ -5,8 +5,6 @@
   padding: var(--sp-12) var(--sp-16) 0;
 }
 .domination-line {
-  /* Where the clock is, in shares of the line (cqw). */
-  --now: 0cqw;
   position: relative;
   height: 34px;
   container-type: inline-size;
@@ -23,7 +21,7 @@
   position: absolute;
   inset: 0;
   background: var(--ink);
-  transform: translateX(var(--now));
+  will-change: transform;
 }
 .domination-line::after {
   content: "";
@@ -55,7 +53,7 @@
   background: var(--ivory-3);
 }
 .domination-head {
-  transform: translateX(var(--now));
+  will-change: transform;
   position: absolute;
   inset: -3px auto -3px -1px;
   width: 2px;

@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 import { dur, spring, useReducedMotion } from "../../fx/motion";
 import { CrestView } from "../components/CrestView";
-import type { BugSide } from "./ScoreBug";
+import type { BugSide } from "../components/ScoreBug";
 import "./slate.css";
 
 /** The board between two parts of a match, and at its end: two halves in the clubs' colours close over the picture. */

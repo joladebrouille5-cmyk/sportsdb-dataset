@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { memo, type CSSProperties, type RefObject } from "react";
 import type { Crest } from "../../club/crest";
 import { spring, useReducedMotion } from "../../fx/motion";
-import { CrestView } from "../components/CrestView";
-import type { SideColours } from "./colours";
+import { CrestView } from "./CrestView";
+import type { SideColours } from "../match/colours";
 import "./score-bug.css";
 
 export interface BugSide { short: string; name: string; crest: Crest; colours: SideColours }

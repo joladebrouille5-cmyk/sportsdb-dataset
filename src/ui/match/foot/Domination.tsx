@@ -14,10 +14,17 @@ const SEEN = 0.5;
 /** Where a minute stands on the line, in percent; stoppage time stays at its end. */
 export const along = (minute: number): number => (Math.min(90, minute) / 90) * 100;
 
+/** Puts the playhead of a line at a minute, at every picture: the two boxes that move, and nothing else to work out. */
+export function playheadAt(line: HTMLElement | null, minute: number): void {
+  if (!line) return;
+  const move = `translateX(${along(minute).toFixed(3)}cqw)`;
+  for (const el of line.querySelectorAll<HTMLElement>("[data-playhead]")) el.style.transform = move;
+}
+
 /**
  * Football's own: the match on one line, quarter by quarter. Above it the home club, below it the visitor: the taller the
- * column, the more that side was on top. Then possession and shots. The match itself moves the playhead, --now on
- * `line`: nothing is on view past it.
+ * column, the more that side was on top. Then possession and shots. The match itself moves the playhead (`playheadAt`):
+ * nothing is on view past it.
  */
 export const Domination = memo(function Domination({ quarters, marks, stats, colours, line }: {
   /** From -1 (away) to 1 (home); the last one is the quarter under way. */
@@ -31,7 +38,7 @@ export const Domination = memo(function Domination({ quarters, marks, stats, col
   return (
     <div className="domination" style={{ "--home": colours[0].main, "--home-trim": colours[0].trim, "--away": colours[1].main, "--away-trim": colours[1].trim } as CSSProperties}>
       <div className="domination-line" ref={line}>
-        <div className="domination-past">
+        <div className="domination-past" data-bleed="">
           {Array.from({ length: QUARTERS }, (_, i) => {
             const m = quarters[i] ?? 0;
             return (
@@ -45,7 +52,7 @@ export const Domination = memo(function Domination({ quarters, marks, stats, col
               </span>
             );
           })}
-          <i className="domination-cover" data-bleed="" />
+          <i className="domination-cover" data-playhead="" />
         </div>
         <i className="domination-half" />
         {marks.map(({ key, side, min, kind }) => (
@@ -60,7 +67,7 @@ export const Domination = memo(function Domination({ quarters, marks, stats, col
             transition={spring.card}
           />
         ))}
-        <i className="domination-head" />
+        <i className="domination-head" data-playhead="" />
       </div>
       <dl className="domination-stats">
         <Stat label="Possession" pair={stats.possession} unit="%" />

@@ -11,10 +11,11 @@ import { FootMatch } from "../../match/sports/foot/sim";
 import type { FootEvent, FootResult, LiveStats } from "../../match/sports/foot/types";
 import { finishMatch } from "../../modes/finish";
 import { Button } from "../components/Button";
+import { ScoreBug, type BugSide } from "../components/ScoreBug";
 import { readingTime, usesReader } from "../match/assistive";
 import { DecisionSheet } from "../match/DecisionSheet";
 import { Feed, type Highlight } from "../match/Feed";
-import { along, Domination, type Mark } from "../match/foot/Domination";
+import { Domination, playheadAt, type Mark } from "../match/foot/Domination";
 import { highlightOf, MISSED } from "../match/foot/highlight";
 import { courseOf } from "../match/foot/report";
 import type { Told } from "../match/foot/script";
@@ -25,7 +26,6 @@ import { clockFace, minuteLabel } from "../match/minutes";
 import { Moment, type BigMoment } from "../match/Moment";
 import { matchClock, PHASE_MS, playMatch, type MatchPlay, type MatchUi, type Speed } from "../match/player";
 import { Radar, type RadarHandle } from "../match/Radar";
-import { ScoreBug, type BugSide } from "../match/ScoreBug";
 import { Slate } from "../match/Slate";
 import "../match/live.css";
 
@@ -198,7 +198,7 @@ function Live({ day }: { day: Matchday }) {
   const told = useRef("");
   const onMinute = useCallback((now: number) => {
     if (live.current.over) return;
-    line.current?.style.setProperty("--now", `${along(now)}cqw`);
+    playheadAt(line.current, now);
     const figures = tally.at(now);
     const words = JSON.stringify(figures);
     if (words !== told.current) {
