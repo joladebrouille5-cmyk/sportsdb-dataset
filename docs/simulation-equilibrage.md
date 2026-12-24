@@ -47,3 +47,58 @@ npx vitest run src/match          # les mêmes cibles, vérifiées
 Cibles : 2,4 à 3,0 buts, 20 à 32 % de nuls et 10 à 15 tirs par équipe à forces égales ; +5 de note 57 à 67 % ; +10
 70 à 80 % ; collectif 100 contre 0 45 à 55 % ; 3 joueurs hors poste au moins 5 points de moins ; la bonne tactique 42 à
 48 %.
+
+# Progression d'un joueur régulier
+
+Un joueur simulé, avec les fonctions du jeu : chaque jour le pack gratuit et 8 matchs de saison (30 minutes), les
+récompenses des objectifs touchées dès qu'elles sont gagnées, la tactique demandée par un objectif, un Pack Classique
+dès 1 000 pièces, « Équipe auto » après chaque pack. Il n'achète rien au mercato et ne vend rien à la main. « Premier
+Élite » et « onze Or » (les 11 titulaires Or ou Élite) : part des joueurs qui l'ont eu au plus tard ce jour-là.
+Cibles (spec 8) : 80 % pour le premier Élite au jour 7, 80 % pour le onze Or au jour 14.
+
+200 joueurs, 14 jours, graine 1 (division et cartes : valeurs médianes en fin de journée)
+
+| jour | premier Élite | onze Or | sans objectifs : Élite | sans objectifs : onze Or | division | cartes |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 19 % | 0 % | 15 % | 0 % | 10 | 34 |
+| 2 | 70 % | 9 % | 68 % | 3 % | 9 | 74 |
+| 3 | 91 % | 38 % | 88 % | 23 % | 8 | 111 |
+| 4 | 100 % | 67 % | 98 % | 55 % | 7 | 151 |
+| 5 | 100 % | 76 % | 99 % | 67 % | 7 | 169 |
+| 6 | 100 % | 92 % | 100 % | 84 % | 7 | 206 |
+| 7 | 100 % | 95 % | 100 % | 94 % | 6 | 245 |
+| 8 | 100 % | 98 % | 100 % | 100 % | 5 | 283 |
+| 9 | 100 % | 99 % | 100 % | 100 % | 5 | 320 |
+| 10 | 100 % | 100 % | 100 % | 100 % | 5 | 338 |
+| 11 | 100 % | 100 % | 100 % | 100 % | 4 | 372 |
+| 12 | 100 % | 100 % | 100 % | 100 % | 3 | 410 |
+| 13 | 100 % | 100 % | 100 % | 100 % | 3 | 447 |
+| 14 | 100 % | 100 % | 100 % | 100 % | 3 | 483 |
+
+Par joueur : 112 matchs (54 % gagnés), 84,7 Classiques (80,6 sans objectifs), 37,2 objectifs du jour sur 42, 11,2 de la
+semaine.
+
+Les deux cibles sont tenues avec une large avance, y compris sans aucun objectif : les matchs, les prix de saison et les
+doublons paient à eux seuls environ 6 Classiques par jour. Les récompenses des objectifs ajoutent peu (+5 % de packs).
+
+## Les récompenses des objectifs
+
+| Du jour (3 parmi ceux-ci) | Pièces | De la semaine (victoires, et 4 autres) | Récompense |
+|---|---:|---|---|
+| Gagne un match / 2 matchs | 150 / 250 | Gagne 15 matchs | Pack Foot |
+| Marque 3 buts / 5 buts | 150 / 250 | Marque 30 buts | Pack Classique |
+| Gagne avec une tactique donnée | 200 | 5 victoires avec une tactique | 800 |
+| Ouvre un pack | 100 | Ouvre 5 packs | 500 |
+| Joue avec un collectif d'au moins 25 | 200 | 5 matchs avec un collectif d'au moins 30 | 600 |
+| Garde ta cage inviolée | 250 | 4 fois cage inviolée | 900 |
+| Marque avec un joueur d'une nation | 250 | 5 buts avec des joueurs d'une nation | 800 |
+| Gagne avec 2 buts d'écart | 200 | 5 fois avec 2 buts d'écart | 900 |
+
+Le collectif demandé est bas exprès : avec les seuls joueurs du pack de bienvenue placés à la main, la moitié des
+clubs peuvent atteindre 29 ; « Équipe auto » donne une médiane de 14 au départ et de 30 après 60 packs.
+
+```
+npm run progression                 # 200 joueurs, 14 jours, graine 1
+npm run progression -- 60 21 7      # joueurs, jours, graine
+npx vitest run src/economy          # les deux cibles, vérifiées sur 60 joueurs
+```
