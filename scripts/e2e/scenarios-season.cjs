@@ -97,10 +97,26 @@ module.exports = ({ clubOf, teamSave }) => {
     save: () => (extra.crest ? { ...save(), club: clubOf("Racing Colmar", extra.crest) } : save()),
     async run({ page, shot, wait, smooth }) {
       await seed(page, { played: 10, ...options });
+      // The photo is at its size from its first frame: it does not grow once it has loaded.
+      await page.evaluate(() => {
+        const heights = (window.__ground = new Set());
+        const tick = () => {
+          const img = document.querySelector(".end-ground img");
+          if (img?.complete) heights.add(img.offsetHeight);
+          if (window.__ground === heights) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
       await page.evaluate(() => window.__fc.go({ t: "push", s: { id: "seasonEnd" } }));
       await page.waitForSelector('main[data-phase="there"] .end', { timeout: 15_000 });
       if (!smooth) {
         await wait(1100);
+        const heights = await page.evaluate(() => {
+          const seen = [...window.__ground];
+          window.__ground = null;
+          return seen;
+        });
+        if (heights.length > 1) throw new Error(`la photo de la cérémonie change de taille (${heights.join(" puis ")} px)`);
         await centred(page);
         await shot("moment");
         if (extra.stampAt !== 0) {

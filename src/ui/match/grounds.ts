@@ -24,5 +24,8 @@ const GROUNDS: Ground[] = PHOTOS.flatMap(({ file, edge, turns }) =>
   [false, ...(turns ? [true] : [])].map((flip) => ({ src: `img/stades/${file}.webp`, flip, edge })),
 );
 
+/** The height of every photo, in its own pixels: known before it loads, so that nothing is measured or drawn too early. */
+export const GROUND_HEIGHT = 720;
+
 /** `club` is what never changes about it: the id of a rival, the founding date of the player's club. */
 export const groundOf = (club: string | number): Ground => GROUNDS[hashSeed("stade", club) % GROUNDS.length]!;

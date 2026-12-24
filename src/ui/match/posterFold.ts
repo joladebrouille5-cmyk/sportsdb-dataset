@@ -55,7 +55,10 @@ export function posterFold(el: HTMLElement, s: Spread) {
         .fromTo(photo, { top: 0 }, { top: rise, ...go }, at)
         .to(q(".poster-club"), { x: 0, y: 0, scale: 1, ...go }, at)
         .to(plate, { y: 0, scale: 1, ...go }, at)
-        .set(q(".poster-ground, .poster-ground img, .poster-slab, .poster-club, .poster-plate"), { clearProps: "all" }, at + FOLD_S + 0.01);
+        // Of the photo and its box, only what the fold wrote: the box carries the photo's limit in its style (Poster.tsx).
+        .set(ground, { clearProps: "clipPath" }, at + FOLD_S + 0.01)
+        .set(photo, { clearProps: "top" }, at + FOLD_S + 0.01)
+        .set(q(".poster-slab, .poster-club, .poster-plate"), { clearProps: "all" }, at + FOLD_S + 0.01);
     },
   };
 }

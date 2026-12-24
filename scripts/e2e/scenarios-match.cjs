@@ -25,7 +25,70 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
   /** Waits for a moment of the match, however long it takes to come. */
   const until = (page, selector, state = "attached") => page.waitForSelector(selector, { timeout: 90_000, state });
 
+  /** Notes the photo of the poster at every frame: how tall it is drawn, and whether the fold holds it. */
+  const watchPoster = (page) => page.evaluate(() => {
+    const frames = (window.__poster = []);
+    const tick = () => {
+      const img = document.querySelector(".poster-ground img");
+      if (img?.complete) {
+        const ground = img.parentElement;
+        frames.push({ height: img.offsetHeight, folding: Boolean(ground.style.clipPath), dpr: window.devicePixelRatio, natural: img.naturalHeight });
+      }
+      if (window.__poster === frames) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  /** Once the intro is over: the photo never changed size, the head shows as much of it as it is tall, no more. */
+  const heldPoster = async (page, name) => {
+    await page.waitForFunction(() => window.__poster.some((f) => f.folding) && !window.__poster.at(-1).folding, null, { timeout: 30_000 });
+    // The rest of the screen has come in too: until then nothing under it answers to a point of the screen.
+    await page.waitForTimeout(3000);
+    const seen = await page.evaluate(() => {
+      const frames = window.__poster.splice(0);
+      window.__poster = null;
+      const img = document.querySelector(".poster-ground img");
+      const box = img.getBoundingClientRect();
+      const x = box.left < 0 ? window.innerWidth / 2 : box.left + box.width / 2;
+      let bottom = 0;
+      for (let y = 0; y < window.innerHeight; y++) if (document.elementsFromPoint(x, y + 0.5).includes(img)) bottom = y + 1;
+      return { frames, bottom, head: document.querySelector(".poster-head").offsetHeight };
+    });
+    const wrong = [];
+    const heights = [...new Set(seen.frames.map((f) => f.height))];
+    if (heights.length > 1) wrong.push(`la photo change de taille (${heights.join(" puis ")} px)`);
+    const ratio = Math.max(...seen.frames.map((f) => (f.height * f.dpr) / f.natural));
+    if (ratio > 1.25) wrong.push(`agrandie ${ratio.toFixed(2)} fois`);
+    if (Math.abs(seen.bottom - seen.head) > 1) wrong.push(`elle se voit jusqu'à ${seen.bottom} px pour une tête de ${seen.head} px`);
+    if (wrong.length) throw new Error(`${name} : ${wrong.join(" ; ")}`);
+  };
+  /** The poster through its intro, before the match and after it, on a screen of `density` pixels a point. */
+  const poster = (density) => ({
+    ...hub,
+    save: () => save(),
+    density,
+    async run({ page, shot, tap }) {
+      const wrong = [];
+      const check = (name) => heldPoster(page, name).catch((e) => wrong.push(e.message));
+      await watchPoster(page);
+      await open(page, "prematch", 'main[data-phase="there"] .pre');
+      await check("avant-match");
+      await shot("avant-match");
+      await page.evaluate(() => window.__fc.go({ t: "pop" }));
+      await page.waitForSelector(".pre", { state: "detached", timeout: 15_000 });
+      await open(page, "match", 'main[data-phase="there"] .live');
+      await page.waitForTimeout(1200);
+      await watchPoster(page);
+      await tap(".live-controls .btn");
+      await check("après-match");
+      await shot("apres-match");
+      if (wrong.length) throw new Error(wrong.join(" | "));
+    },
+  });
+
   return {
+    "poster-2x": poster(2),
+    "poster-2625": poster(2.625),
+    "poster-35": poster(3.5),
     prematch: {
       ...hub,
       save: () => save(),

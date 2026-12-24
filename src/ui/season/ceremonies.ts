@@ -82,14 +82,13 @@ export function ceremony(kind: Verdict, { root, burst, done }: Stage): gsap.core
   const scaled = under!.offsetTop + under!.offsetHeight - crest!.offsetTop + crestMore + wordMore;
   const record = q<HTMLElement>(".end-record")[0]!;
   const told = record.offsetTop + record.offsetHeight;
-  tl.set(head!, { height: full }, 0);
+  // At once, not when the show starts: the screen comes in already whole, and its photo does not jump.
+  gsap.set(head!, { height: full });
   for (const { el, scale, y } of alone) tl.set(el, { scale, y }, 0);
   if (kind === "title") {
     // In the middle of what the season told and the cup leave.
     const cup = q<HTMLElement>(".end-cup")[0]!;
-    // The cup hangs from the bottom: where it stands once the head holds the whole screen.
-    const cupTop = full - (low - cup.offsetTop);
-    tl.set(q(".end-group"), { y: (told + cupTop - full) / 2 }, 0).to(q(".end-group"), { y: 0, duration: 0.8, ease: "expo.inOut" }, 7);
+    tl.set(q(".end-group"), { y: (told + cup.offsetTop - full) / 2 }, 0).to(q(".end-group"), { y: 0, duration: 0.8, ease: "expo.inOut" }, 7);
   }
   if (kind === "up") {
     // Higher than the middle, to leave the number its place under, but clear of the season told above.

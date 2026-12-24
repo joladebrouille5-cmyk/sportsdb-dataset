@@ -14,7 +14,7 @@ import { haptic } from "../../fx/haptics";
 import { Button } from "../components/Button";
 import { CrestView } from "../components/CrestView";
 import { clubColours } from "../match/colours";
-import { groundOf } from "../match/grounds";
+import { GROUND_HEIGHT, groundOf } from "../match/grounds";
 import { Table, type TableClub } from "../match/Table";
 import { flyCoins } from "../pack/coinFlight";
 import { ceremony } from "../season/ceremonies";
@@ -24,7 +24,7 @@ import { Ordinal } from "../season/Ordinal";
 import { Rewards } from "../season/Rewards";
 import { Record, Stairs } from "../season/Story";
 import { closingLine, verdictOf, zonesOf, type Verdict } from "../season/seasonView";
-import { useNaturalLimit } from "./naturalLimit";
+import { naturalLimit } from "./naturalLimit";
 import "./season-end.css";
 
 const WORDS: Record<Verdict, string> = { title: "Champion", up: "Montée", stay: "Maintien", down: "Relégation" };
@@ -67,7 +67,6 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
   const [over, setOver] = useState(reduce);
   /** « Saison suivante » can be pressed: it has been seen coming in. */
   const [ready, setReady] = useState(reduce);
-  const limit = useNaturalLimit();
   /** Once the season is closed: the coins are in the save, the counter shows them as they land. */
   const [closing, setClosing] = useState<"no" | "flying" | "landed">("no");
   const { canvasRef, burst } = useBurst({ density: 1.25, life: kind === "title" ? 1.5 : 1 });
@@ -138,8 +137,8 @@ function Ceremony({ season, club, catalog, createdAt }: { season: SeasonState; c
       onPointerDown={skip}
     >
       <header className="end-head">
-        <div className="end-ground" data-flip={ground.flip || undefined} data-bleed="" style={limit.style} aria-hidden="true">
-          <img src={ground.src} alt="" draggable={false} onLoad={limit.onLoad} />
+        <div className="end-ground" data-flip={ground.flip || undefined} data-bleed="" style={naturalLimit(GROUND_HEIGHT)} aria-hidden="true">
+          <img src={ground.src} alt="" draggable={false} />
         </div>
         {kind === "title" && !reduce && <LightRays className="end-rays" tint="#fff3cf" intensity={0.9} fade={0.5} />}
         {(kind === "up" || kind === "title") && (

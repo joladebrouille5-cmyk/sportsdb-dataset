@@ -17,7 +17,8 @@
   clip-path: inset(0 0 calc(100% - var(--head)) 0);
   --photo: min(420px, var(--limit, 300px));
   /* The photo goes up until its stand, near half-way down, is in the middle of the head. */
-  --rise: calc(var(--head) / 2 - var(--photo) * 0.45);
+  /* Never lower than the top of the head, which a short photo (a very dense screen) only just fills. */
+  --rise: min(0px, calc(var(--head) / 2 - var(--photo) * 0.45));
   height: var(--photo);
   overflow: hidden;
   /* The photo goes no lower: it fades into the ink, as behind every screen. */
