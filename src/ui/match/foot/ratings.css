@@ -1,0 +1,108 @@
+/* Two columns back to back. */
+.ratings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  gap: 1px;
+  min-height: 0;
+  background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+}
+.ratings-team {
+  display: grid;
+  grid-template-rows: repeat(11, minmax(0, 34px));
+  align-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ratings[data-subs] .ratings-team {
+  grid-template-rows: repeat(11, minmax(0, 34px)) 9px repeat(var(--subs), minmax(0, 34px));
+}
+.ratings-line {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 var(--sp-16);
+}
+.ratings-team[data-side="1"] .ratings-line {
+  flex-direction: row-reverse;
+  padding: 0 var(--sp-16) 0 10px;
+}
+.ratings-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 800;
+}
+.ratings-name[data-long] {
+  font-size: var(--fs-11);
+}
+.ratings-team[data-side="1"] .ratings-name {
+  text-align: right;
+}
+.ratings-line[data-sub] .ratings-name {
+  color: var(--ivory-2);
+}
+.ratings-marks {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.ratings-ball {
+  width: 12px;
+  height: 12px;
+  fill: var(--ivory);
+}
+.ratings-ball path {
+  fill: var(--ink);
+}
+.ratings-ball[data-own] {
+  fill: var(--down);
+}
+.ratings-card {
+  width: 8px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--cyclisme);
+}
+.ratings-card[data-color="rouge"] {
+  background: var(--live);
+}
+.ratings-note {
+  width: 29px;
+  font-size: var(--fs-18);
+  text-align: right;
+}
+.ratings-team[data-side="1"] .ratings-note {
+  text-align: left;
+}
+.ratings-note[data-low] {
+  color: var(--ivory-3);
+}
+@media (min-width: 400px) {
+  .ratings-name {
+    font-size: var(--fs-15);
+  }
+  .ratings-name[data-long] {
+    font-size: var(--fs-13);
+  }
+}
+
+/* The lines come from their own side, one after the other. */
+@media (prefers-reduced-motion: no-preference) {
+  .ratings-line {
+    animation: rating-in 360ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 26ms);
+  }
+}
+@keyframes rating-in {
+  from { transform: translateX(-36px); opacity: 0; }
+}
+.ratings-team[data-side="1"] .ratings-line {
+  animation-name: rating-in-right;
+}
+@keyframes rating-in-right {
+  from { transform: translateX(36px); opacity: 0; }
+}

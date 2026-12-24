@@ -1,0 +1,144 @@
+/*
+ * The season told above the verdict, the staircase of the divisions below it. Both are drawn in two colours: on the
+ * club's own colour for a promotion, on the night for the rest.
+ */
+.end-extra {
+  --story-ink: var(--ivory);
+  --story-ground: var(--ink);
+  position: absolute;
+  left: var(--sp-16);
+  right: var(--sp-16);
+  text-shadow: none;
+}
+/* The lists would keep the browser's own indent, and stand aside of the crest. */
+.end-record ol,
+.end-stairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.end[data-kind="up"] .end-extra {
+  --story-ink: var(--club-ink);
+  --story-ground: var(--club);
+}
+.end[data-over] .end-extra {
+  display: none;
+}
+
+.end-record {
+  top: calc(var(--safe-top) + clamp(10px, 4.5dvh, 48px));
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-8);
+  color: var(--story-ink);
+}
+.end-record ol {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  width: 100%;
+  max-width: 380px;
+}
+.end-record li {
+  display: grid;
+  place-items: center;
+  height: clamp(30px, 6dvh, 52px);
+  font-size: var(--fs-18);
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  /* Lost: an empty slot. */
+  background: color-mix(in srgb, var(--story-ink) 14%, var(--story-ground));
+}
+.end-record li[data-result="V"] {
+  color: var(--story-ground);
+  background: var(--story-ink);
+}
+.end-record li[data-result="N"] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--story-ink) 14%, var(--story-ground)) 72%,
+    var(--story-ink) 72%
+  );
+}
+.end-record p {
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.end-record p b {
+  font-weight: 800;
+}
+
+.end-stairs {
+  bottom: calc(var(--safe-bottom) + var(--sp-12));
+  height: clamp(104px, 19dvh, 190px);
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  align-items: end;
+  gap: 2px;
+}
+.end-stairs li {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+  color: var(--story-ink);
+  background: color-mix(in srgb, var(--story-ink) 16%, var(--story-ground));
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--story-ink) 45%, var(--story-ground));
+}
+.end-stairs b {
+  font-size: var(--fs-15);
+  line-height: 1;
+}
+/* The step left behind keeps its outline, the step reached is full. */
+.end-stairs li[data-from] {
+  box-shadow: inset 0 0 0 2px var(--story-ink);
+}
+.end-stairs li[data-here] {
+  color: var(--story-ground);
+  background: var(--story-ink);
+}
+.end-marker {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.45));
+}
+.end[data-kind="down"] .end-record,
+.end[data-kind="down"] .end-stairs {
+  --story-ink: color-mix(in srgb, var(--ivory) 70%, var(--ink));
+}
+
+/* « 1er », « 3e »: the ending raised, never in capitals. */
+.ordinal {
+  font-size: 0.62em;
+  line-height: 0;
+  text-transform: none;
+  vertical-align: 0.55em;
+}
+
+/* A title: the season told between the two banners, and under the verdict the cup, which is won. */
+.end[data-kind="title"] .end-record {
+  left: calc(13% + var(--sp-8));
+  right: calc(13% + var(--sp-8));
+  text-align: center;
+  text-wrap: balance;
+}
+.end[data-kind="title"] .end-record ol {
+  gap: 2px;
+}
+.end-cup {
+  bottom: calc(var(--safe-bottom) + var(--sp-12));
+  display: grid;
+  justify-items: center;
+}
+.end-cup svg {
+  height: clamp(150px, 27dvh, 260px);
+  width: auto;
+  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.55));
+}
+.end-cup text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-anchor: middle;
+  text-transform: uppercase;
+}

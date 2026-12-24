@@ -1,0 +1,104 @@
+/*
+ * FC Omnisport design tokens (spec 9.2). Every colour, size and duration of the interface comes from here.
+ * Contrast notes are against --ink; --ink-2 is within 5 % of them.
+ */
+:root {
+  /* Surfaces: ink, and the raised ink of panels and sheets. */
+  --ink: #06120f;
+  --ink-2: #0b1c17;
+
+  /* Text. --ivory-3 is the lowest tone allowed for text (5.7:1). */
+  --ivory: #f4efe4;
+  --ivory-2: rgb(244 239 228 / 0.72); /* 8.8:1 */
+  --ivory-3: rgb(244 239 228 / 0.56); /* 5.7:1 */
+  --line: rgb(244 239 228 / 0.14);
+
+  /* Gold: rarity, ratings and the main action of a screen, nothing else. Ink on its darkest stop: 5.9:1. */
+  --gold-1: #fff3cf;
+  --gold-2: #e9c46a;
+  --gold-3: #b8862f;
+
+  /* The other materials of the cards, each as light, body and shade like the gold: bronze, silver, the black
+     volcanic glass of the Élite and the gold leaf laid on it, deeper and redder than --gold. Never for text. */
+  --bronze-1: #f7b987;
+  --bronze-2: #bf723e;
+  --bronze-3: #46200d;
+  --silver-1: #f8fafa;
+  --silver-2: #bfc9cd;
+  --silver-3: #77868d;
+  --obsidian-1: #172026;
+  --obsidian-2: #0b1013;
+  --obsidian-3: #040607;
+  --leaf-1: #ffe9ad;
+  --leaf-2: #dba43a;
+  --leaf-3: #8a5814;
+
+  /* The « Direct » marker of live moments: 3.9:1, for shapes and large type, not running text. */
+  --live: #c8442f;
+
+  /* One colour per sport, for light and markers only. --sport is the current one. */
+  --foot: #2e9e67;
+  --basket: #e07a2e;
+  --tennis: #c9db4a;
+  --cyclisme: #f2c230;
+  --f1: #e8463a;
+  --combat: #b8322e;
+  --catch: #9358e0;
+  --sport: var(--foot);
+
+  /* The grass of the football pitch, mown in two tones, worn to earth in front of the goals, and what is read
+     on the ink when a figure goes up or down. */
+  --turf-1: #1f6d3a;
+  --turf-2: #2b8247;
+  --turf-worn: #8a7c4a;
+  --turf-blade: #b7e08a;
+  /* A player on the match pitch whose photo does not say his skin or his hair. */
+  --figure-skin: #9c7257;
+  --figure-hair: #241a15;
+  --up: #7fdc9f; /* 11:1 */
+  --down: #f2957f; /* 8.5:1 */
+
+  /* Corners cut on the bias. */
+  --cut: 10px;
+
+  /* Spacing. */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+
+  /* Type scale. */
+  --fs-11: 11px;
+  --fs-13: 13px;
+  --fs-15: 15px;
+  --fs-18: 18px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+  --fs-48: 48px;
+  --fs-72: 72px;
+  /* A figure alone on the stage: the rating before the best card of a pack. */
+  --fs-stage: 176px;
+  --font-display: "Big Shoulders Display", "Archivo Variable", sans-serif;
+  --font-text: "Archivo Variable", system-ui, sans-serif;
+  /* Interface numbers: Archivo on its narrow width axis. */
+  --narrow: 75%;
+
+  /* Motion, CSS side: the durations of src/fx/motion.ts, and its springs sampled for CSS transitions. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-slow: 600ms;
+  /* spring.ui (stiffness 500, damping 34): settles in 340 ms with 2.5 % overshoot. */
+  --spring-ui: linear(0, 0.042, 0.144, 0.274, 0.411, 0.543, 0.66, 0.759, 0.839, 0.902, 0.948, 0.981, 1.002, 1.016,
+    1.023, 1.025, 1.025, 1.023, 1.019, 1.016, 1.013, 1.009, 1.007, 1.005, 1);
+  --spring-ui-dur: 340ms;
+
+  /* Phone bars and cut-outs. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --nav-h: 64px;
+}

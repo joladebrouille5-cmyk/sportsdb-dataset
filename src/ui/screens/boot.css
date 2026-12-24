@@ -1,0 +1,93 @@
+/* Boot: the floodlights, the game's crest and its name, on bare ink. */
+
+.boot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.boot-rays {
+  position: absolute;
+  inset: 0;
+}
+
+.boot-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  visibility: hidden;
+}
+.boot-stage[data-still],
+.boot[data-boot="done"] .boot-stage {
+  visibility: visible;
+}
+
+.boot-mark {
+  position: relative;
+  width: 188px;
+  height: 188px;
+}
+.boot-crest,
+.boot-trace {
+  position: absolute;
+  inset: 0;
+}
+.boot-trace {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 1.2;
+}
+.boot-trace path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.boot-stage[data-still] .boot-trace,
+.boot[data-boot="done"] .boot-trace {
+  visibility: hidden;
+}
+
+.boot-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--sp-24) 0 var(--sp-12);
+  font-size: var(--fs-72);
+}
+.boot-word {
+  display: block;
+}
+.boot-word--club {
+  font-size: var(--fs-32);
+  letter-spacing: 0.3em;
+  /* The spacing after the last letter would push the word off centre. */
+  margin-right: -0.3em;
+}
+
+/* A band cut on the bias, in the colour of the sport. */
+.boot-rule {
+  width: 120px;
+  height: 6px;
+  background: var(--sport);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+
+.boot-error,
+.boot-wait {
+  position: absolute;
+  bottom: calc(var(--sp-32) + var(--safe-bottom));
+  left: var(--sp-16);
+  right: var(--sp-16);
+  text-align: center;
+}
+.boot-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-12);
+}

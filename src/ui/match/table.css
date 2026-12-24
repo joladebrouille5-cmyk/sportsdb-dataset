@@ -1,0 +1,161 @@
+/* The table of a season. */
+.table {
+  --figures: 34px 44px 44px;
+}
+.table-head {
+  display: grid;
+  grid-template-columns: 1fr var(--figures);
+  padding: 0 var(--sp-16) 6px;
+  font-size: var(--fs-11);
+  color: var(--ivory-3);
+}
+.table-head span {
+  text-align: right;
+}
+.table-head span:first-child {
+  grid-column: 2;
+}
+.table-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.table-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 28px minmax(0, 1fr) var(--figures);
+  align-items: center;
+  column-gap: 0;
+  height: clamp(36px, 7dvh, 60px);
+  padding: 0 var(--sp-16);
+  background: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.table-row[data-us] {
+  z-index: 1;
+  color: var(--ink);
+  background: var(--ivory);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.table-rank {
+  font-size: var(--fs-18);
+  color: var(--ivory-2);
+}
+.table-row[data-us] > * {
+  color: inherit;
+}
+.table-name {
+  padding-left: var(--sp-12);
+  font-size: var(--fs-18);
+}
+.table-figure {
+  font-size: var(--fs-15);
+  text-align: right;
+  color: var(--ivory-2);
+}
+.table-points {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  overflow: hidden;
+  font-size: var(--fs-24);
+  line-height: 1.1;
+}
+
+/* The season's own table: the form under each name, the lines that move a club up or down. */
+.table[data-form] {
+  --figures: 24px 36px 32px;
+}
+.table[data-form] .table-head,
+.table[data-form] .table-row {
+  padding-inline: var(--sp-12);
+}
+.table[data-form] .table-row {
+  grid-template-columns: 20px 28px minmax(0, 1fr) var(--figures);
+  height: clamp(40px, 6.4dvh, 54px);
+}
+.table-club {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding-left: var(--sp-8);
+}
+.table-club .table-name {
+  padding-left: 0;
+  font-size: var(--fs-15);
+  line-height: 1.1;
+}
+.table-form {
+  display: flex;
+  gap: 3px;
+  height: 7px;
+}
+.table-form i {
+  width: 9px;
+  height: 7px;
+  transform: skewX(-12deg);
+  background: linear-gradient(currentcolor, currentcolor) center / 3px 3px no-repeat;
+  opacity: 0.3;
+}
+.table-form i[data-result] {
+  opacity: 1;
+}
+.table-form i[data-result="V"] {
+  background: var(--up);
+}
+.table-form i[data-result="N"] {
+  background: linear-gradient(var(--ivory-3), var(--ivory-3)) center / 100% 3px no-repeat;
+}
+.table-form i[data-result="D"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--down);
+}
+/* On the ivory of the player's row the marks take darker tones. */
+.table-row[data-us] .table-form i[data-result="V"] {
+  background: var(--foot);
+}
+.table-row[data-us] .table-form i[data-result="N"] {
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 3px no-repeat;
+}
+.table-row[data-us] .table-form i[data-result="D"] {
+  box-shadow: inset 0 0 0 1.5px var(--live);
+}
+.table-row[data-zone]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--up);
+}
+.table-row[data-zone="down"]::before {
+  background: var(--down);
+}
+.table-zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  height: 17px;
+  padding: 0 var(--sp-12);
+  font-size: var(--fs-11);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--up);
+  background: var(--ink);
+}
+.table-zone::before {
+  content: "";
+  order: -1;
+  flex: 1;
+  height: 2px;
+  background: currentcolor;
+}
+.table-zone svg {
+  fill: currentcolor;
+}
+.table-zone[data-kind="down"] {
+  color: var(--down);
+}

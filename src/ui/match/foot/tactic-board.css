@@ -1,0 +1,32 @@
+/* The coach's board. */
+.board {
+  display: block;
+  width: 100%;
+}
+.board-grass {
+  fill: var(--turf-1);
+}
+.board-mown {
+  fill: var(--turf-2);
+  opacity: 0.55;
+}
+.board-chalk {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 0.9;
+  opacity: 0.42;
+}
+.board-block {
+  fill: var(--ink);
+  opacity: 0.26;
+}
+.board-player {
+  stroke-width: 1.2;
+}
+.board-run path {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 2.2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}

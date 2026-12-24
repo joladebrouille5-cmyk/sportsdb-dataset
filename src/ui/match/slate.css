@@ -1,0 +1,41 @@
+/* Half-time and the end of the match. */
+.slate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-16);
+  overflow: hidden;
+}
+.slate-half {
+  position: absolute;
+  inset: 0 0 0 -12%;
+  color: var(--club-ink);
+  background: var(--club);
+  clip-path: polygon(0 0, 66% 0, 46% 100%, 0 100%);
+}
+.slate-half[data-side="1"] {
+  inset: 0 -12% 0 0;
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 34% 100%);
+}
+.slate-word {
+  position: relative;
+  padding: var(--sp-8) var(--sp-24);
+  color: var(--ivory);
+  background: var(--ink);
+  font-size: var(--fs-48);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+.slate-score {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+}
+.slate-score b {
+  color: var(--club-ink);
+  min-width: 0.7em;
+  font-size: var(--fs-72);
+  text-align: center;
+}

@@ -1,0 +1,210 @@
+/* The settings: three panels of a mixing desk over the ground, each line a control of its own. */
+
+.set {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.set-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  padding: var(--sp-8) calc(var(--sp-12) + var(--safe-right)) calc(var(--sp-16) + var(--safe-bottom))
+    calc(var(--sp-12) + var(--safe-left));
+}
+.set-group {
+  --cut: 16px;
+  position: relative;
+  flex: none;
+  padding: var(--sp-16) var(--sp-16) var(--sp-4);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  animation: set-in var(--dur-slow) var(--ease-out) backwards;
+}
+.set-group:nth-of-type(2) {
+  animation-delay: 70ms;
+}
+.set-group:nth-of-type(3) {
+  animation-delay: 140ms;
+}
+@keyframes set-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.set-group--last {
+  padding-block: var(--sp-4);
+  animation-delay: 210ms;
+}
+.set-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-4);
+  font-size: var(--fs-24);
+}
+
+.set-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  width: 100%;
+  min-height: 58px;
+  padding: var(--sp-8) 0;
+  text-align: left;
+}
+.set-line + .set-line,
+.set-level + .set-level,
+.set-level + .set-line {
+  border-top: 1px solid var(--line);
+}
+button.set-line {
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+button.set-line[data-pressed] {
+  transform: scale(0.98);
+  transition: transform 70ms ease-out;
+}
+.set-words {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.set-name {
+  font-size: var(--fs-15);
+  font-weight: 650;
+}
+.set-words small {
+  font-size: var(--fs-13);
+  line-height: 1.3;
+  color: var(--ivory-3);
+}
+.set-entry svg {
+  flex: none;
+  fill: none;
+  stroke: var(--ivory-3);
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+.set-entry[data-tone="danger"] .set-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.set-entry[data-tone="danger"] .set-name::before {
+  content: "";
+  width: 6px;
+  height: 13px;
+  background: var(--live);
+  transform: skewX(-18deg);
+}
+
+/* --- A level ------------------------------------------------------------------------------------------------- */
+
+.set-level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--sp-4) var(--sp-12);
+  padding: var(--sp-8) 0 var(--sp-4);
+}
+.set-figure {
+  font-size: var(--fs-24);
+  min-width: 3ch;
+  text-align: right;
+}
+.set-meter {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 40px;
+  padding: 0 3px;
+}
+/* The meter rises with the level: each segment a little taller than the one before. */
+.set-meter i {
+  flex: 1;
+  height: calc(10px + var(--i) * 1.4px);
+  margin-bottom: 4px;
+  background: var(--line);
+  transform: skewX(-18deg);
+  transition: background-color var(--dur-fast), transform var(--spring-ui-dur) var(--spring-ui);
+}
+.set-meter i[data-lit] {
+  background: var(--ivory);
+}
+.set-meter:active i[data-lit] {
+  transform: skewX(-18deg) scaleY(1.14);
+}
+.set-meter input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  touch-action: none;
+  cursor: pointer;
+}
+.set-meter:has(input:focus-visible) {
+  outline: 2px solid var(--ivory);
+  outline-offset: 3px;
+}
+
+/* --- A switch ------------------------------------------------------------------------------------------------ */
+
+.set-switch {
+  --cut: 8px;
+  flex: none;
+  display: flex;
+  width: 58px;
+  height: 30px;
+  padding: 3px;
+  background: var(--line);
+  transition: background-color var(--dur-base);
+}
+.set-switch i {
+  --cut: 6px;
+  width: 28px;
+  height: 24px;
+  background: var(--ivory-3);
+  transition: background-color var(--dur-base);
+}
+[aria-checked="true"] > .set-switch {
+  justify-content: flex-end;
+  background: var(--sport);
+}
+[aria-checked="true"] > .set-switch i {
+  background: var(--ivory);
+}
+
+/* --- The speed ----------------------------------------------------------------------------------------------- */
+
+.set-speeds {
+  flex: none;
+  display: flex;
+  background: var(--line);
+}
+.set-speeds button {
+  position: relative;
+  width: 52px;
+  height: 44px;
+  font-size: var(--fs-18);
+}
+.set-speeds button i {
+  position: absolute;
+  inset: 0;
+  background: var(--ivory);
+}
+.set-speeds button span {
+  position: relative;
+}
+.set-speeds button[aria-pressed="true"] {
+  color: var(--ink);
+}

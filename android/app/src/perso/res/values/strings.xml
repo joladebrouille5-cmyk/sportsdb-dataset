@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- Name of the perso build on the home screen, so it is not confused with the Play Store version. -->
+    <string name="app_name">FC Omnisport perso</string>
+    <string name="title_activity_main">FC Omnisport perso</string>
+</resources>

@@ -1,0 +1,494 @@
+/*
+ * The opening of a pack: the centre circle at night, one floodlight on it. Most of what moves is moved by the timeline
+ * (src/ui/pack/timeline.ts); here is how things look and where they start.
+ *
+ * From the back to the front: the stand and the rays, the dark over them, the turf and the beam, the clues, the pouch and
+ * the cards that come out of it, the flakes, the flash, and the few words of the interface.
+ */
+.opening {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+}
+.op-frame,
+.op-scene,
+.op-light,
+.op-rays,
+.op-dark,
+.op-clues,
+.op-touch,
+.op-cards,
+.op-flakes,
+.op-glare,
+.op-flash,
+.op-veil {
+  position: absolute;
+  inset: 0;
+}
+.op-frame,
+.op-light,
+.op-glare {
+  overflow: hidden;
+}
+.op-glare {
+  pointer-events: none;
+}
+/* The lamps light the top of the screen: the light dies out before the foot of its layer (LightRays, fade). */
+.op-rays > div {
+  aspect-ratio: 2;
+}
+.op-dark,
+.op-veil {
+  background: var(--ink);
+}
+
+/* The centre spot of the drawing, at 42 % of its height, stands at 80 % of the screen's. */
+.op-floor {
+  position: absolute;
+  top: calc(80% - 141px);
+  left: 50%;
+  width: 744px;
+  max-width: none;
+  height: 336px;
+  margin-left: -372px;
+}
+.op-beam {
+  position: absolute;
+  top: min(0px, calc(80% - 640px));
+  left: 50%;
+  width: 440px;
+  max-width: none;
+  height: 720px;
+  margin-left: -220px;
+}
+
+/* --- The pouch -------------------------------------------------------------------------------------------------- */
+
+.op-pack {
+  --pack-w: min(64vw, 262px, (100dvh - var(--safe-top) - var(--safe-bottom) - 250px) / 1.4526);
+  /* One unit of the drawing of a pack, 106 across (src/ui/pack/foil.ts). */
+  --u: calc(var(--pack-w) / 106);
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: var(--pack-w);
+  height: calc(var(--pack-w) * 1.4526);
+  margin: calc(var(--pack-w) * -0.7263) 0 0 calc(var(--pack-w) / -2);
+  z-index: 1;
+}
+/* Over the cards that are still in it. */
+.op-pack--front {
+  z-index: 10;
+}
+.op-pack[data-away] {
+  visibility: hidden;
+}
+.op-float {
+  position: absolute;
+  inset: 0;
+}
+.opening[data-entered] .op-float {
+  animation: op-float 4.6s ease-in-out infinite;
+}
+@keyframes op-float {
+  50% {
+    transform: translateY(-11px);
+  }
+}
+/* The foil in pieces: the body, an image that never changes; the strip, a window on the same image that closes as it is
+   cut; the lip and the curl, painted by cutter.ts, whose boxes are these. */
+.op-body {
+  position: absolute;
+  top: calc(var(--u) * 32);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+.op-body > img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--pack-w) * 1.4526);
+}
+.op-lip {
+  position: absolute;
+  top: calc(var(--u) * 16.5);
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 17);
+}
+.op-hold {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 17.5);
+  overflow: hidden;
+}
+.op-hold > div {
+  height: 100%;
+  overflow: hidden;
+}
+.op-hold img {
+  width: 100%;
+  height: calc(var(--pack-w) * 1.4526);
+}
+.op-strip {
+  position: absolute;
+  inset: 0;
+}
+.op-strip > canvas {
+  position: absolute;
+  top: calc(var(--u) * -48.5);
+  left: calc(var(--u) * -23);
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 70);
+}
+/* The point of light where the foil gives way, and its streak. */
+.op-blade {
+  position: absolute;
+  top: calc(var(--u) * 4.5);
+  left: calc(var(--u) * -24);
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 26);
+  background:
+    radial-gradient(closest-side, #fff 30%, transparent) 50% 50% / 14% 26% no-repeat,
+    radial-gradient(closest-side, rgb(255 250 232 / 0.9), transparent) 50% 50% / 100% 11% no-repeat,
+    radial-gradient(closest-side, rgb(255 246 218 / 0.55), transparent) 50% 50% / 54% 100% no-repeat;
+}
+/* From 8 units over the cut to 14 under it; it opens from the cut. */
+.op-mouth {
+  position: absolute;
+  top: calc(var(--u) * 9.5);
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 22);
+  transform-origin: 50% 36.4%;
+}
+/* The cut is 12 units over the foot of its picture. */
+.op-glow {
+  position: absolute;
+  top: calc(var(--u) * -82.5);
+  left: calc(var(--u) * -22);
+  width: calc(var(--u) * 150);
+  max-width: none;
+  height: calc(var(--u) * 112);
+}
+/* A picture for the canvas only. */
+.op-inside {
+  display: none;
+}
+/* A glint that goes along the dotted line: it shows the finger where to go. */
+.op-guide {
+  position: absolute;
+  top: calc(var(--u) * 12.5);
+  right: calc(var(--u) * 4);
+  left: calc(var(--u) * 4);
+  height: calc(var(--u) * 10);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.op-guide > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46%;
+  background: radial-gradient(closest-side, #fff, rgb(255 255 255 / 0.55) 24%, transparent 78%);
+  transform: translateX(-110%) scaleY(0.5);
+  animation: op-guide 2.8s 700ms cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+.opening[data-entered][data-step="idle"] .op-pack:not([data-away]) .op-guide {
+  opacity: 1;
+}
+@keyframes op-guide {
+  50%, 100% {
+    transform: translateX(230%) scaleY(0.5);
+  }
+}
+:root[data-reduce-motion] .op-guide > i {
+  animation: none;
+}
+.opening:not([data-phase="idle"], [data-phase="playing"]) .op-clues {
+  display: none;
+}
+
+/* --- The clues -------------------------------------------------------------------------------------------------- */
+
+.op-clue {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+}
+/* A flag in the wind: its strips are placed by flag.ts, and all drawn on its one layer. */
+.op-flag {
+  width: 224px;
+  height: 168px;
+  margin: -84px 0 0 -112px;
+}
+.op-flag > i,
+.op-flag b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.op-flag b {
+  left: 0;
+  right: 0;
+}
+.op-badge {
+  display: grid;
+  place-items: center;
+  width: 212px;
+  height: 212px;
+  margin: -106px 0 0 -106px;
+}
+.op-badge > * {
+  grid-area: 1 / 1;
+}
+.op-badge svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.op-badge circle {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 3;
+  stroke-dasharray: 1 1;
+}
+/* It moves: no filter on it. */
+.op-badge .badge {
+  filter: none;
+}
+.op-note {
+  width: 280px;
+  margin: calc(var(--fs-stage) * -0.5) 0 0 -140px;
+  font-size: var(--fs-stage);
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- The cards -------------------------------------------------------------------------------------------------- */
+
+.op-touch {
+  width: 100%;
+  height: 100%;
+  /* The finger cuts: the page does not take it. */
+  touch-action: none;
+}
+.op-cards {
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+}
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards {
+  pointer-events: auto;
+}
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.op-height {
+  display: none;
+}
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] .op-height {
+  display: block;
+}
+.op-card,
+.op-show {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.op-side {
+  position: absolute;
+  inset: 0;
+}
+.op-back {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* What the timeline moves is on layers of its own as long as it plays (Opening, data-still), not once all is in place. */
+.opening:not([data-still]) :is(.op-dark, .op-flash) {
+  will-change: opacity;
+}
+.opening:not([data-still]) :is(.op-pack, .op-lip, .op-hold, .op-hold > div, .op-strip > canvas) {
+  will-change: transform;
+}
+.opening:not([data-still]) :is(.op-mouth, .op-glow, .op-strip, .op-blade, .op-clue) {
+  will-change: transform, opacity;
+}
+/* The cards too while they fly, drawn at their largest; back to plain drawings in the summary. */
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show) {
+  will-change: transform, opacity;
+}
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show):has(> [data-side="back"]) > .op-side {
+  will-change: transform, opacity;
+}
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-card, .op-show) .card-shine {
+  display: none;
+}
+.op-tag {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  padding: 1px 6px 1px 7px;
+  font-size: var(--fs-11);
+  font-weight: 750;
+  font-stretch: var(--narrow);
+  line-height: 14px;
+  white-space: nowrap;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.op-tag[data-kind="new"] {
+  background: var(--ivory);
+  color: var(--ink);
+}
+.op-tag[data-kind="sale"] {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: color-mix(in oklab, var(--ivory) 20%, var(--ink-2));
+  color: var(--ivory);
+}
+.op-card[data-hero] .op-tag {
+  top: calc(100% + 6px);
+  left: 50%;
+  padding: 2px 11px;
+  font-size: var(--fs-13);
+  line-height: 16px;
+  translate: -50% 0;
+}
+
+.op-flakes {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.op-chips {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+/* The light that comes out of the pouch, then out of a card: from there, not from everywhere. */
+.op-flash {
+  inset: -30% -70%;
+  background: radial-gradient(closest-side, #fff 26%, rgb(255 250 232 / 0.86) 44%, rgb(255 246 218 / 0.36) 72%, transparent);
+  pointer-events: none;
+}
+.op-veil {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms var(--ease-out);
+}
+.op-veil[data-on] {
+  opacity: 1;
+  transition: opacity 150ms ease-in;
+}
+/* --- The words -------------------------------------------------------------------------------------------------- */
+
+.op-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: calc(56px + var(--safe-top));
+  padding: var(--safe-top) calc(var(--sp-16) + var(--safe-right)) 0 calc(var(--sp-16) + var(--safe-left));
+  pointer-events: none;
+}
+.op-head > * {
+  transition: opacity var(--dur-base);
+}
+.op-give-up {
+  position: absolute;
+  left: calc(var(--sp-4) + var(--safe-left));
+  pointer-events: auto;
+}
+.op-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-24);
+  line-height: 1.1;
+}
+.op-coins {
+  font-size: var(--fs-18);
+}
+.op-skip {
+  position: absolute;
+  right: var(--safe-right);
+  pointer-events: auto;
+}
+/* On the plain grass of the centre circle: past the halfway line, which is at 80 % of the screen (.op-floor), and well
+   before the bottom of the circle, 110 px further down. */
+.op-hint {
+  position: absolute;
+  top: calc(80% + 38px);
+  right: var(--sp-16);
+  left: var(--sp-16);
+  text-align: center;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+  /* The lightest blades of grass behind it stay under 4.5:1 without it. */
+  text-shadow: 0 0 5px rgb(0 0 0 / 0.55), 0 1px 14px rgb(0 0 0 / 0.55);
+  color: var(--ivory);
+  pointer-events: none;
+  transition: opacity var(--dur-base) 200ms;
+}
+.op-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-12) var(--sp-16) calc(var(--sp-12) + var(--safe-bottom));
+  transition: opacity var(--dur-base) 260ms, transform var(--spring-ui-dur) var(--spring-ui) 260ms;
+}
+.op-send {
+  width: min(100%, 300px);
+}
+/* What the moment does not need is not there, for the finger either. */
+.opening:not([data-phase="idle"]) :is(.op-give-up, .op-hint),
+.opening[data-cutting] .op-hint,
+.opening:not([data-entered]) .op-hint,
+.opening:not([data-phase="playing"]) .op-skip,
+.opening:is([data-phase="idle"], [data-phase="playing"]) :is(.op-title, .op-coins, .op-foot) {
+  visibility: hidden;
+  opacity: 0;
+  transition-duration: 160ms;
+  transition-delay: 0s;
+  transition-property: opacity, visibility;
+}
+.opening:is([data-phase="idle"], [data-phase="playing"]) .op-foot {
+  transform: translateY(16px);
+}
+/* The cards go by under the head and the foot when they are taller than the phone, and fade into the dark there. */
+.opening:is([data-phase="summary"], [data-phase="sent"]) .op-cards[data-tall] ~ :is(.op-head, .op-foot)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  -webkit-mask: linear-gradient(#000 72%, transparent);
+  mask: linear-gradient(#000 72%, transparent);
+  animation: op-under var(--dur-base) 260ms backwards;
+}
+.opening .op-cards[data-tall] ~ .op-foot::before {
+  scale: 1 -1;
+}
+@keyframes op-under {
+  from {
+    opacity: 0;
+  }
+}

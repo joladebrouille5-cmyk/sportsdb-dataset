@@ -1,0 +1,413 @@
+/*
+ * The team: its two figures and its formation at the top, then the pitch and the bench, which scroll on a small
+ * phone and fit whole on a tall one. The head of the bench always stays in sight.
+ */
+
+.squad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* The navigation bar stands over the bottom of the screen (app.css). */
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
+}
+
+/* --- The two figures ------------------------------------------------------------------------------------------ */
+
+.squad-figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 68px;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
+}
+.squad-figure .label {
+  color: var(--ivory-2);
+}
+/* A box of its own, so that a figure running up lays out nothing around it. */
+.squad-figure-value {
+  width: 56px;
+  height: 32px;
+  font-size: var(--fs-32);
+  line-height: 1;
+  text-align: right;
+  contain: size layout;
+}
+.note-gold.squad-figure-value {
+  text-shadow: none;
+}
+/* Beside the figure it speaks of, for a moment. */
+.squad-delta {
+  position: absolute;
+  right: calc(100% - 24px);
+  bottom: 2px;
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--up);
+  font-size: var(--fs-13);
+  font-weight: 800;
+  text-shadow: none;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  animation: squad-delta 2.2s var(--ease-out) both;
+}
+.squad-delta[data-down] {
+  color: var(--down);
+}
+@keyframes squad-delta {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  10%,
+  82% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* --- Formations ----------------------------------------------------------------------------------------------- */
+
+.squad-forms {
+  --cut: 8px;
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 44px;
+  margin: 0 calc(var(--sp-8) + var(--safe-right)) var(--sp-8) calc(var(--sp-8) + var(--safe-left));
+  background: rgb(6 18 15 / 0.76);
+}
+.squad-forms-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 20%;
+  background: var(--ivory);
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+.squad-forms button {
+  position: relative;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: var(--ivory-2);
+  transition: color var(--dur-fast), scale var(--spring-ui-dur) var(--spring-ui);
+}
+.squad-forms button[data-pressed] {
+  scale: 0.92;
+  background: rgb(244 239 228 / 0.16);
+}
+.squad-forms button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.squad button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* --- Under the sheet ------------------------------------------------------------------------------------------ */
+
+/* What moves at rest stops while the sheet is over it: its list needs the frames. */
+.squad[data-sheet] .card-shine,
+.squad[data-sheet] .pitch-beam,
+.squad[data-sheet] .pitch-chosen {
+  display: none;
+}
+
+[data-list-moving] .squad[data-sheet] .squad-scroll {
+  visibility: hidden;
+}
+
+/* --- Pitch and bench ------------------------------------------------------------------------------------------ */
+
+.squad-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: size;
+}
+/*
+ * The bench is 140 px high; the pitch takes what is left, 500 px at least. A mini-card is as wide as the slots allow:
+ * 19 % of the pitch apart, across or down; 64 px at least (its names are set for that), 74 at most.
+ */
+.squad-scroll > * {
+  --pitch-h: max(500px, 100cqh - 150px);
+  --mini: clamp(64px, min(18cqw, (var(--pitch-h) * 0.19 - 10px) / 1.3), 74px);
+}
+.squad-field {
+  height: calc(var(--pitch-h) + 10px);
+  margin: 0 var(--safe-right) 0 var(--safe-left);
+}
+.squad[data-waiting] .pitch-player {
+  opacity: 0.001;
+}
+.squad[data-waiting] .pitch-link,
+.squad[data-waiting] .pitch-link line {
+  animation-play-state: paused;
+}
+
+/* Sticks by its head when the pitch is taller than the screen: 64 px of it show. */
+.squad-bench {
+  position: sticky;
+  bottom: -76px;
+  z-index: 2;
+  height: 140px;
+  padding: 0 calc(var(--sp-8) + var(--safe-right)) 0 calc(var(--sp-8) + var(--safe-left));
+  border-top: 1px solid var(--line);
+}
+.squad-bench header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding-left: var(--sp-8);
+}
+.squad-bench-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-18);
+}
+.squad .squad-auto {
+  min-height: 44px;
+  padding: 0 var(--sp-16);
+}
+.squad-auto .btn-label {
+  font-size: var(--fs-15);
+}
+.squad-bench ul {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  height: 84px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.squad-bench li {
+  position: relative;
+  width: 64px;
+  height: 83.2px;
+}
+.squad-bench li[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--ivory);
+  pointer-events: none;
+}
+.squad-sub {
+  will-change: transform;
+  position: relative;
+  width: 64px;
+  height: 83.2px;
+  transform-origin: 0 0;
+}
+.squad-sub-empty {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 83.2px;
+  border: 2px dashed rgb(244 239 228 / 0.3);
+  color: var(--ivory-2);
+  transition: scale var(--spring-ui-dur) var(--spring-ui);
+}
+.squad-sub-empty svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+.squad-sub-empty[data-pressed] {
+  scale: 0.93;
+}
+
+/* --- The sheet « Remplacer » ----------------------------------------------------------------------------------- */
+
+/* The list runs to the bottom edge of the screen: the sheet's own foot is left out, and kept at the end of the list. */
+.sheet-body:has(> .sq-sheet) {
+  padding-bottom: 0;
+}
+.sq-sheet {
+  --sq-foot: calc(var(--sp-12) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--safe-top) - 126px);
+}
+.sq-current {
+  flex: none;
+  padding-bottom: var(--sp-12);
+  border-bottom: 1px solid var(--line);
+}
+.sq-current-who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+}
+.sq-current-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-8);
+  margin-top: var(--sp-12);
+}
+.sq-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-12) 0 var(--sp-4);
+}
+.sq-list {
+  flex: 0 1 auto;
+  height: calc(var(--count) * 66px + var(--sq-foot));
+  padding-bottom: var(--sq-foot);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Opaque and on its own layer: scrolling it paints nothing else. */
+  background: var(--ink-2);
+  will-change: transform;
+}
+/* Under the rows, their shapes: where a hard fling outruns them, rows are still seen. */
+.sq-list > div {
+  background:
+    linear-gradient(transparent 7px, rgb(244 239 228 / 0.08) 7px 59px, transparent 59px) 0 0 / 44px 66px repeat-y,
+    linear-gradient(transparent 26px, rgb(244 239 228 / 0.08) 26px 40px, transparent 40px) 92px 0 / 108px 66px repeat-y;
+}
+.sq-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  border-bottom: 1px solid var(--line);
+  background: var(--ink-2);
+  text-align: left;
+}
+.sq-row[data-pressed] {
+  background: color-mix(in oklab, var(--ivory) 10%, var(--ink-2));
+}
+.sq-face {
+  flex: none;
+  width: 44px;
+  height: 52px;
+  overflow: hidden;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.sq-face[data-rarity="0"] {
+  background: linear-gradient(160deg, var(--bronze-1), var(--bronze-2) 55%, var(--bronze-3));
+}
+.sq-face[data-rarity="1"] {
+  background: linear-gradient(160deg, var(--silver-1), var(--silver-2) 55%, var(--silver-3));
+}
+.sq-face[data-rarity="2"] {
+  background: linear-gradient(160deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
+}
+.sq-face[data-rarity="3"] {
+  background: linear-gradient(160deg, var(--obsidian-1), var(--obsidian-3));
+  box-shadow: inset 0 -3px 0 var(--leaf-2);
+}
+.sq-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  /* Closer on the face. */
+  transform: scale(1.3);
+  transform-origin: 50% 8%;
+}
+.sq-note {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 36px;
+}
+/* A rating, in gold: flat here, where a brushed figure on every row would cost frames. */
+.sq-figure {
+  color: var(--gold-2);
+  font-size: var(--fs-24);
+  line-height: 1;
+}
+.sq-pos {
+  padding: 0 4px;
+  font-size: var(--fs-13);
+  line-height: 1.1;
+  color: var(--ivory-2);
+}
+.sq-pos[data-out] {
+  background: color-mix(in oklab, var(--live) 86%, var(--ink));
+  color: var(--ivory);
+}
+.sq-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sq-name {
+  font-size: var(--fs-18);
+}
+.sq-where {
+  font-size: var(--fs-13);
+  font-stretch: 86%;
+  color: var(--ivory-3);
+}
+.sq-row[data-in] .sq-where {
+  color: var(--ivory-2);
+}
+.sq-gain {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--fs-13);
+  color: var(--ivory-3);
+}
+.sq-gain b {
+  font-size: var(--fs-15);
+  font-weight: 800;
+}
+.sq-gain [data-sign="up"] {
+  color: var(--up);
+}
+.sq-gain [data-sign="down"] {
+  color: var(--down);
+}
+.sq-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-16);
+  padding: var(--sp-16) 0 calc(var(--sp-24) + var(--safe-bottom));
+}
+
+/* Until the first match the head of the bench is the way to it: the bench needs no name there. */
+.squad-bench[data-first] header {
+  justify-content: space-between;
+  gap: var(--sp-8);
+}
+.squad-play {
+  flex: 1;
+  display: grid;
+}
+.squad .squad-play .btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-16);
+}
+.squad-play .btn-label {
+  font-size: var(--fs-15);
+}

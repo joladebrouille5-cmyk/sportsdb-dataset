@@ -1,0 +1,273 @@
+/* Kit: the review screen of the visual system (development only). */
+
+.kit {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Between the TopBar and the NavBar, which keep clear of the phone's bars themselves (app.css, .screen). */
+.kit-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(var(--sp-16) + var(--safe-right)) var(--sp-32) calc(var(--sp-16) + var(--safe-left));
+}
+
+.kit-section {
+  padding-top: var(--sp-24);
+}
+.kit-section + .kit-section {
+  margin-top: var(--sp-16);
+}
+
+/* Section head: the sport's tick, the title, a rule to the edge, as in a broadcast caption. */
+.kit-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  margin: 0 0 var(--sp-16);
+  font-size: var(--fs-24);
+}
+.kit-head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.kit-specimen + .kit-specimen {
+  margin-top: var(--sp-16);
+}
+.kit-specimen > .label {
+  margin-bottom: var(--sp-8);
+}
+.kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-12);
+}
+
+/* Type: the best card of the catalogue, set as the game sets a player. */
+.kit-star {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-16);
+}
+.kit-star-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.82;
+}
+.kit-star-note .fs-72 {
+  line-height: 0.86;
+}
+.kit-star-id {
+  min-width: 0;
+  padding-bottom: var(--sp-4);
+}
+.kit-star-name {
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
+}
+.kit-star-from {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin: var(--sp-8) 0 var(--sp-4);
+}
+
+.kit-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: var(--sp-16) 0 0;
+  border-top: 1px solid var(--line);
+}
+.kit-stats > div {
+  padding: var(--sp-12) 0 0;
+}
+.kit-stats > div + div {
+  padding-left: var(--sp-12);
+  border-left: 1px solid var(--line);
+}
+.kit-stats dd {
+  margin: var(--sp-4) 0 0;
+}
+
+.kit-materials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-8);
+  margin-top: var(--sp-24);
+}
+.kit-swatch {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 72px;
+  padding: var(--sp-8) var(--sp-12);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.kit-sports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-16);
+  margin: var(--sp-16) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}
+.kit-sports li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+/* The specimens are pieces of a screen away from the phone's bars: no insets inside them. */
+.kit-frame,
+.kit-navbar {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+}
+
+/* Frames: a slice of screen, a backdrop and what sits on it, inside a hairline. */
+.kit-frame {
+  position: relative;
+  overflow: hidden;
+}
+.kit-frame::before {
+  z-index: 2;
+}
+.kit-frame--bar {
+  height: 84px;
+}
+.kit-frame--bar + .kit-frame--bar {
+  margin-top: var(--sp-8);
+}
+/* A whole screen, scaled down: the photo band and its fade into the ink, a title above, an action below. */
+.kit-frame--screen {
+  aspect-ratio: 9 / 16;
+}
+.kit-frame-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  height: 100%;
+  padding-bottom: var(--sp-16);
+}
+.kit-frame-screen > .topbar {
+  align-self: stretch;
+}
+.kit-frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-16);
+}
+
+.kit-navbar + .kit-navbar {
+  margin-top: var(--sp-12);
+}
+
+.kit-wallet {
+  margin-bottom: var(--sp-16);
+  font-size: var(--fs-48);
+}
+
+.kit-flags,
+.kit-badges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-flags li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-8) 0;
+  border-bottom: 1px solid var(--line);
+}
+.kit-flags-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-badge-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-16);
+  margin-bottom: var(--sp-16);
+}
+.kit-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-12) var(--sp-16);
+}
+.kit-badges li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+.kit-badges span {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+/* The pack offer shown in the sheets. */
+.kit-offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+.kit-offer-price {
+  font-size: var(--fs-48);
+}
+.kit-offer-buy {
+  width: 100%;
+}
+
+/* Cards at the widths the screens give them: three columns, two, or the slots of the pitch. */
+.kit-cards {
+  display: grid;
+  justify-content: center;
+  gap: var(--sp-8);
+  width: 100%;
+}
+.kit-cards--l {
+  grid-template-columns: 280px;
+  gap: var(--sp-24);
+}
+.kit-cards--s {
+  grid-template-columns: repeat(3, 1fr);
+}
+.kit-cards--m {
+  grid-template-columns: repeat(2, 160px);
+  margin-top: var(--sp-24);
+}
+.kit-cards--64 {
+  grid-template-columns: repeat(5, 64px);
+  gap: 2px;
+}
+.kit-cards--76 {
+  grid-template-columns: repeat(4, 76px);
+}
+/* One card that changes player, and what changes it. */
+.kit-paged {
+  display: grid;
+  grid-template-columns: 160px auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-16);
+}

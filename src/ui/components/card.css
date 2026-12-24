@@ -1,0 +1,755 @@
+/*
+ * The player's card: CardView in three sizes, and MiniCard for the pitch.
+ *
+ * A card takes the width of the box that holds it and keeps its proportions, 100 × 146: every length is in cqw,
+ * hundredths of the card's width, so it is the same drawing at 104 px and at 280 px. Text stops shrinking at 11 px.
+ * The drawings are SVG in the same units: white and black for light and shade, or masks laid over a material, so
+ * the colours stay in tokens.css. Masks are written with their prefix only, which every Android WebView reads: a
+ * drawing is not there twice.
+ *
+ * A grid holds dozens of cards: as few boxes as possible, backgrounds rather than elements, no drawing in a custom
+ * property (parsed again for every card), and no filter but on the large card.
+ */
+
+.card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 146;
+  container-type: inline-size;
+  color: var(--ink);
+}
+
+/* Per rarity: the material as light, body and shade, the dark of its hollows, and the strength of the light sweep. */
+.card[data-rarity="0"] {
+  --metal-1: var(--bronze-1);
+  --metal-2: var(--bronze-2);
+  --metal-3: var(--bronze-3);
+  --shine: 0.5;
+}
+.card[data-rarity="1"] {
+  --metal-1: var(--silver-1);
+  --metal-2: var(--silver-2);
+  --metal-3: var(--silver-3);
+  --shine: 0.66;
+}
+.card[data-rarity="2"] {
+  --metal-1: var(--gold-1);
+  --metal-2: var(--gold-2);
+  --metal-3: var(--gold-3);
+  --shine: 0.58;
+}
+.card[data-rarity="3"] {
+  --metal-1: var(--leaf-1);
+  --metal-2: var(--leaf-2);
+  --metal-3: var(--leaf-3);
+  --shine: 0.34;
+  color: var(--ivory);
+}
+.card {
+  --hollow: color-mix(in oklab, var(--metal-3) 42%, var(--obsidian-3));
+}
+.card[data-rarity="3"] {
+  --hollow: var(--obsidian-3);
+}
+
+/* Measures per size. --ledge is where the athlete stands and the name band begins. */
+.card--s,
+.card--m,
+.card--l {
+  --ledge: 97.5cqw;
+}
+.card--s {
+  --ledge: 96cqw;
+  --note: 29.5cqw;
+  --pos: max(11px, 10.8cqw);
+  --crest: 15.4cqw;
+  --flag: 11.5cqw;
+  --band: 16.4cqw;
+  --stat: 14.6cqw;
+  --label: max(11px, 10.6cqw);
+  --rim: 0.7px;
+  --bust: 87cqw;
+}
+.card--m {
+  --note: 29cqw;
+  --pos: max(11px, 10cqw);
+  --crest: 15cqw;
+  --flag: 11cqw;
+  --band: 16.6cqw;
+  --stat: 14cqw;
+  --label: max(11px, 7.4cqw);
+  --rim: 0.9px;
+  --bust: 87cqw;
+}
+.card--l {
+  --note: 29cqw;
+  --pos: 9.6cqw;
+  --crest: 15cqw;
+  --flag: 10.4cqw;
+  --band: 18.6cqw;
+  --stat: 12.6cqw;
+  --label: max(11px, 4.2cqw);
+  --rim: 1.2px;
+  --bust: 87cqw;
+}
+
+/* --- The object ---------------------------------------------------------------------------------------------- */
+
+/* The silhouette: top corners cut on the bias, a notch at the foot. */
+.card-face {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    9% 0%, 91% 0%, 100% 6.16%, 100% 100%, 63% 100%, 59.9% 97.88%, 40.1% 97.88%, 37% 100%, 0% 100%, 0% 6.16%
+  );
+}
+
+.card-plate,
+.card-plate::after,
+.card-frame,
+.card-frame.mat-leaf::after,
+.card-leaf,
+.card-pitch,
+.card-sheen,
+.card-sheen i {
+  position: absolute;
+  inset: 0;
+}
+
+/* The plate is a bare material: the frame gives the edges their light. */
+.card-plate {
+  box-shadow: none;
+}
+.card-plate::after {
+  content: "";
+}
+/* How each finish takes the light. Bronze: one hard reflection, across the scratches and clear of the text. */
+.card[data-rarity="0"] .card-plate::after {
+  --lit: var(--bronze-1);
+  --dark: var(--bronze-3);
+  background: linear-gradient(
+    58deg,
+    color-mix(in srgb, var(--dark) 30%, transparent), transparent 8%, color-mix(in srgb, var(--lit) 32%, transparent) 19%,
+    transparent 38%, color-mix(in srgb, var(--lit) 20%, transparent) 50%, color-mix(in srgb, var(--lit) 38%, transparent) 63%,
+    color-mix(in srgb, var(--lit) 96%, transparent) 67%, color-mix(in srgb, var(--dark) 62%, transparent) 68.6%,
+    color-mix(in srgb, var(--dark) 34%, transparent) 80%, transparent 88%, color-mix(in srgb, var(--lit) 44%, transparent) 94%,
+    transparent
+  );
+}
+/* Silver: a mirror, with the dark horizon of the stands and the lit pitch under it. */
+.card[data-rarity="1"] .card-plate::after {
+  --stands: color-mix(in oklab, var(--silver-3) 50%, var(--ink));
+  background: linear-gradient(
+    174deg,
+    color-mix(in srgb, var(--silver-1) 60%, transparent), transparent 22%,
+    color-mix(in srgb, var(--stands) 46%, transparent) 40.5%, color-mix(in srgb, var(--silver-1) 88%, transparent) 42.5%,
+    color-mix(in srgb, var(--silver-1) 20%, transparent) 60%, color-mix(in srgb, var(--stands) 20%, transparent)
+  );
+}
+/* Gold: the sunburst of a turned medal, over a body kept yellow up to the top. */
+.card[data-rarity="2"] .card-plate::after {
+  --brown: color-mix(in oklab, var(--gold-3) 66%, var(--bronze-3));
+  --dark: color-mix(in srgb, var(--brown) 50%, transparent);
+  --half: color-mix(in srgb, var(--brown) 28%, transparent);
+  --lit: color-mix(in srgb, var(--gold-1) 74%, transparent);
+  background:
+    conic-gradient(
+      from 205deg at 55% 41%,
+      var(--dark), var(--lit) 11%, var(--half) 25%, var(--lit) 38%, var(--dark) 53%, var(--lit) 65%, var(--half) 78%,
+      var(--lit) 90%, var(--dark)
+    ),
+    linear-gradient(color-mix(in srgb, var(--gold-2) 85%, transparent), transparent);
+}
+
+/*
+ * The raised edge, over the ends of the bands and under the text: a bevel with one facet per side of the silhouette,
+ * lit from the top left. On obsidian it is covered with gold leaf, torn on its inner side.
+ */
+.card-frame {
+  z-index: 1;
+}
+.card-frame:not(.mat-leaf),
+.card-frame.mat-leaf::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' fill-opacity='0.54' d='M9 0L91 0 89.9 2.6 10.1 2.6z'/%3E%3Cpath fill='%23fff' fill-opacity='0.16' d='M91 0L100 9 97.4 10.1 89.9 2.6z'/%3E%3Cpath fill='%23000' fill-opacity='0.25' d='M100 9L100 146 97.4 143.4 97.4 10.1z'/%3E%3Cpath fill='%23000' fill-opacity='0.43' d='M100 146L63 146 64.1 143.4 97.4 143.4zM59.9 142.9L40.1 142.9 39 140.3 61 140.3zM37 146L0 146 2.6 143.4 35.9 143.4z'/%3E%3Cpath fill='%23000' fill-opacity='0.13' d='M63 146L59.9 142.9 61 140.3 64.1 143.4z'/%3E%3Cpath fill='%23000' fill-opacity='0.48' d='M40.1 142.9L37 146 35.9 143.4 39 140.3z'/%3E%3Cpath fill='%23fff' fill-opacity='0.31' d='M0 146L0 9 2.6 10.1 2.6 143.4z'/%3E%3Cpath fill='%23fff' fill-opacity='0.6' d='M0 9L9 0 10.1 2.6 2.6 10.1z'/%3E%3Cg fill='none' stroke-width='.4'%3E%3Cpath stroke='%23000' stroke-opacity='.5' d='M10.1 2.6 89.9 2.6 97.4 10.1 97.4 143.4 64.1 143.4 61 140.3 39 140.3 35.9 143.4 2.6 143.4 2.6 10.1z'/%3E%3Cpath stroke='%23fff' stroke-opacity='.35' d='M9.1 .3 90.9 .3 99.7 9.1 99.7 145.7 63.1 145.7 60 142.6 40 142.6 36.9 145.7 .3 145.7 .3 9.1z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.card-frame.mat-leaf {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M9 0 91 0 100 9 100 146 63 146 59.9 142.9 40.1 142.9 37 146 0 146 0 9zM10.1 2.4l2.4-.2 2.3 .6 2.4-.8 2.3 .4 2.3-.6 2.4 .9 2.3 .2 2.4 .4 2.3-.4 2.4 .1 2.3-.2 2.4-.2 2.3 .2 2.4-.4 2.3 .1 2.4 .4 2.3 0 2.3-.2 2.4 .9 2.3-.4 2.4-.4 2.3 .1 2.4-.2 2.3-.1 2.4 0 2.3 .9 2.4-.3 2.3-.1 2.4 .1 2.3 .6 2.3-.6 2.4-.4 2.3 .9 2.3-1 2 1.8 1.6 2.1 1.3 2.4 2.3 1.1 1 2.4-.7 2.3 .1 2.3 0 2.4-.3 2.3 0 2.3-.1 2.4 .2 2.3-.5 2.3-.3 2.4 .4 2.3 .3 2.4-.2 2.3-.1 2.3 .6 2.4 0 2.3-.5 2.3 .2 2.4 .1 2.3-.1 2.3 0 2.4 0 2.3 .7 2.4-.9 2.3 0 2.3 .5 2.4-.5 2.3 0 2.3 .1 2.4-.3 2.3-.6 2.4 .3 2.3-.2 2.3-.3 2.4 1 2.3 .3 2.3-.3 2.4 .7 2.3-.1 2.3-.6 2.4-.3 2.3 .1 2.4 .9 2.3-1.1 2.3 .1 2.4 0 2.3 .1 2.3 .8 2.4 .4 2.3 0 2.3-1 2.4 .4 2.3 0 2.4 0 2.3-.3 2.3-.1 2.4 .4 1.9-2.4 .6-2.3 .9-2.4-.7-2.4-.4-2.4-.5-2.3 .2-2.4 .3-2.4-.2-2.3 .6-2.4 .1-2.4 0-2.3-.4-2.4-.9-1.9 .3-3.6-3.5-2.4 .3-2.5 .1-2.4 .4-2.5 .1-2.4 .8-2.5-.1-2.4 .1-2.5-.8-2.6-.2-2.9 2.7-2.4-.4-2.4 .6-2.3-.3-2.4-.4-2.4 .5-2.3-.2-2.4 .4-2.4 .7-2.3-.3-2.4 .2-2.4-.2-2.4 .1-2.3-.2-3 .1 1.1-2.3 .3-2.4-.4-2.3-.5-2.3 .1-2.4 .3-2.3 .1-2.4 0-2.3-.8-2.3-.1-2.4 .8-2.3 0-2.3-.6-2.4-.1-2.3-.2-2.3 0-2.4 .8-2.3-.1-2.4 .4-2.3-.1-2.3-.7-2.4 0-2.3 1.1-2.3-.6-2.4-.4-2.3 .6-2.3-.1-2.4-.1-2.3 .5-2.4-.9-2.3 .3-2.3-.3-2.4-.4-2.3 .1-2.3 .7-2.4-.1-2.3-.6-2.4-.1-2.3 .9-2.3 .3-2.4-.6-2.3 1-2.3-.6-2.4-.6-2.3 .1-2.3 .5-2.4 .5-2.3 0-2.4-.5-2.3-.4-2.3-.4-2.4 .2-2.3 0-2.3 .3-2.4-.5-2.3 .1-2.3 0-2.7 1.8-1.9 1.8-1.9 1.8-1.9z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.card-frame.mat-leaf::after {
+  content: "";
+  opacity: 0.42;
+}
+:is(.card-note, .card-pos, .card-from, .card-first, .card-name, .card-stats, .card-facts li) {
+  z-index: 2;
+}
+
+/*
+ * Rainbow obsidian: the shells send back the colours of the club's sports, one hue sliding into the next, in ripples
+ * that fade away from the ridge. The colours are on a larger sheet that slides under this mask with the tilt
+ * (--tilt-x, --tilt-y, from src/fx/tilt.ts).
+ */
+.card-sheen {
+  overflow: hidden;
+  opacity: 0.84;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3CclipPath id='k'%3E%3Cpath d='M50 0C48 24 57 46 75 62C84 70 92 75 100 78V0z'/%3E%3Cpath d='M0 47C12 51 20 61 20 72C20 84 13 92.5 0 96z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23k)' fill='none' stroke='%23fff' stroke-width='3.3'%3E%3Cpath stroke-opacity='1.00' d='M51.5 -.9C49.5 23.1 58.5 45.1 76.5 61.1C85.5 69.1 93.5 74.1 101.5 77.1'/%3E%3Cpath stroke-opacity='0.44' d='M54.6 -2.6C52.6 21.4 61.6 43.4 79.7 59.4C88.7 67.4 96.7 72.4 104.7 75.4'/%3E%3Cpath stroke-opacity='0.58' d='M57.8 -4.3C55.8 19.7 64.8 41.7 82.8 57.7C91.8 65.7 99.8 70.7 107.8 73.7'/%3E%3Cpath stroke-opacity='0.26' d='M60.9 -6C58.9 18 67.8 40 85.8 56C94.8 64 102.8 69 110.8 72'/%3E%3Cpath stroke-opacity='0.34' d='M64 -7.7C62 16.3 71 38.3 89 54.3C98 62.3 106 67.3 114 70.3'/%3E%3Cpath stroke-opacity='0.15' d='M67 -9.4C65 14.6 74 36.6 92 52.6C101 60.6 109 65.6 117 68.6'/%3E%3Cpath stroke-opacity='0.20' d='M70.2 -11.1C68.2 12.9 77.2 34.9 95.2 50.9C104.2 58.9 112.2 63.9 120.2 66.9'/%3E%3Cpath stroke-opacity='0.09' d='M73.2 -12.8C71.2 11.2 80.2 33.2 98.2 49.2C107.2 57.2 115.2 62.2 123.2 65.2'/%3E%3Cpath stroke-opacity='0.12' d='M76.3 -14.5C74.3 9.5 83.3 31.5 101.3 47.5C110.3 55.5 118.3 60.5 126.3 63.5'/%3E%3Cpath stroke-opacity='0.05' d='M79.5 -16.2C77.5 7.8 86.5 29.8 104.5 45.8C113.5 53.8 121.5 58.8 129.4 61.8'/%3E%3Cpath stroke-opacity='1.00' d='M-1.4 47C10.6 51 18.6 61 18.6 72C18.6 84 11.6 92.5 -1.4 96'/%3E%3Cpath stroke-opacity='0.44' d='M-4.2 47C7.8 51 15.8 61 15.8 72C15.8 84 8.8 92.5 -4.2 96'/%3E%3Cpath stroke-opacity='0.58' d='M-7 47C5 51 13 61 13 72C13 84 6 92.5 -7 96'/%3E%3Cpath stroke-opacity='0.26' d='M-9.8 47C2.2 51 10.2 61 10.2 72C10.2 84 3.2 92.5 -9.8 96'/%3E%3Cpath stroke-opacity='0.34' d='M-12.6 47C-.6 51 7.4 61 7.4 72C7.4 84 .4 92.5 -12.6 96'/%3E%3Cpath stroke-opacity='0.15' d='M-15.4 47C-3.4 51 4.6 61 4.6 72C4.6 84 -2.4 92.5 -15.4 96'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.card-sheen i {
+  inset: -50%;
+  background: linear-gradient(118deg, var(--foot), var(--catch) 30%, var(--foot) 44%, var(--catch) 60%, var(--f1) 70%, var(--foot));
+  background: linear-gradient(
+    118deg in oklch,
+    var(--foot), var(--catch) 30%, var(--foot) 44%, var(--catch) 60%, var(--f1) 70%, var(--foot)
+  );
+}
+/* Only a card that leans has its sheet on a layer of its own: elsewhere the sheen is painted once and stays. */
+.card[data-tilt] .card-sheen i {
+  transform: translate(calc(var(--tilt-x, 0) * 16%), calc(var(--tilt-y, 0) * 12%));
+  will-change: transform;
+}
+
+/* Loose leaf along the ridges of the shells. */
+.card-leaf {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cpath d='M49.5 0l-.9 4.4-.3 4.5 1.1 4.4 .4 4.4 1.2 4.1 1.1 4.2 1.5 4 1.3 4 1.6 4 1.3 4.2 2.3 3.6 2.2 3.8 2.4 3.7 3.5 2.8 3.3 3.1 3.3 3 1.8 1.3 1.7 1.4 1.4 1.5 1.6 1.4 1.2 1.7 1.2 1.7 2 .5 1.9 .7 1.4 1 1.8 .5 1.6 .8 1.5 .7 1.5 .9 1.4 1 1.2 1.3 1.6 .3 .9-2-1.7-.2-1.6-.5-1.6-.4-1.6-.5-1.5-.8-1.4-1-1.4-1.1-1.6-.9-1.1-1.6-1.7-.9-1.5-1.2-1.9-.7-1.8-1.1-1.7-1.2-1.7-1.4-1.6-1.6-2.9-3.3-3-3.3-2.7-3.3-2.9-3.3-2.2-3.6-2.5-3.4-1.9-3.8-1.9-3.8-1.4-4-1.3-4.1-.7-4.2-.8-4.2 0-4.3-.2-4.3-.3-4.4 .1-4.5zM92.3 76.8l.2-.4 .3 .1 .3 .2-.3 .4-.3 .1zM48.1 11.8l.9-1.4 1.6 .7 .1 .6-.1 1.2-1.4-.5zM94.4 66.2l-.6 1.1-1.1-1.1 .2-.9 1.3-.3zM91.4 81.7l-.3-.7 .6-.1 .1 .5zM90.1 67.6l.6 .4-.4 .8-.6-.6zM63.3 50.5l.9-.3 .2 1.3-.4 1.1-1.4-.6-.2-.9zM93.2 73.5l-.4 .3-.5-.3 .1-.3 .1-.3 .5-.1 .1 .4zM68.9 61.3l0 .6-.4 .4-.3-.4 0-.6zM88.2 75.3l-.6 .4-.9-.6 .3-.8 .7-.4 .6 .7zM86.4 73.2l.4 .6 0 .8-.7-.3-.7-.2 .5-.4zM53.6 11.3l.4-.4 .3 .3-.2 .4zM96 76.2l0 .4 .1 .5-.5 .2-.4-.5 .1-.4 .3-.4zM57.3 38.3l.3-1 .5-.3 .7 .6-.2 1-.8 .1zM50.4 11.7l-.1 .4-.6 .3-.2-.6 .4-.6zM47.9 17.7l-.5 1.5-1-.7 .3-1.4zM-.2 47.5l2 1.1 2 1.2 2.1 .7 2 1 1.6 1.5 1.9 1 1.6 1.4 1.4 1.6 .9 1.8 .7 2 .9 1.8 .1 2 1.3 1.6 .8 1.8 0 2 .7 2 0 2.2-.2 2.1-.7 2-1 1.7-.7 1.8-1.1 1.6-1 1.5-1.1 1.5-1.1 1.6-1.1 1.8-1.5 1.4-1.8 1.2-2.1 .7-2 .8-2.4 .4-2.2 1 .4 1.2 2.2-.9 2.4-.6 1.9-1.3 2-1.2 1.7-1.2 1.8-1.1 1.6-1.3 1.6-1.3 1.1-1.7 1-1.7 .9-1.8 .6-2 .3-2 .5-2.1 .1-2.1 .2-2.2 0-2.1 .3-2.1-.7-2-.6-2-.8-1.9-.8-2-1.6-1.5-1.3-1.6-1.5-1.5-1.4-1.6-1.6-1.6-1.6-1.6-1.9-1.1-1.9-1.4-2.3-.8-2.1-1zM17.4 72.2l-.7 1.1-1.2-1.4 1.4-.7zM17.2 84.5l1-.3 .4 .7-.2 1-1.1-.6zM16.3 80.6l.7 .6-.8 .7-.4-.8zM5.7 94.1l-.7-.1-.4-.5 .5-.5 .7-.5 .7 .7-.3 .6zM18.9 67.7l0 .5-.2 .2-.5-.2 .2-.4 .2-.1zM15.9 92.5l.2-.3 .5 0 .2 .4-.4 .2-.3 .2zM19.3 77.4l-.2-.2 0-.3 .3-.2 .4 .1 .1 .4-.3 .3zM6 55.3l-.3-1.2 .1-1.5 1.6 .6 .3 .9 .2 1.4-1.2 .9zM17.1 70.3l-.3 .3-.3-.3 .2-.4 .3 .1zM18.4 67.4l-.6 .2-.1-.7 .3-.6 .7 0 0 .8zM3.7 94.6l.1 .8-1 .2-.4-.4 .3-.8zM4 90.1l1.7 .8-.6 1.5-1 .4-.8-1zM8.5 59.8l-.2 .2-.2-.3 .1-.2 .3-.3 .3 .4zM18.3 77.8l.6-.2 .6 .4-.2 .3-.3 .3-.6-.2-.4-.3zM15.7 89.8l.3-1 2 .6-1.1 1.9zM102.9 50.5l-1.9 2.5-3.7 .3 .2-3.2 3.1-2.8zM96.3 49.1l-4-2.5 2.9-4.5 2.2 3zM95.6 52.7l1.2-2.3 1.6-.4 .8 1.8-1.2 1zM99.4 48l1.3 1.2-1.3 .6-1.6 1.3-1.9-2.1 1.4-1.3 1-1.3zM96.5 47.2l-.9-1.7 1.5-1 1.5 1.8zM100.3 51.5l-.9 .4-.9-.9-.3-1.2 1.1-.6 .6 .3 .6 .9zM95.1 47.8l1.5-1 2 .3 .6 2.9-2.1 .4-1.7 0zM99.9 51.3l1.7 2-1.6 2.2-1.8-.7-1.5-1.4 .4-1.9zM98.2 51l-1.6-.4-1-2.9 2.6-2.1 2.8 2.1-.5 3.1zM99.6 47.9l1.8-.7 1.2 1.2-.2 1.8-1.7 1.1-1.9-1 .6-1.8zM99.9 48.1l-1.9 2.3-2.5-1.3 1.2-2.2zM100.7 47.1l-.3 1.7-2.6 .8-.2-2.3 1.6-.9zM95.4 50.9l.6 1.9-1.8 1.2-2.1-1.2-.2-2.3 2.2-.1zM92.6 60.9l.9-2.1 2.2 .8 2.1 1.1-1.3 1.4-2.6 .7zM96.7 63.1l.7-2.6 2.2 .5-.9 2.8zM99.2 65.4l-1.5 1.2-1.2-1.3-.8-1.4 .8-1.2 1.8-.5 .7 1.8zM102 70.7l-1.1 0-1.7 .3 .7-1.8 .6-.6 1.6-.6-.1 1.4zM99 65l-.9-.5 .2-1.1 1.3-.9 1.3 1.2-.1 .9zM93.8 60.3l.3 1.4-.3 1.1-.9 .7-.7-1-.3-1.5 .8-.7zM97.7 66.8l-.8 .7-1.4-.5 .3-1.3 .8-.6 .8 .1zM90.7 60.3l-1.1-1.5 .6-1.2 2-.2 1.9-.1 .3 1.7-1.8 1.5zM95.7 61.4l2.5-.9 .9 3.4-2.5 .5-1.2-1.1zM4 85.1l.1-2.4 1.6 .4 .7 1.4zM7.7 90.2l-3.4-1.8 1.3-3.3 3 1.3zM6.8 82.8l-2.4 .8-1.8-.6 .2-1.5 2-.1zM2.6 85.3l.2-1.2 1.3-2.3 1.3-.2 1 2.3-.4 2.1-1.2 .2zM5.9 87.5l1.1 1.1-.5 1.3-1.6 1.2-1.8-1.4-.3-1.2 1.6-1.2zM6 88.6l-2.9-.2-.9-2.6 1.5-2.6 2.9 .3 .7 2.8zM1.4 94.6l-1-.9-.3-1.7 .8-1.7 1.1 .8 .6 1.1 .4 1.3zM3.5 90l2.2 1.1-1.8 2-1.2-1.6zM8.2 91.8l-3.1 1.1-1.3-2.3 2.3-2.1zM6.7 87.6l-.9 .8-1-.3-.5-1.4 1.3-.6 1.4 .4zM3.7 58.8l2.8-1.1 .5 2.9-2 .5zM5.6 53.3l.2 .6-.6 .7-1.2-.5 .3-.5 .1-.9 .9-.3zM1.6 59.1l-.8-.5 .4-1.2 1-.6 1.2 1.1-.3 1zM4 48.9l.7-2.5 1.5 1.1-.4 1.8zM3.7 56.1l-1.7-.9 1-1.5 1.2-.6 1.1 1.2-.7 1.7zM8.5 48.9l-.8 2-1.5-.1 .3-2.4zM2.9 50.4l-.5 .5-1.1 .2 .3-1.3 .6-.6zM6.8 45.7l1.2 1-.4 2-1.5-.5-1.2-.3-.3-2.3zM56.4 1.3l1.1 .5 .4 .2 .6 1.2-1.5 .9-.7-.4-.2-1.4zM55.6 -.4l-.1 .9-.8 .6-.5-.6 .1-.9zM60.1 1.8l-1.4 0 0-1.4 1.5-.4 .8 1.1zM56.6 3.6l2.4 .4-1.4 1.6-1.2-.3zM63.6 5.5l-1.5-.3-1.9-.8 1.1-1.3 1.5-.3 .9 1zM57.2 3.9l1.2-.4 .1 1.7-1.6 .2zM60.4 5.5l.4 1.7-1.1 1.1-1.1-.7-.3-1.3 0-1.4 1.5 .1zM62.3 8.1l-1.2-2.1 2-1.8 1.5 2.6zM68.3 1.2l0 1-1.2 .2 .1-1.2 .6-.7zM71.4 8.3l.1 1.3-1.8 .6-.7-1.9zM70 3.4l.6-.6 1.2 .1-.2 .7-.9 .8zM69 3.2l-.4-1.3 1.9-.1 .6 1.2-1.2 .8zM75 2.6l-.6 1.5-1.7-.9-.1-1.6 1.7-.2z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* --- The athlete --------------------------------------------------------------------------------------------- */
+
+/*
+ * The recess behind him hides the photo past the frame's inner edge and past the ledge. On its wall, from top to
+ * bottom: the lines of the pitch cut into the metal, a dark groove with a lit lower lip; the step he stands on; and
+ * the shade, over him as well towards the foot.
+ */
+.card-window {
+  --step: linear-gradient(var(--metal-1), var(--metal-2) 40%, var(--metal-3));
+  --shade: linear-gradient(transparent 26%, color-mix(in srgb, var(--hollow) 62%, transparent) 66%);
+  position: absolute;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='.5'%3E%3Cg stroke='%23fff' stroke-opacity='.5' transform='translate(0 .5)'%3E%3Ccircle cx='55' cy='60' r='33'/%3E%3Cpath d='M0 60h100'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-opacity='.42'%3E%3Ccircle cx='55' cy='60' r='33'/%3E%3Cpath d='M0 60h100'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%,
+    var(--step) 0 calc(var(--ledge) - 2.4cqw) / 100% 2.4cqw no-repeat,
+    var(--shade);
+  clip-path: polygon(
+    10.08% 1.78%, 89.92% 1.78%, 97.4% 6.9%, 97.4% var(--ledge), 2.6% var(--ledge), 2.6% 6.9%
+  );
+}
+.card-window::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ledge) - 32cqw) 0 auto;
+  height: 32cqw;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--hollow) 58%, transparent));
+}
+/* In obsidian the step is glass and the lines are inlaid with gold leaf. */
+.card[data-rarity="3"] .card-window {
+  --step: linear-gradient(
+    color-mix(in oklab, var(--obsidian-1) 72%, var(--ivory)), var(--obsidian-1) 45%, var(--obsidian-3)
+  );
+  background-image: none, var(--step), var(--shade);
+}
+.card-pitch {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fff' stroke-width='.62'%3E%3Ccircle cx='55' cy='60' r='33'/%3E%3Cpath d='M0 60h100'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* Never taller than --cap, 1.25 times the photo's own pixels; --aside clears the rating (both set by CardView). */
+.card-bust {
+  position: absolute;
+  left: calc(55cqw + var(--aside, 0) * 1cqw);
+  bottom: calc(100% - var(--ledge) + 1.2cqw);
+  height: min(var(--bust), var(--cap));
+  transform: translateX(-50%);
+}
+.card-photo {
+  position: relative;
+  width: auto;
+  height: 100%;
+}
+/* The photo's shadow falls on the plate behind it: on the large card only, one filter per card is too many in a grid. */
+.card--l .card-photo {
+  filter: drop-shadow(-1.6cqw 1.8cqw 2.4cqw rgb(0 0 0 / 0.42));
+}
+/* The shadow on the ground, drawn. */
+.card-ground {
+  position: absolute;
+  inset: auto -10% -1.9cqw;
+  height: 5.6cqw;
+  background: radial-gradient(50% 50%, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.5) 48%, transparent);
+}
+/*
+ * The floodlight of the sport, on one edge: the photo's own outline minus the same outline moved to the left, so a
+ * thread of light is left on the right side only, fading on its way down.
+ */
+.card-rim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    200deg,
+    color-mix(in oklab, var(--sport) 48%, white), color-mix(in oklab, var(--sport) 80%, white) 55%, transparent 92%
+  );
+  -webkit-mask-position: 0 0, calc(var(--rim) * -1) calc(var(--rim) * 0.35);
+  mask-position: 0 0, calc(var(--rim) * -1) calc(var(--rim) * 0.35);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-out;
+  mask-composite: subtract;
+}
+
+/* --- What is written on it ----------------------------------------------------------------------------------- */
+
+/* Cut into the metal: ink, with light on the lower lip. */
+.card-note,
+.card-pos,
+.card-stats {
+  text-shadow: 0 0.35cqw 0 color-mix(in srgb, var(--metal-1) 55%, transparent);
+}
+.card[data-rarity="3"] :is(.card-note, .card-pos, .card-stats) {
+  text-shadow: none;
+}
+
+.card-note {
+  position: absolute;
+  left: 7.4cqw;
+  top: 7.2cqw;
+  font-size: var(--note);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+}
+.card-pos {
+  position: absolute;
+  left: 8.4cqw;
+  top: calc(7.2cqw + var(--note) * 0.9);
+  font-size: var(--pos);
+  line-height: 1;
+}
+
+.card-from {
+  position: absolute;
+  right: 7.4cqw;
+  top: 8.6cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.6cqw;
+}
+.card .badge {
+  width: var(--crest);
+  height: var(--crest);
+}
+/* A soft bed behind the crest, so that a white one shows on silver and a navy one on obsidian. */
+.card-from::before {
+  --bed: color-mix(in srgb, color-mix(in srgb, var(--metal-3) 78%, var(--hollow)) 62%, transparent);
+  content: "";
+  position: absolute;
+  inset: calc(var(--crest) * -0.3) calc(var(--crest) * -0.3) auto;
+  height: calc(var(--crest) * 1.6);
+  background: radial-gradient(closest-side, var(--bed), transparent);
+}
+.card[data-rarity="3"] .card-from::before {
+  --bed: color-mix(in srgb, var(--ivory) 26%, transparent);
+}
+.card-from > * {
+  position: relative;
+}
+/* The components take pixels; here they follow the card's width. */
+.card .flag {
+  width: var(--flag) !important;
+  height: calc(var(--flag) * 0.75) !important;
+}
+.card--s .badge,
+.card--m .badge {
+  filter: none;
+}
+
+.card-band {
+  position: absolute;
+  inset: var(--ledge) 2.6cqw auto;
+  height: var(--band);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* The sport's marker, cut on the bias as on a broadcast caption. */
+  --marker: linear-gradient(96.5deg, var(--sport) 3.3cqw, transparent calc(3.3cqw + 0.6px));
+  background: var(--marker) color-mix(in oklab, var(--ink) 82%, var(--metal-3));
+  color: var(--ivory);
+  box-shadow: 0 0.8cqw 1.4cqw rgb(0 0 0 / 0.35);
+}
+/* On obsidian the band is the same black: two inlaid threads of gold draw it. */
+.card[data-rarity="3"] .card-band {
+  background: var(--marker), linear-gradient(var(--obsidian-1), var(--obsidian-3));
+  box-shadow: none;
+}
+.card[data-rarity="3"] .card-band::after {
+  content: "";
+  position: absolute;
+  inset: -0.3cqw 0;
+  border-block: max(0.75px, 0.6cqw) solid;
+  border-image: linear-gradient(
+      90deg,
+      var(--leaf-3), var(--leaf-1) 26%, var(--leaf-2) 48%, var(--leaf-3) 64%, var(--leaf-1) 84%, var(--leaf-2)
+    ) 1;
+}
+.card-first,
+.card-name {
+  position: relative;
+}
+.card-first {
+  font-size: max(11px, 4.5cqw);
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--ivory-2);
+}
+.card-name {
+  top: 0.04em; /* capitals to the middle of the band, with room for their accents */
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0.3cqw 1.2cqw rgb(0 0 0 / 0.5);
+}
+
+.card-stats {
+  position: absolute;
+  inset: calc(var(--ledge) + var(--band)) 5cqw 4.6cqw;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: center;
+  text-align: center;
+  /* Two thin strokes on the bias between the three. */
+  --stroke: linear-gradient(
+    92deg, transparent 12%, color-mix(in srgb, currentColor 38%, transparent) 34% 66%, transparent 88%
+  );
+  background:
+    var(--stroke) 33.3% 50% / 0.9cqw 58% no-repeat,
+    var(--stroke) 66.7% 50% / 0.9cqw 58% no-repeat;
+}
+.card-stats span {
+  display: block;
+}
+.card-stat {
+  font-size: var(--stat);
+}
+.card-label {
+  font-size: var(--label);
+  font-weight: 700;
+  font-stretch: 80%;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+/* --- The back ------------------------------------------------------------------------------------------------ */
+
+/* The same plate seen from behind: the light and the leaf are the other way round. */
+.card-face--back :is(.card-plate, .card-sheen, .card-leaf) {
+  scale: -1 1;
+}
+.card-back {
+  position: absolute;
+  inset: 5cqw 2.6cqw 2.6cqw;
+  display: flex;
+  flex-direction: column;
+}
+/* Where he plays and where he comes from, around the centre spot. */
+.card-home {
+  --ring: 48cqw;
+  --groove: color-mix(in srgb, var(--hollow) 60%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.card-spot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ring);
+  height: var(--ring);
+}
+/* The centre circle and the halfway line, cut like those of the front. */
+.card-spot::before,
+.card-spot::after {
+  content: "";
+  position: absolute;
+  box-shadow: 0 0.5cqw 0 color-mix(in srgb, var(--metal-1) 60%, transparent);
+}
+.card-spot::before {
+  inset: 0;
+  border: 0.5cqw solid var(--groove);
+  border-radius: 50%;
+}
+.card-spot::after {
+  top: 50%;
+  left: calc(50% - 47.4cqw);
+  width: 94.8cqw;
+  height: 0.5cqw;
+  background: var(--groove);
+}
+.card[data-rarity="3"] .card-home {
+  --groove: var(--leaf-2);
+}
+.card[data-rarity="3"] :is(.card-spot::before, .card-spot::after) {
+  box-shadow: none;
+}
+.card-spot .badge {
+  position: relative;
+  z-index: 1;
+  width: min(27cqw, var(--cap));
+  height: min(27cqw, var(--cap));
+}
+.card-origin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 2.4cqw 0 3cqw;
+}
+.card-club {
+  font-size: max(11px, 7cqw);
+  line-height: 1;
+}
+.card-nation {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+  font-size: max(11px, 4.6cqw);
+  font-weight: 600;
+  line-height: 1.1;
+}
+/* The glass is dark behind the text and a little around it, so that no gold ridge runs through the letters. */
+.card[data-rarity="3"]:not(.card--s) .card-origin {
+  margin-top: -4cqw;
+  padding: 6.4cqw 11cqw 3cqw;
+  background: radial-gradient(closest-side, var(--obsidian-3) 70%, transparent);
+}
+.card-back .card-band {
+  position: relative;
+  inset: auto;
+  flex: none;
+}
+.card-facts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.4cqw;
+  margin: 0;
+  padding: 1.6cqw 5cqw 4.2cqw;
+  list-style: none;
+  font-size: max(11px, 4.8cqw);
+  font-weight: 600;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.card-facts li {
+  position: relative;
+  display: flex;
+  gap: 2.4cqw;
+}
+.card-facts .tick {
+  margin-top: 0.18em;
+}
+/* On obsidian the shells stop at the band: the facts are read on plain black glass. */
+.card[data-rarity="3"] .card-facts {
+  background: linear-gradient(var(--obsidian-2), var(--obsidian-3));
+}
+.card--m .card-home {
+  --ring: 40cqw;
+}
+.card--m .card-spot .badge {
+  width: min(24cqw, var(--cap));
+  height: min(24cqw, var(--cap));
+}
+.card--m .card-facts {
+  gap: 1.8cqw;
+  font-stretch: 78%;
+  line-height: 1.1;
+}
+/* The small back: crest and flag side by side on the halfway line, the facts in the narrowest cut of the type. */
+.card--s .card-home {
+  --ring: 27cqw;
+  flex-direction: row;
+  justify-content: center;
+  gap: 7cqw;
+  padding-bottom: 2cqw;
+}
+.card--s .card-spot::after {
+  left: calc(50% - 47.4cqw + 11cqw);
+}
+.card--s .card-spot .badge {
+  width: 20cqw;
+  height: 20cqw;
+}
+.card--s .card-origin {
+  position: relative;
+  padding: 0;
+}
+.card--s .card-origin .flag {
+  --flag: 15cqw;
+}
+.card--s .card-facts {
+  gap: 2px;
+  padding: 1.6cqw 3cqw 4.2cqw;
+  font-stretch: 62%;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+.card--s .card-facts li {
+  gap: 2cqw;
+}
+
+/* --- On the pitch -------------------------------------------------------------------------------------------- */
+
+/* The same object, shorter: the stats, the crest and the flag stay on the large cards. */
+.card--mini {
+  --note: 31cqw;
+  --pos: max(11px, 17cqw);
+  --ledge: 101cqw;
+  --bust: 88cqw;
+  --rim: 0.6px;
+  display: block;
+  aspect-ratio: 100 / 130;
+}
+.card--mini .card-note {
+  left: 6.4cqw;
+  top: 6cqw;
+}
+/* The position on a tab, cut like the captions of a broadcast; red when he is out of position. */
+.card--mini .card-pos {
+  left: 2.6cqw;
+  top: 34cqw;
+  padding: 1px 0.42em 1px 4.2cqw;
+  background: color-mix(in oklab, var(--ink) 86%, var(--metal-3));
+  color: var(--ivory);
+  text-shadow: none;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.28em) 100%, 0 100%);
+}
+.card--mini[data-rarity="3"] .card-pos {
+  background: var(--obsidian-1);
+}
+.card--mini .card-pos[data-out] {
+  background: color-mix(in oklab, var(--live) 86%, var(--ink));
+}
+/* The band is held by its foot: a name in two lines grows over the shirt, and the players stay in line. */
+.card--mini .card-band {
+  --marker: none;
+  inset: auto 2.6cqw 5.2cqw;
+  height: auto;
+  min-height: calc(124.8cqw - var(--ledge));
+  padding: 0.12em 0;
+}
+.card--mini .card-name {
+  letter-spacing: 0;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* --- Light in motion ------------------------------------------------------------------------------------------ */
+
+/*
+ * A light crosses the card every six seconds, at its own moment (--sweep, set by CardView): a soft veil with a thin
+ * glint in it. Only transform moves, so the compositor does it alone; between two passes, and under reduced motion,
+ * the light waits outside.
+ *
+ * It lies beside the face, not in it: inside the silhouette's clip, every card's light would need a mask layer of its
+ * own. A plain rectangle clips it instead, and the light fades out before the cut corners and the notch.
+ */
+.card-shine {
+  position: absolute;
+  inset: 6% 0 2.2%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.card-shine i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46%;
+  background:
+    radial-gradient(3.4% 50% at 60% 50%, rgb(255 255 255 / var(--shine)) 34%, transparent),
+    radial-gradient(50% 50%, rgb(255 255 255 / calc(var(--shine) * 0.52)), transparent);
+  transform: translateX(-170%) skewX(-18deg);
+  animation: card-sweep 6s ease-in-out var(--sweep, 0s) infinite;
+}
+@keyframes card-sweep {
+  from {
+    transform: translateX(-170%) skewX(-18deg);
+  }
+  21%,
+  to {
+    transform: translateX(300%) skewX(-18deg);
+  }
+}
+
+/* --- A card that leans and turns over ------------------------------------------------------------------------- */
+
+.card[data-tilt],
+.card:has(> .card-hit) {
+  perspective: 1000px;
+}
+.card-lean,
+.card-turn,
+.card-side,
+.card-hit {
+  position: absolute;
+  inset: 0;
+}
+.card[data-tilt] .card-lean,
+.card-lean:has(> .card-turn),
+.card-turn {
+  transform-style: preserve-3d;
+}
+.card[data-tilt] .card-lean {
+  will-change: transform;
+}
+.card-side {
+  backface-visibility: hidden;
+}
+.card-side--back {
+  transform: rotateY(180deg);
+}
+/* Reduced motion: the front lies on the back and fades away. */
+.card-turn[data-flat] .card-side--back {
+  transform: none;
+}
+.card-turn[data-flat] .card-side:first-child {
+  z-index: 1;
+}
+
+/* The athlete stands in front of the plate: he moves a little more than it does. */
+.card[data-tilt] .card-bust {
+  transform: translate(calc(-50% + var(--tilt-x, 0) * -1.6cqw), calc(var(--tilt-y, 0) * -0.8cqw));
+  will-change: transform;
+}
+
+.card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3; /* over the text */
+  overflow: hidden;
+  pointer-events: none;
+}
+.card-glare i {
+  position: absolute;
+  inset: -60% -110%;
+  background: linear-gradient(
+    112deg,
+    transparent 40%, rgb(255 255 255 / 0.07) 44%, rgb(255 255 255 / 0.2) 48%, rgb(255 255 255 / 0.03) 48.4%,
+    rgb(255 255 255 / 0.1) 52%, transparent 56%
+  );
+  transform: translate(calc(-26% + var(--tilt-x, 0) * -30%), calc(var(--tilt-y, 0) * -14%));
+  will-change: transform;
+}
+
+.card-hit {
+  width: 100%;
+  height: 100%;
+}
+.card[data-pressed] .card-lean,
+.card--mini[data-pressed] {
+  scale: 0.975;
+}
+.card-lean,
+.card--mini {
+  transition: scale var(--spring-ui-dur) var(--spring-ui);
+}

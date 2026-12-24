@@ -1,0 +1,43 @@
+{
+  "name": "fc-omnisport",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "simulate": "vite build --ssr scripts/simulate.ts --outDir .sim --emptyOutDir --logLevel warn && node .sim/simulate.js",
+    "progression": "vite build --ssr scripts/progression.ts --outDir .sim --emptyOutDir --logLevel warn && node .sim/progression.js",
+    "android": "bash scripts/android-builds.sh",
+    "android:keys": "bash scripts/android-keys.sh restore"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/big-shoulders-display": "^5.3.1",
+    "@tanstack/react-virtual": "^3.15.2",
+    "gsap": "3.15",
+    "howler": "2.2",
+    "motion": "^15.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@types/howler": "^2.2.13",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "flag-icons": "^7.8.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

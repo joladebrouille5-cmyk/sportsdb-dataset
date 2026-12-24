@@ -1,0 +1,12 @@
+node_modules/
+dist/
+pipeline/.cache/
+__pycache__/
+.pytest_cache/
+*.apk
+*.tsbuildinfo
+.sim/
+.sim-prog/
+*.aab
+builds/
+scripts/sounds/.cache/

@@ -1,0 +1,158 @@
+/* One card on its table: the card first, then what it is worth and where he comes from. */
+
+.det {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.det-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4) calc(var(--sp-24) + var(--safe-right)) calc(var(--sp-24) + var(--safe-bottom))
+    calc(var(--sp-24) + var(--safe-left));
+}
+
+/* The card's width: 280 px at most, less on a short screen so that it stays whole under the title. */
+.det-card {
+  width: min(280px, 100%, calc((100dvh - var(--safe-top) - var(--safe-bottom) - 156px) * 100 / 146));
+  margin: 0 auto;
+  perspective: 900px;
+}
+
+.det-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  margin: var(--sp-16) 0;
+  color: var(--ivory-2);
+}
+.det-status:not([data-owned]) .tick {
+  background: var(--ivory-3);
+}
+
+.det-team {
+  width: 100%;
+}
+.det-sell {
+  display: flex;
+  width: fit-content;
+  margin: var(--sp-4) auto var(--sp-8);
+}
+.det-kept {
+  margin: var(--sp-12) 0 var(--sp-16);
+  text-align: center;
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}
+
+/* --- Selling --------------------------------------------------------------------------------------------------- */
+
+.sell {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-16);
+}
+.sell-price {
+  display: flex;
+  align-items: center;
+  gap: 0.16em;
+  font-size: var(--fs-48);
+  line-height: 1;
+}
+.sell-note {
+  margin-top: var(--sp-12);
+  font-size: var(--fs-15);
+  line-height: 1.35;
+  color: var(--ivory-2);
+}
+.sell-answers {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  margin-top: var(--sp-24);
+}
+.sell-answers .btn--primary {
+  width: 100%;
+}
+
+.det-stats,
+.det-from {
+  margin: 0;
+}
+.det-stat {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: 46px;
+  border-top: 1px solid var(--line);
+}
+.det-stat dd {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  margin: 0;
+}
+/* A gauge cut on the bias, ticked every tenth like the lines of a pitch. */
+.det-track {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: rgb(244 239 228 / 0.12);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.det-track i {
+  position: absolute;
+  inset: 0;
+  background: var(--sport);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.det-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--ink) calc(10% - 2px) 10%);
+}
+.det-figure {
+  flex: none;
+  width: 36px;
+  font-size: var(--fs-32);
+  text-align: right;
+}
+
+.det-from {
+  margin-top: var(--sp-16);
+}
+.det-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: var(--sp-12);
+  min-height: 68px;
+  border-top: 1px solid var(--line);
+}
+.det-emblem {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  align-self: center;
+}
+.det-row dd {
+  margin: 0;
+  font-size: var(--fs-24);
+  line-height: 1.05;
+}
+/* Some league marks are dark ink: they sit on a chip of ivory. */
+.det-league {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  object-fit: contain;
+  background: var(--ivory);
+}

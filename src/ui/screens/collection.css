@@ -1,0 +1,540 @@
+/*
+ * The collection: an album under the stadium. The tools stay at the top, the list scrolls under them: first the
+ * club's tally by rarity, then every player of the catalogue, three across.
+ */
+
+.col {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* The navigation bar stands over the bottom of the screen (app.css). */
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
+}
+
+.col-wait {
+  padding: var(--sp-24) var(--sp-16);
+}
+
+.col-count {
+  display: flex;
+  align-items: baseline;
+  font-size: var(--fs-32);
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
+}
+.col-sale {
+  font-size: var(--fs-24);
+  animation: col-sale 200ms var(--ease-out);
+}
+@keyframes col-sale {
+  from {
+    opacity: 0;
+  }
+}
+.col-count-owned {
+  text-align: right;
+}
+.col-count-total {
+  font-size: var(--fs-18);
+  color: var(--ivory-2);
+}
+
+/* --- Tools --------------------------------------------------------------------------------------------------- */
+
+.col-tools {
+  flex: none;
+  padding-bottom: var(--sp-8);
+  border-bottom: 1px solid var(--line);
+  /* The floodlit roof is bright behind these: the ink comes up to them. */
+  background: linear-gradient(transparent, rgb(6 18 15 / 0.55) 28px);
+}
+.col-row {
+  display: flex;
+  gap: var(--sp-8);
+  padding: 0 calc(var(--sp-16) + var(--safe-right)) var(--sp-8) calc(var(--sp-16) + var(--safe-left));
+}
+
+/* Whose cards: three parts of one plate, the chosen one under an ivory block that slides. */
+.col-owned {
+  --cut: 8px;
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 44px;
+  background: rgb(6 18 15 / 0.72);
+}
+.col-owned-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / 3);
+  background: var(--ivory);
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+.col-owned button {
+  position: relative;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  font-stretch: 82%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ivory-2);
+  transition: color var(--dur-fast);
+}
+.col-owned button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.col button:focus-visible {
+  outline-offset: -2px;
+}
+
+.col-tool {
+  --cut: 8px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: rgb(6 18 15 / 0.72);
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+.col-tool[data-pressed] {
+  transform: scale(0.92);
+  transition: transform 70ms ease-out;
+}
+.col-tools svg,
+.col-chip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+.col-search {
+  --cut: 8px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: 44px;
+  padding: 0 var(--sp-12);
+  background: rgb(6 18 15 / 0.82);
+  animation: col-search-in var(--dur-base) var(--ease-out);
+}
+@keyframes col-search-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.col-search svg {
+  flex: none;
+  color: var(--ivory-3);
+}
+.col-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ivory);
+  font: inherit;
+  font-size: 16px;
+}
+.col-search input::placeholder {
+  color: var(--ivory-3);
+}
+.col-search input:focus-visible {
+  outline: none;
+}
+.col-search:focus-within {
+  --line-color: var(--ivory-3);
+}
+.col-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* Order and filters: one line that slides sideways. */
+.col-chips {
+  display: flex;
+  gap: var(--sp-8);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 calc(var(--sp-16) + var(--safe-right)) 0 calc(var(--sp-16) + var(--safe-left));
+  /* The last chip fades out when the line goes on. */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.col-chips::after {
+  content: "";
+  flex: 0 0 12px;
+}
+.col-chips::-webkit-scrollbar {
+  display: none;
+}
+.col-chip {
+  --cut: 7px;
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: 34px;
+  background: color-mix(in oklab, var(--ivory) 10%, var(--ink));
+  white-space: nowrap;
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+.col-chip[data-active] {
+  background: var(--ivory);
+  color: var(--ink);
+}
+.col-chip-open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--sp-12);
+  font-size: var(--fs-13);
+  font-weight: 650;
+  font-stretch: 86%;
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+.col-chip-open[data-pressed] {
+  transform: scale(0.92);
+  transition: transform 70ms ease-out;
+}
+.col-chip[data-active] .col-chip-open {
+  padding-right: 4px;
+}
+.col-chip-clear {
+  display: grid;
+  place-items: center;
+  width: 34px;
+}
+
+/* --- The list ------------------------------------------------------------------------------------------------ */
+
+.col-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(var(--sp-16) + var(--safe-right)) var(--sp-16) calc(var(--sp-16) + var(--safe-left));
+  background: linear-gradient(transparent, var(--ink) 180px);
+  /* The browser must not move the list on its own when rows come and go. */
+  overflow-anchor: none;
+}
+.col-scroll[data-moving] .card-shine {
+  display: none;
+}
+
+.col-found {
+  padding: var(--sp-12) 0 var(--sp-8);
+}
+
+/* The tally: four columns ruled off like a results board. */
+.col-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: var(--sp-12);
+}
+.col-tally {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+  transition: opacity var(--dur-base), transform var(--spring-ui-dur) var(--spring-ui);
+}
+.col-tally + .col-tally {
+  border-left: 1px solid var(--line);
+}
+.col-tally:active {
+  transform: scale(0.94);
+}
+.col-tally[data-dim] {
+  opacity: 0.4;
+}
+.col-tally-figures {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  white-space: nowrap;
+}
+.col-tally-have {
+  font-size: var(--fs-24);
+}
+.col-tally-all {
+  font-size: var(--fs-11);
+  color: var(--ivory-3);
+}
+.col-tally .label {
+  color: var(--ivory-2);
+}
+.col-tally-bar {
+  width: 100%;
+  height: 3px;
+  background: var(--line);
+}
+.col-tally-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ivory);
+  transform-origin: left;
+  /* A share too small to be seen still shows that there is something. */
+  transform: scaleX(var(--share));
+  animation: col-bar-in var(--dur-slow) var(--ease-out) 200ms backwards;
+}
+@keyframes col-bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* A small card of a material. */
+.col-swatch {
+  display: block;
+  width: 22px;
+  height: 30px;
+  clip-path: polygon(18% 0, 82% 0, 100% 13%, 100% 100%, 0 100%, 0 13%);
+  background-size: auto, 100% 100%;
+}
+/* Obsidian is black on black: a thread of gold leaf shows its shape. */
+.col-swatch[data-rarity="3"] {
+  box-shadow: inset 0 0 0 1.5px var(--leaf-2), inset 0 -8px 0 var(--leaf-3);
+}
+
+.col-grid {
+  position: relative;
+}
+.col-grid[data-changed] {
+  animation: col-grid-in var(--dur-base) var(--ease-out);
+}
+@keyframes col-grid-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+.col-cards {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 8px;
+  contain: layout style;
+}
+.col-cell {
+  display: block;
+  min-width: 0;
+  /* What happens in a card stays in it: a new one does not lay out its neighbours again. */
+  contain: layout style;
+  aspect-ratio: 100 / 146;
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+.col-cell[data-pressed] {
+  transform: scale(0.95);
+  transition: transform 70ms ease-out;
+}
+
+/* A card drawn over its sketch. */
+.col-cell[data-filled] > * {
+  animation: col-fill var(--dur-fast) ease-out;
+}
+@keyframes col-fill {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.col-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-16);
+  padding: var(--sp-16) 0;
+  font-size: var(--fs-18);
+  animation: col-grid-in var(--dur-base) var(--ease-out);
+}
+
+/* --- A player to get ----------------------------------------------------------------------------------------- */
+
+/*
+ * Lengths are in --u, a hundredth of a card's width, set on the grid: a container query unit would cost each of
+ * these places a second layout when it comes into the list.
+ */
+
+.ghost {
+  --metal: var(--bronze-1);
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 146;
+  text-align: left;
+}
+.ghost[data-rarity="1"] {
+  --metal: var(--silver-2);
+}
+.ghost[data-rarity="2"] {
+  --metal: var(--gold-2);
+}
+.ghost[data-rarity="3"] {
+  --metal: var(--leaf-1);
+}
+.ghost > * {
+  position: absolute;
+}
+/* The card's own silhouette: its material as a thin edge around a plate of ink. */
+.ghost-edge,
+.ghost-face {
+  inset: 0;
+  clip-path: polygon(
+    9% 0%, 91% 0%, 100% 6.16%, 100% 100%, 63% 100%, 59.9% 97.88%, 40.1% 97.88%, 37% 100%, 0% 100%, 0% 6.16%
+  );
+}
+.ghost-edge {
+  background: color-mix(in oklab, var(--metal) 62%, var(--ink));
+}
+.ghost-face {
+  inset: 1.5px;
+  background: linear-gradient(
+    color-mix(in oklab, var(--ink-2) 92%, var(--metal)), var(--ink-2) 65%, var(--ink)
+  );
+}
+.ghost-shape {
+  inset: calc(var(--u) * 11) calc(var(--u) * 4) auto calc(var(--u) * 14);
+  height: calc(var(--u) * 85);
+  background: color-mix(in oklab, var(--metal) 17%, var(--ink));
+  -webkit-mask-size: auto 100%;
+  mask-size: auto 100%;
+  -webkit-mask-position: 50% 100%;
+  mask-position: 50% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.ghost-note {
+  left: calc(var(--u) * 7.4);
+  top: calc(var(--u) * 7.2);
+  font-size: calc(var(--u) * 27);
+  line-height: 0.86;
+  color: var(--metal);
+}
+.ghost-pos {
+  left: calc(var(--u) * 8.4);
+  top: calc(var(--u) * 33);
+  font-size: max(11px, calc(var(--u) * 10.8));
+  line-height: 1;
+  color: var(--ivory-2);
+}
+.ghost-from {
+  right: calc(var(--u) * 7.4);
+  top: calc(var(--u) * 8.6);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 2.6);
+  opacity: 0.62;
+}
+.ghost-from .badge {
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 15);
+  filter: none;
+}
+.ghost-from .flag {
+  width: calc(var(--u) * 11.5) !important;
+  height: calc(var(--u) * 8.6) !important;
+}
+.ghost-name {
+  left: calc(var(--u) * 2.6);
+  right: calc(var(--u) * 2.6);
+  top: calc(var(--u) * 96);
+  padding: 0.2em 0;
+  border-block: 1px solid color-mix(in oklab, var(--metal) 40%, transparent);
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.ghost-rarity {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * 10);
+  font-size: max(11px, calc(var(--u) * 9));
+  font-weight: 700;
+  font-stretch: 80%;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  /* Gold is kept for ratings: the rarity's metal is on the edge and the rules. */
+  color: var(--ivory-2);
+}
+
+/* A card of the club before it is drawn: the plain plate of its material. */
+.ghost[data-solid] .ghost-edge {
+  background: linear-gradient(170deg, var(--metal), color-mix(in oklab, var(--metal) 62%, var(--ink)));
+}
+.ghost[data-solid][data-rarity="3"] .ghost-edge {
+  background: linear-gradient(170deg, var(--obsidian-1), var(--obsidian-3));
+}
+.ghost[data-solid]:not([data-rarity="3"]) :is(.ghost-note, .ghost-name) {
+  color: var(--ink);
+}
+
+/* --- The sheets of choices ----------------------------------------------------------------------------------- */
+
+.col-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.col-options button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--sp-8) var(--sp-8);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.col-options button:active {
+  background: rgb(244 239 228 / 0.08);
+}
+.col-options button[aria-pressed="true"] {
+  background: var(--ivory);
+  color: var(--ink);
+}
+.col-options-lead {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+}
+.col-options-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.col-options-tally {
+  flex: none;
+  font-size: var(--fs-13);
+  opacity: 0.72;
+}
+.col-options-tally b {
+  font-size: var(--fs-18);
+}
+.col-pos {
+  font-size: var(--fs-18);
+}
+/* Some league marks are dark ink: they sit on a chip of ivory. */
+.col-logo {
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  object-fit: contain;
+  background: var(--ivory);
+}

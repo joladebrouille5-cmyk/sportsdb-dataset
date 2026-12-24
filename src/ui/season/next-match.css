@@ -1,0 +1,154 @@
+/* The head of the season: the next rival on the colour of its club, over its ground, its star beside it. */
+.next {
+  flex: none;
+  color: var(--club-ink);
+}
+.next-picture {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-12);
+  height: clamp(132px, 21dvh, 184px);
+  padding: 0 var(--sp-16);
+  isolation: isolate;
+}
+/* A pixel short of the colour, which hides its foot whatever the height rounds to. */
+.next-ground {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 1px;
+  overflow: hidden;
+}
+.next-ground img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+  filter: brightness(0.62);
+  animation: next-drift 16s ease-in-out infinite alternate;
+}
+.next-ground[data-flip] {
+  transform: scaleX(-1);
+}
+@keyframes next-drift {
+  from { transform: scale(1.02) translateX(-1%); }
+  to { transform: scale(1.06) translateX(1%); }
+}
+/* The colour of the rival, cut on the bias: the ground stays in sight on the right, behind the star. */
+.next-slab {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  clip-path: polygon(0 0, 82% 0, 66% 100%, 0 100%);
+  background: var(--club);
+  box-shadow: inset 0 -3px 0 var(--club-trim);
+}
+/* A floodlight that crosses the colour from time to time. */
+.next-slab i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 26%;
+  background: rgb(244 239 228 / 0.1);
+  transform: translateX(-200%) skewX(-12deg);
+  animation: next-sweep 6s ease-in-out 1.4s infinite;
+}
+@keyframes next-sweep {
+  0% { transform: translateX(-200%) skewX(-12deg); }
+  30%, 100% { transform: translateX(520%) skewX(-12deg); }
+}
+.next-crest {
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.4));
+}
+.next-words {
+  min-width: 0;
+}
+.next-where.label {
+  color: inherit;
+}
+.next-name {
+  font-size: var(--fs-32);
+  line-height: 0.98;
+  margin: var(--sp-4) 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.next-name[data-long] {
+  font-size: var(--fs-24);
+}
+.next-note {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  padding: 2px 14px 2px 10px;
+  background: var(--ink);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.next-note .label {
+  color: var(--ivory-2);
+}
+.next-note b {
+  font-size: var(--fs-24);
+}
+.next-star {
+  width: clamp(72px, 12dvh, 96px);
+}
+.next-card {
+  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.55));
+  animation: next-float 4.6s ease-in-out infinite alternate;
+}
+@keyframes next-float {
+  from { translate: 0 -2px; rotate: 2.4deg; }
+  to { translate: 0 2px; rotate: 3.6deg; }
+}
+.next-play {
+  display: grid;
+  padding: var(--sp-12) var(--sp-16);
+  background: var(--ink);
+}
+
+/* --- The arrival ------------------------------------------------------------------------------------------------ */
+
+.season:not([data-still]) .next :is(.next-slab, .next-crest, .next-words, .next-star, .next-play) {
+  opacity: 0;
+}
+.season[data-arrived]:not([data-still]) .next-slab {
+  animation: next-slab 520ms var(--ease-out) 40ms both;
+}
+.season[data-arrived]:not([data-still]) .next-crest {
+  animation: next-crest var(--dur-slow) var(--spring-ui) 220ms both;
+}
+.season[data-arrived]:not([data-still]) .next-words {
+  animation: next-words var(--dur-slow) var(--ease-out) 300ms both;
+}
+.season[data-arrived]:not([data-still]) .next-star {
+  animation: next-star 480ms cubic-bezier(0.5, 0, 0.75, 0) 420ms both;
+}
+.season[data-arrived]:not([data-still]) .next-play {
+  animation: next-rise var(--spring-ui-dur) var(--spring-ui) 620ms both;
+}
+@keyframes next-slab {
+  from { opacity: 1; translate: -100% 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes next-crest {
+  from { opacity: 0; scale: 1.7; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes next-words {
+  from { opacity: 0; translate: -28px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes next-star {
+  from { opacity: 0; translate: 0 -46px; scale: 1.5; rotate: -10deg; }
+  30% { opacity: 1; }
+  to { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+}
+@keyframes next-rise {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.season[data-still] :is(.next-ground img, .next-slab i, .next-card) {
+  animation: none;
+}
