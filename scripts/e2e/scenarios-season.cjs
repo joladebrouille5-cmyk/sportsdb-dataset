@@ -47,8 +47,10 @@ module.exports = ({ clubOf, teamSave }) => {
       if (!smooth) {
         await wait(1100);
         await shot("moment");
-        await wait(extra.stampAt ?? 1100);
-        await shot("suite");
+        if (extra.stampAt !== 0) {
+          await wait(extra.stampAt ?? 1100);
+          await shot("suite");
+        }
       }
       await page.waitForSelector(".end[data-over]", { timeout: 15_000 });
       await wait(1800);
@@ -119,7 +121,7 @@ module.exports = ({ clubOf, teamSave }) => {
     "season-fin": {
       ...hub,
       save: () => save(),
-      async run({ page, shot, wait }) {
+      async run({ page, shot, wait, tap }) {
         await open(page, { played: 10, rank: 2 });
         await wait(1500);
         await shot("terminee");
@@ -129,10 +131,19 @@ module.exports = ({ clubOf, teamSave }) => {
         await wait(3400);
         if (await page.locator(".end").count()) throw new Error("la cérémonie est revenue d'elle-même");
         await shot("retour");
+        // With motion reduced, the end of a season is simply there.
+        await page.evaluate(() => {
+          const s = window.__fc.getSave();
+          window.__fc.setSave({ ...s, settings: { ...s.settings, reduceMotion: true } });
+        });
+        await tap(".season-over .btn");
+        await page.waitForSelector('main[data-phase="there"] .end[data-over]', { timeout: 15_000 });
+        await wait(300);
+        await shot("mouvements-reduits");
       },
     },
     "season-end": ceremony({ rank: 1, division: 10 }, { next: true }),
-    "season-stay": ceremony({ rank: 3, division: 6 }),
+    "season-stay": ceremony({ rank: 3, division: 6 }, { stampAt: 0 }),
     "season-down": ceremony({ rank: 6, division: 8 }),
     "season-title": ceremony({ rank: 1, division: 1 }),
     // What video.cjs films: the last round is over, the table, then the promotion and the next season.
