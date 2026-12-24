@@ -60,6 +60,9 @@ export function rate(who: Rated): number {
   return clamp(tenths / 10, 3, 10);
 }
 
+/** Who left before this minute cannot be the player of the match. */
+const HOUR = 60;
+
 /** What one side's marks are made of, noted down as the match goes. One book per side: both may field the same card. */
 export class Scorebook {
   private readonly tallies = new Map<string, Tally>();
@@ -88,6 +91,11 @@ export class Scorebook {
   /** The first time a player leaves is the one that counts. */
   leave(id: string, min: number): void {
     if (!this.left.has(id)) this.left.set(id, min);
+  }
+
+  /** Off the pitch before the hour, whatever the reason: too soon to be the player of the match. */
+  leftEarly(id: string): boolean {
+    return (this.left.get(id) ?? Infinity) < HOUR;
   }
 
   quarter(forms: LineForms): void {
@@ -125,13 +133,22 @@ export class Scorebook {
   }
 }
 
-/** The best mark of both teams, a winner's at equal marks. `ratings` and `score` are home then away. */
-export function bestPlayer(ratings: [Record<string, number>, Record<string, number>], score: [number, number]): { side: Side; id: string } {
+type LeftEarly = (id: string) => boolean;
+const nobody: LeftEarly = () => false;
+
+/**
+ * The best mark of both teams, a winner's at equal marks, among those who did not leave before the hour. `ratings`,
+ * `score` and `early` are home then away.
+ */
+export function bestPlayer(
+  ratings: [Record<string, number>, Record<string, number>], score: [number, number], early: [LeftEarly, LeftEarly] = [nobody, nobody],
+): { side: Side; id: string } {
   let motm: { side: Side; id: string } = { side: "home", id: "" };
   let best = -1;
   ratings.forEach((marks, i) => {
     const won = score[i]! > score[1 - i]!;
     for (const [id, mark] of Object.entries(marks)) {
+      if (early[i]!(id)) continue;
       const rank = mark * 100 + (won ? 1 : 0);
       if (rank > best) [best, motm] = [rank, { side: i === 0 ? "home" : "away", id }];
     }

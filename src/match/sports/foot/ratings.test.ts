@@ -54,6 +54,13 @@ describe("notes", () => {
     expect(bestPlayer([{ a: 7 }, { b: 7.1 }], [1, 0])).toEqual({ side: "away", id: "b" });
     expect(bestPlayer([{ a: 7 }, { b: 7 }], [0, 1])).toEqual({ side: "away", id: "b" });
   });
+
+  it("homme du match : jamais un joueur sorti avant l'heure de jeu", () => {
+    const early = (id: string) => id === "a";
+    expect(bestPlayer([{ a: 9, c: 7 }, { b: 7.5 }], [1, 0], [early, () => false])).toEqual({ side: "away", id: "b" });
+    // The same card on both sides: only the one who left is set aside.
+    expect(bestPlayer([{ a: 9 }, { a: 8 }], [1, 0], [early, () => false])).toEqual({ side: "away", id: "a" });
+  });
 });
 
 describe("feuille de notes", () => {
@@ -106,6 +113,16 @@ describe("feuille de notes", () => {
     const marks = b.marks(cards, match, makeRng(1));
     expect(marks.bu).toBeGreaterThanOrEqual(6.3);
     expect(Math.abs(marks.banc! - 6)).toBeLessThanOrEqual(0.1);
+  });
+
+  it("sorti avant la 60e : blessé, remplacé ou exclu ; pas après, ni un remplaçant resté jusqu'au bout", () => {
+    const b = book();
+    expect(b.leftEarly("g")).toBe(false);
+    b.leave("g", 29);
+    b.leave("dc", 59);
+    b.leave("bu", 60);
+    b.enter("banc", "MC", 75);
+    expect(["g", "dc", "bu", "banc"].map((id) => b.leftEarly(id))).toEqual([true, true, false, false]);
   });
 
   it("la première sortie compte", () => {

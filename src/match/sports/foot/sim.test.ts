@@ -177,13 +177,20 @@ describe("FootMatch", () => {
     }
   });
 
-  it("notes de 3 à 10 pour chaque joueur entré, par camp ; l'homme du match a la meilleure", () => {
+  it("notes de 3 à 10 pour chaque joueur entré, par camp ; l'homme du match a la meilleure de ceux restés jusqu'à l'heure de jeu", () => {
     for (const { result } of many) {
       const [mine, theirs] = result.ratings.map((r) => Object.values(r)) as [number[], number[]];
       expect(Math.min(mine.length, theirs.length)).toBeGreaterThanOrEqual(11);
       const all = [...mine, ...theirs];
       expect(all.every((v) => v >= 3 && v <= 10)).toBe(true);
-      expect(result.ratings[result.motm.side === "home" ? 0 : 1][result.motm.id]).toBe(Math.max(...all));
+      // Who left before the 60th minute, told by the events: replaced, injured for good or sent off.
+      const early = [0, 1].map((i) => new Set(result.events.flatMap((e) =>
+        e.min >= 60 || !("side" in e) || (e.side === "home" ? 0 : 1) !== i ? []
+          : e.t === "sub" ? [e.out] : e.t === "card" && e.color === "rouge" ? [e.player] : e.t === "injury" ? [e.player] : [])));
+      const eligible = result.ratings.flatMap((r, i) => Object.entries(r).flatMap(([id, v]) => (early[i]!.has(id) ? [] : [v])));
+      const star = result.motm.side === "home" ? 0 : 1;
+      expect(early[star]!.has(result.motm.id)).toBe(false);
+      expect(result.ratings[star][result.motm.id]).toBe(Math.max(...eligible));
     }
   });
 

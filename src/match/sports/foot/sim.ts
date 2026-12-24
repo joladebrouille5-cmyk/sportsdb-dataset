@@ -134,7 +134,8 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     if (!this.done) throw new Error("le match n'est pas fini");
     const ratings = [this.ratings(0), this.ratings(1)] as [Record<string, number>, Record<string, number>];
     const score: [number, number] = [...this.score];
-    return { score, events: [...this.events], ratings, motm: bestPlayer(ratings, score), stats: this.stats() };
+    const motm = bestPlayer(ratings, score, [(id) => this.books[0]!.leftEarly(id), (id) => this.books[1]!.leftEarly(id)]);
+    return { score, events: [...this.events], ratings, motm, stats: this.stats() };
   }
 
   private ratings(i: number): Record<string, number> {
