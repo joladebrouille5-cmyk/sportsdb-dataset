@@ -10,10 +10,11 @@ import { squadNote, type Squad } from "../../club/squad";
 import { useGame } from "../../core/store";
 import { standings, userFixture, type SeasonState } from "../../modes/season";
 import type { Card, Catalog } from "../../data/catalog";
+import { haptic } from "../../fx/haptics";
 import { useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
 import { Backdrop } from "../components/Backdrop";
-import { Button } from "../components/Button";
+import { Button, usePressed } from "../components/Button";
 import { CrestView } from "../components/CrestView";
 import { Ordinal } from "../season/Ordinal";
 import { TopBar } from "../components/TopBar";
@@ -76,11 +77,36 @@ function ClubHome({ catalog, club }: { catalog: Catalog; club: ClubProfile }) {
           )}
           <SeasonLine />
         </div>
+        <SettingsButton />
       </header>
       <FootPanel catalog={catalog} squad={squads.foot} />
       <HubObjectives />
       <HubSections />
     </div>
+  );
+}
+
+/** The way to the settings: the three faders of a mixing desk. */
+function SettingsButton() {
+  const go = useNav((s) => s.go);
+  const pressed = usePressed();
+  return (
+    <button
+      type="button"
+      className="hub-settings"
+      aria-label="Réglages"
+      onClick={() => {
+        sound.play("tap");
+        haptic("light");
+        go({ t: "push", s: { id: "settings" } });
+      }}
+      {...pressed}
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M6 3v5M6 13v8M12 3v11M12 19v2M18 3v2M18 10v11" />
+        <path className="hub-settings-knobs" d="M3.5 9h5v3h-5zM9.5 15h5v3h-5zM15.5 6h5v3h-5z" />
+      </svg>
+    </button>
   );
 }
 

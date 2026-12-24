@@ -5,6 +5,7 @@ import { useReducedMotion } from "../fx/motion";
 import { closeTopSheet, hasOpenSheet } from "../ui/components/Sheet";
 import { NavBar } from "../ui/components/NavBar";
 import { TopBar } from "../ui/components/TopBar";
+import { BrokenSaveNotice } from "../ui/screens/SaveSheets";
 import { Layers } from "./Layers";
 import { backAction, tabOf, useNav, type Screen } from "./nav";
 import { SCREENS, SCREEN_TITLES } from "./screens";
@@ -74,6 +75,7 @@ export function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        <BrokenSaveNotice />
         <Layers />
       </div>
     </MotionConfig>

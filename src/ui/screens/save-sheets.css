@@ -1,0 +1,75 @@
+/* The sheets that move a whole save. */
+
+.save-form,
+.save-found {
+  display: grid;
+  gap: var(--sp-12);
+}
+.save-words {
+  font-size: var(--fs-15);
+  color: var(--ivory-2);
+  line-height: 1.4;
+}
+.save-words b {
+  color: var(--ivory);
+}
+.save-text,
+.save-name {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px solid var(--ivory-3);
+  border-radius: 0;
+  padding: var(--sp-12);
+  background: rgb(244 239 228 / 0.06);
+  color: var(--ivory);
+  font: inherit;
+  -webkit-touch-callout: default;
+}
+.save-text {
+  resize: none;
+  font-size: var(--fs-13);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.save-name {
+  height: 52px;
+  font-size: var(--fs-18);
+  font-weight: 650;
+}
+.save-text[data-wrong] {
+  border-bottom-color: var(--live);
+}
+.save-wrong {
+  font-size: var(--fs-13);
+  line-height: 1.35;
+}
+/* A mark of the live red before the words: the red alone would not read well enough as text. */
+.save-wrong::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 11px;
+  margin-right: var(--sp-8);
+  background: var(--live);
+  transform: skewX(-18deg);
+}
+.save-danger .btn-face {
+  --line-color: var(--live);
+}
+.save-club {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+}
+.save-club > div {
+  min-width: 0;
+}
+.save-club-name {
+  font-size: var(--fs-24);
+  overflow-wrap: anywhere;
+}
+.save-club-figures {
+  margin-top: var(--sp-4);
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}

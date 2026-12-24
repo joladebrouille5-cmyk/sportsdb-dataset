@@ -15,10 +15,15 @@ export interface GameState {
   saveRead: boolean;
   /** The game could not load; `initGame` tries again. */
   failed: boolean;
-  /** Raw text of a save that could not be read, kept so it stays exportable. */
+  /** Raw text of the last save that could not be read, kept so it stays exportable, at this launch or a later one. */
   brokenSave: string | null;
   update(fn: (s: Save) => Save): void;
   flush(): Promise<void>;
+  /**
+   * Writes another save over this one: an import, or a new start. False, with nothing changed, when the phone would
+   * not write it. The game is then restarted by the caller.
+   */
+  replaceSave(next: Save): Promise<boolean>;
 }
 
 declare global {
@@ -38,6 +43,15 @@ const WRITE_DELAY_MS = 400;
 const RETRY_DELAY_MS = 2000;
 
 const storage = saveStorage();
+const brokenStorage = saveStorage("fc-save-broken");
+/** An unreadable save whose copy could not be written yet: the save is not written over before it is. */
+let toKeep: string | null = null;
+
+async function keepBroken(): Promise<void> {
+  if (toKeep === null) return;
+  await brokenStorage.write(toKeep);
+  toKeep = null;
+}
 let timer: ReturnType<typeof setTimeout> | undefined;
 let failing = false;
 
@@ -60,6 +74,7 @@ export const useGame = create<GameState>((set, get) => ({
   flush: async () => {
     clearTimeout(timer);
     try {
+      await keepBroken();
       await storage.write(JSON.stringify(get().save));
       failing = false;
     } catch (e) {
@@ -69,9 +84,25 @@ export const useGame = create<GameState>((set, get) => ({
       schedule(RETRY_DELAY_MS);
     }
   },
+  replaceSave: async (next) => {
+    clearTimeout(timer);
+    try {
+      await keepBroken();
+      await storage.write(JSON.stringify(next));
+    } catch (e) {
+      console.warn("Remplacement de la sauvegarde impossible.", e);
+      schedule(WRITE_DELAY_MS);
+      return false;
+    }
+    set({ save: next });
+    return true;
+  },
 }));
 
-void App.addListener("pause", () => void useGame.getState().flush()).catch(() => {});
+// Not before the save has been read: what is in memory until then would be written over it.
+void App.addListener("pause", () => {
+  if (useGame.getState().saveRead) void useGame.getState().flush();
+}).catch(() => {});
 
 async function readSave(): Promise<void> {
   const text = await storage.read();
@@ -82,9 +113,14 @@ async function readSave(): Promise<void> {
       useGame.setState({ save: migrate(JSON.parse(text)) });
     } catch {
       useGame.setState({ brokenSave: text, save: newSave(Date.now()) });
-      await saveStorage("fc-save-broken").write(text).catch(() => {});
+      toKeep = text;
+      await keepBroken().catch((e) => console.warn("Copie de la sauvegarde abîmée impossible, nouvel essai.", e));
+      useGame.setState({ saveRead: true });
+      return;
     }
   }
+  const kept = await brokenStorage.read().catch(() => null);
+  if (kept !== null) useGame.setState({ brokenSave: kept });
   useGame.setState({ saveRead: true });
 }
 

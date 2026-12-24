@@ -485,3 +485,30 @@
     margin-bottom: var(--sp-4);
   }
 }
+
+/* The settings, in the top corner of the club's head. */
+.hub-settings {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 calc(-1 * var(--sp-8)) 0 auto;
+  color: var(--ivory-2);
+  transition: transform var(--spring-ui-dur) var(--spring-ui);
+}
+.hub-settings svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+}
+.hub-settings .hub-settings-knobs {
+  fill: currentColor;
+  stroke: none;
+}
+.hub-settings[data-pressed] {
+  transform: scale(0.86);
+  transition: transform 70ms ease-out;
+}

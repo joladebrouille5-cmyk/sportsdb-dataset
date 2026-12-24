@@ -17,6 +17,7 @@ export const SCREENS: Partial<Record<Screen["id"], ComponentType<any>>> = {
   prematch: lazy(() => import("../ui/screens/PreMatch").then((m) => ({ default: m.PreMatch }))),
   match: lazy(() => import("../ui/screens/Match").then((m) => ({ default: m.Match }))),
   objectives: lazy(() => import("../ui/screens/Objectives").then((m) => ({ default: m.Objectives }))),
+  settings: lazy(() => import("../ui/screens/Settings").then((m) => ({ default: m.Settings }))),
   postmatch: lazy(() => import("../ui/screens/PostMatch").then((m) => ({ default: m.PostMatch }))),
   // The review screen of the visual system: development only (opened by ?kit), left out of the release build.
   ...(import.meta.env.DEV ? { kit: lazy(() => import("../ui/screens/Kit").then((m) => ({ default: m.Kit }))) } : {}),

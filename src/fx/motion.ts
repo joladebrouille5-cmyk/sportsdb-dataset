@@ -1,4 +1,5 @@
-import { useReducedMotion as useSystemReducedMotion, type Transition } from "motion/react";
+import type { Transition } from "motion/react";
+import { useSyncExternalStore } from "react";
 import { useGame } from "../core/store";
 
 /**
@@ -17,9 +18,21 @@ export const spring = {
 /** Tween durations in seconds. */
 export const dur = { fast: 0.16, base: 0.28, slow: 0.6 } as const;
 
+const asked = () => window.matchMedia("(prefers-reduced-motion: reduce)");
+function watch(changed: () => void): () => void {
+  const query = asked();
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
+
+/** The phone's own setting, followed while the game runs: motion/react reads it once, when a screen is mounted. */
+export function usePhoneReducedMotion(): boolean {
+  return useSyncExternalStore(watch, () => asked().matches);
+}
+
 /** True when the in-game setting or the phone asks for reduced motion. */
 export function useReducedMotion(): boolean {
-  const system = useSystemReducedMotion();
+  const system = usePhoneReducedMotion();
   const setting = useGame((s) => s.save.settings.reduceMotion);
-  return setting || system === true;
+  return setting || system;
 }
