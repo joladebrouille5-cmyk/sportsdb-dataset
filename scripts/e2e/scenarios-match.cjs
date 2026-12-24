@@ -109,6 +109,72 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         await shot("apres-le-but");
       },
     },
+    // « Résultat direct » pressed under the half-time board: nothing of the second half comes over the final one.
+    "match-direct": {
+      ...hub,
+      save: () => save(),
+      async run({ page, shot, wait }) {
+        await open(page, "match", 'main[data-phase="there"] .live', 2);
+        await until(page, ".decision");
+        await page.locator(".decision-option").first().tap();
+        await until(page, ".slate");
+        await wait(500);
+        await page.locator(".live-controls .btn").tap();
+        // Later than the end of the half-time board, before the ratings come.
+        await wait(1900);
+        const seen = await page.evaluate(() => ({
+          slates: [...document.querySelectorAll(".slate")].map((el) => el.textContent), feed: document.querySelector(".feed-text")?.textContent ?? null,
+        }));
+        if (seen.slates.length !== 1 || !/Terminé/i.test(seen.slates[0]) || seen.feed) {
+          throw new Error(`« Terminé » n'est pas resté seul à l'écran : ${JSON.stringify(seen)}`);
+        }
+        await shot("termine");
+        await until(page, 'main[data-phase="there"] .post');
+      },
+    },
+    // An option pressed while the ring is all but empty: the one shown as taken is the one the match plays.
+    "match-dernier-instant": {
+      ...hub,
+      save: () => save(),
+      async run({ page, shot, wait }) {
+        await page.evaluate(async () => {
+          const { FootMatch } = await import("/src/match/sports/foot/sim.ts");
+          const { next, decide } = FootMatch.prototype;
+          let asked;
+          window.__decided = [];
+          FootMatch.prototype.next = function () {
+            const batch = next.call(this);
+            if (batch.at(-1)?.t === "decision") asked = batch.at(-1);
+            return batch;
+          };
+          FootMatch.prototype.decide = function (id) {
+            window.__decided.push(asked.options.find((o) => o.id === id).label);
+            return decide.call(this, id);
+          };
+        });
+        await open(page, "match", 'main[data-phase="there"] .live', 2);
+        await until(page, ".decision");
+        const pressed = await page.evaluate(() => new Promise((done) => {
+          const ring = document.querySelector(".decision-ring circle:last-child");
+          const look = () => {
+            const spent = ring.getAttribute("stroke-dashoffset") / ring.getAttribute("stroke-dasharray");
+            if (spent < 0.975) return requestAnimationFrame(look);
+            const option = [...document.querySelectorAll(".decision-option")].find((el) => !el.querySelector(".decision-neutral"));
+            option.click();
+            done({ spent, label: option.querySelector(".display").textContent });
+          };
+          look();
+        }));
+        await wait(120);
+        const shown = await page.locator('.decision-option[data-taken="true"] .decision-words .display').textContent();
+        await shot("choix-pris");
+        await wait(900);
+        const [played] = await page.evaluate(() => window.__decided);
+        if (shown !== pressed.label || played !== pressed.label) {
+          throw new Error(`pressé « ${pressed.label} » à ${pressed.spent.toFixed(3)} de l'anneau, montré « ${shown} », joué « ${played} »`);
+        }
+      },
+    },
     postmatch: {
       ...hub,
       save: () => save(),

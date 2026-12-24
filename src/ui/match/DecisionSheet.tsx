@@ -1,35 +1,32 @@
 import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Card } from "../../data/catalog";
-import type { DecisionEvent, DecisionOption } from "../../match/engine";
+import type { DecisionOption } from "../../match/engine";
 import { haptic } from "../../fx/haptics";
 import { dur, spring, useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
 import { usePressed } from "../components/Button";
-import { DECISION_MS, type Clock } from "./player";
+import { DECISION_MS } from "./player";
+import { ringAt, type Question } from "./question";
 import "./decision-sheet.css";
 
 const RADIUS = 20;
 const ROUND = 2 * Math.PI * RADIUS;
 /** The last seconds are felt. */
 const HURRY = 3;
-/** The answer is seen before the sheet goes. */
-const SEEN_MS = 420;
 
 export interface DecisionSheetProps {
-  decision: DecisionEvent;
+  /** Its time is the match's own: it stops with the app, and while a voice reads the sheet. */
+  question: Question;
   cast: Map<string, Card>;
-  /** The match's own clock: it stops with the app, and while a voice reads the sheet. */
-  clock: Clock;
-  /** The option pressed, or null when the time is up. */
-  onAnswer(id: string | null): void;
 }
 
 /**
  * The coach has ten seconds: two or three options, each with what it changes, and a ring that empties. The one taken
  * without an answer is marked. For any sport: the players an option brings in or takes off come with it.
  */
-export function DecisionSheet({ decision, cast, clock, onAnswer }: DecisionSheetProps) {
+export function DecisionSheet({ question, cast }: DecisionSheetProps) {
+  const { decision } = question;
   const reduce = useReducedMotion();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -40,14 +37,13 @@ export function DecisionSheet({ decision, cast, clock, onAnswer }: DecisionSheet
 
   useEffect(() => {
     panel.current?.focus({ preventScroll: true });
-    const from = clock.now();
     let frame = 0;
     let second = DECISION_MS / 1000;
     const tick = () => {
       if (answered.current) return;
-      const left = Math.min(DECISION_MS, Math.max(0, DECISION_MS - (clock.now() - from)));
-      ring.current?.setAttribute("stroke-dashoffset", String(ROUND * (1 - left / DECISION_MS)));
-      const now = Math.ceil(left / 1000);
+      const left = question.left();
+      const { full, second: now } = ringAt(left);
+      ring.current?.setAttribute("stroke-dashoffset", String(ROUND * (1 - full)));
       if (now !== second) {
         second = now;
         if (count.current) count.current.textContent = String(now);
@@ -67,10 +63,10 @@ export function DecisionSheet({ decision, cast, clock, onAnswer }: DecisionSheet
   const choose = (id: string | null) => {
     if (answered.current) return;
     answered.current = true;
-    setAnswer(id ?? decision.options.find((o) => o.neutral)!.id);
-    sound.play(id ? "confirm" : "back");
-    haptic(id ? "medium" : "light");
-    window.setTimeout(() => onAnswer(id), SEEN_MS);
+    const taken = question.choose(id);
+    setAnswer(taken);
+    sound.play(taken === id ? "confirm" : "back");
+    haptic(taken === id ? "medium" : "light");
   };
 
   return (

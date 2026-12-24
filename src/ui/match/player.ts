@@ -10,18 +10,23 @@ export interface Clock {
   now(): number;
   wait(ms: number): Promise<void>;
 }
-/** A clock that the match can be stopped with: the app in the background, a screen reader that reads a decision. */
+/** Why a match is stopped: the app is out of sight, a screen reader reads a decision. */
+export type Pause = "hidden" | "reading";
+/** A clock that the match can be stopped with. It goes on once no reason to stop is left, whichever ends first. */
 export interface MatchClock extends Clock {
-  pause(): void;
-  resume(): void;
+  pause(why: Pause): void;
+  resume(why: Pause): void;
 }
 
 /** What shows the match. */
 export interface MatchUi<E> {
   /** Shows a batch, in `phaseMs` or longer when it needs to; ends once it has all been seen. */
   onEvents(events: Exclude<E, DecisionEvent>[], phaseMs: number): Promise<void>;
-  /** The id of the option chosen, or null for the neutral one. After DECISION_MS the match goes on without it. */
-  onDecision(decision: DecisionEvent): Promise<string | null>;
+  /**
+   * The id of the option chosen, or null for the neutral one. After DECISION_MS the match goes on without it: `left` says
+   * how many milliseconds remain, and an answer given while some do is always taken.
+   */
+  onDecision(decision: DecisionEvent, left: () => number): Promise<string | null>;
 }
 
 export interface MatchPlay<R> {
@@ -68,6 +73,17 @@ export function playMatch<E extends { t: string; min: number }, R>(
     }
   };
 
+  const ask = (decision: DecisionEvent): Promise<string | null> => {
+    const until = clock.now() + DECISION_MS;
+    const left = () => (finishing ? 0 : Math.max(0, until - clock.now()));
+    const late = async () => {
+      // A timer may ring a hair early: the time is up when the clock says so, not before.
+      while (left() > 0) await Promise.race([clock.wait(left()), finished]);
+      return null;
+    };
+    return Promise.race([ui.onDecision(decision, left), late()]);
+  };
+
   const run = async (): Promise<R> => {
     let minute = 0;
     while (!m.done) {
@@ -85,9 +101,7 @@ export function playMatch<E extends { t: string; min: number }, R>(
       }
       minute = last.min;
       if (!asked) continue;
-      const answer = finishing
-        ? null
-        : await Promise.race([ui.onDecision(asked), clock.wait(DECISION_MS).then(() => null), finished.then(() => null)]);
+      const answer = finishing ? null : await ask(asked);
       m.decide(answer ?? asked.options.find((o) => o.neutral)!.id);
     }
     return m.result();
@@ -118,6 +132,7 @@ const page: Host = {
 
 /** The real time, that stops and starts again where it was. */
 export function matchClock(host: Host = page): MatchClock {
+  const stops = new Set<Pause>();
   let since: number | null = host.now();
   let before = 0;
   const now = () => before + (since === null ? 0 : host.now() - since);
@@ -137,14 +152,16 @@ export function matchClock(host: Host = page): MatchClock {
         waits.add(w);
         if (since !== null) arm(w);
       }),
-    pause() {
+    pause(why) {
+      stops.add(why);
       if (since === null) return;
       before = now();
       since = null;
       for (const w of waits) host.clear(w.timer);
     },
-    resume() {
-      if (since !== null) return;
+    resume(why) {
+      stops.delete(why);
+      if (since !== null || stops.size > 0) return;
       since = host.now();
       waits.forEach(arm);
     },

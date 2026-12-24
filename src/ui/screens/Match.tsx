@@ -6,7 +6,6 @@ import { useGame } from "../../core/store";
 import { haptic } from "../../fx/haptics";
 import { spring } from "../../fx/motion";
 import { sound } from "../../fx/sound";
-import type { DecisionEvent } from "../../match/engine";
 import { FootMatch } from "../../match/sports/foot/sim";
 import type { FootEvent, FootResult, LiveStats } from "../../match/sports/foot/types";
 import { finishMatch } from "../../modes/finish";
@@ -21,20 +20,16 @@ import { courseOf } from "../match/foot/report";
 import type { Told } from "../match/foot/script";
 import { Tally } from "../match/foot/tally";
 import { useGroundSound } from "../match/groundSound";
+import { END_MS, interval, SEEN_MS, WAIT } from "../match/holds";
 import { castOf, prepareMatchday, tableOf, tacticOf, useMatchday, type Matchday } from "../match/matchday";
 import { clockFace, minuteLabel } from "../match/minutes";
 import { Moment, type BigMoment } from "../match/Moment";
 import { matchClock, PHASE_MS, playMatch, type MatchPlay, type MatchUi, type Speed } from "../match/player";
+import { Question } from "../match/question";
 import { Radar, type RadarHandle } from "../match/Radar";
 import { Slate } from "../match/Slate";
 import "../match/live.css";
 
-/** How long the match waits for its big moments, in real milliseconds. */
-const WAIT: Record<BigMoment["kind"], Record<Speed, number>> = {
-  for: { 1: 3_300, 2: 2_500 }, against: { 1: 1_700, 2: 1_400 }, missed: { 1: 1_700, 2: 1_350 },
-};
-const HALF_MS = 1_900;
-const END_MS = 2_300;
 /** Time nearly stops while the player decides: the game still breathes. */
 const HUSH_PACE = 0.1;
 const QUARTER = 15;
@@ -75,12 +70,11 @@ function Live({ day }: { day: Matchday }) {
   const [item, setItem] = useState<Highlight | null>(null);
   const [moment, setMoment] = useState<BigMoment | null>(null);
   const [slate, setSlate] = useState<string | null>(null);
-  const [decision, setDecision] = useState<DecisionEvent | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
   const [said, setSaid] = useState("");
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
 
-  const answer = useRef<(id: string | null) => void>(() => {});
   /** What the band shows once the big moment is over. */
   const after = useRef<Highlight | null>(null);
   const live = useRef({ score, count: 0, speed, crowd: 1, over: false });
@@ -188,6 +182,7 @@ function Live({ day }: { day: Matchday }) {
   }, [cast, crowd, setup, sides]);
 
   const onCut = useCallback(() => {
+    if (live.current.over) return;
     if (after.current) setItem(after.current);
     after.current = null;
     setMoment((m) => m && { ...m, cut: true });
@@ -220,6 +215,8 @@ function Live({ day }: { day: Matchday }) {
     if (!entered) return;
     let gone = false;
     let from = 0;
+    /** The screen has been left, or the result asked for at once: nothing that waited has anything left to show. */
+    const closed = () => gone || live.current.over;
 
     const engine = new FootMatch(setup);
     const ui: MatchUi<FootEvent> = {
@@ -232,39 +229,39 @@ function Live({ day }: { day: Matchday }) {
         from = to;
         radar.current?.pace(live.current.speed);
         await radar.current?.play(orders);
-        if (gone || !events.some((e) => e.t === "whistle" && e.kind === "half")) return;
-        setSlate("Mi-temps");
-        setItem(null);
-        crowd(0.6, 1_200);
-        await clock.wait(HALF_MS);
-        radar.current?.line();
-        setSlate(null);
-        setItem({ key: `e${++live.current.count}`, side: null, min: 46, label: "Reprise", text: "C’est reparti pour quarante-cinq minutes.", card: null });
+        if (!events.some((e) => e.t === "whistle" && e.kind === "half")) return;
+        await interval(clock, closed, () => {
+          setSlate("Mi-temps");
+          setItem(null);
+          crowd(0.6, 1_200);
+        }, () => {
+          radar.current?.line();
+          setSlate(null);
+          setItem({ key: `e${++live.current.count}`, side: null, min: 46, label: "Reprise", text: "C’est reparti pour quarante-cinq minutes.", card: null });
+        });
       },
-      onDecision(d) {
+      onDecision(d, left) {
         if (gone) return Promise.resolve(null);
         radar.current?.pace(HUSH_PACE);
         crowd(0.3, 500);
         sound.play("riser", { volume: 0.35 });
         haptic("medium");
-        setDecision(d);
+        const asked = new Question(d, left);
+        setQuestion(asked);
         // A voice reads the sheet first: the ten seconds wait for it.
         let reading = 0;
         if (usesReader()) {
-          clock.pause();
-          reading = window.setTimeout(() => clock.resume(), readingTime(d.title, ...d.options.flatMap((o) => [o.label, o.effect])));
+          clock.pause("reading");
+          reading = window.setTimeout(() => clock.resume("reading"), readingTime(d.title, ...d.options.flatMap((o) => [o.label, o.effect])));
         }
-        return new Promise((done) => {
-          answer.current = (id) => {
-            if (reading) {
-              window.clearTimeout(reading);
-              clock.resume();
-            }
-            setDecision(null);
-            crowd(1, 900);
-            done(id);
-          };
+        void asked.answer.then(() => {
+          window.clearTimeout(reading);
+          clock.resume("reading");
+          crowd(1, 900);
+          // The match has its answer; the sheet shows it a moment longer, unless the next one is already there.
+          window.setTimeout(() => setQuestion((now) => (now === asked ? null : now)), SEEN_MS);
         });
+        return asked.answer;
       },
     };
 
@@ -291,7 +288,7 @@ function Live({ day }: { day: Matchday }) {
       useMatchday.setState({ outcome: { result, coins, before, after: tableOf(next) } });
 
       setMoment(null);
-      setDecision(null);
+      setQuestion(null);
       setItem(null);
       setScore(result.score);
       setStats(result.stats);
@@ -314,8 +311,8 @@ function Live({ day }: { day: Matchday }) {
     const turn = () => {
       const hidden = document.visibilityState === "hidden";
       setPaused(hidden);
-      if (hidden) clock.pause();
-      else clock.resume();
+      if (hidden) clock.pause("hidden");
+      else clock.resume("hidden");
     };
     document.addEventListener("visibilitychange", turn);
     return () => document.removeEventListener("visibilitychange", turn);
@@ -327,18 +324,18 @@ function Live({ day }: { day: Matchday }) {
     haptic("selection");
     useGame.getState().update((s) => ({ ...s, settings: { ...s.settings, speed: next } }));
     play.current?.setSpeed(next);
-    if (!decision) radar.current?.pace(next);
+    if (!question) radar.current?.pace(next);
   };
 
   return (
-    <main className="live" data-step={decision ? "décision" : moment ? "but" : slate ? "panneau" : "jeu"}>
+    <main className="live" data-step={question ? "décision" : moment ? "but" : slate ? "panneau" : "jeu"}>
       <h1 className="sr-only">{`${sides[0].name} contre ${sides[1].name}`}</h1>
       <p className="sr-only" aria-live="polite">{said}</p>
       <div className="live-stage">
         <div className="live-picture">
           <Radar ref={radar} day={day} boards={boards} paused={paused} onCue={onCue} onSpot={onSpot} onCut={onCut} onMinute={onMinute} />
         </div>
-        <Feed item={(moment && !moment.cut) || decision ? null : item} crests={crests} colours={colours} />
+        <Feed item={(moment && !moment.cut) || question ? null : item} crests={crests} colours={colours} />
         <div className="live-over" style={{ pointerEvents: "none" }}>
           {moment && <Moment key={moment.key} moment={moment} onDone={() => { onCut(); setMoment(null); }} />}
           <AnimatePresence>
@@ -362,7 +359,7 @@ function Live({ day }: { day: Matchday }) {
         <Button kind="secondary" disabled={over} onPress={() => { if (!over) play.current?.finishNow(); }}>Résultat direct</Button>
       </div>
       <AnimatePresence>
-        {decision && <DecisionSheet key={decision.min} decision={decision} cast={cast} clock={clock} onAnswer={(id) => answer.current(id)} />}
+        {question && <DecisionSheet key={`${question.decision.min}:${question.decision.id}`} question={question} cast={cast} />}
       </AnimatePresence>
     </main>
   );

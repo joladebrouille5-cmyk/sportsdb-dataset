@@ -7,7 +7,9 @@ import type { DecisionEvent, MatchRunner } from "../../match/engine";
 import { teamOfNote } from "../../match/sports/foot/balance";
 import { FootMatch, simulateQuick } from "../../match/sports/foot/sim";
 import type { FootEvent, MatchSetup } from "../../match/sports/foot/types";
+import { HALF_MS, interval } from "./holds";
 import { matchClock, playMatch, type Clock, type MatchUi } from "./player";
+import { Question, ringAt } from "./question";
 
 /** A clock whose waits end one after the other, as fast as the test can run: the time only exists in its `now`. */
 function fakeClock(): Clock {
@@ -175,35 +177,166 @@ describe("playMatch", () => {
   });
 });
 
+describe("la réponse du joueur", () => {
+  /** The option « a » pressed `at` ms after the question: what the sheet shows as taken, what the match plays, and when. */
+  const press = async (at: number) => {
+    const clock = fakeClock();
+    let shown = "";
+    let ring = { full: 1, second: 10 };
+    const ui: MatchUi<Ev> = {
+      ...silent,
+      onDecision: (d, left) => {
+        const question = new Question(d, left);
+        void clock.wait(at).then(() => {
+          ring = ringAt(left());
+          shown = question.choose("a");
+        });
+        return question.answer;
+      },
+    };
+    const [played] = await playMatch(runnerOf([[question(0)]]), ui, { speed: 1, clock }).done;
+    const decided = clock.now();
+    await clock.wait(1_000);
+    return { shown, played, ring, decided };
+  };
+
+  it("à 9,8 s, l’option pressée est celle qui est jouée, aussitôt", async () => {
+    expect(await press(9_800)).toMatchObject({ shown: "a", played: "a", decided: 9_800 });
+  });
+
+  it("ce qui est montré est toujours ce qui est joué ; tant que l’anneau n’est pas vide, le choix compte", async () => {
+    for (let at = 9_000; at <= 10_400; at += 20) {
+      const { shown, played, ring } = await press(at);
+      expect(shown, `à ${at} ms`).toBe(played);
+      if (ring.full > 0) expect(played, `à ${at} ms`).toBe("a");
+      if (at >= 10_000) expect(played).toBe("b");
+    }
+  });
+
+  it("la première réponse est la bonne", () => {
+    const q = new Question(question(0), () => 5_000);
+    expect(q.choose("a")).toBe("a");
+    expect(q.choose("b")).toBe("a");
+    expect(q.choose(null)).toBe("a");
+  });
+
+  it("l’anneau part plein, sur 10, et finit vide", () => {
+    expect(ringAt(10_000)).toEqual({ full: 1, second: 10 });
+    expect(ringAt(5_000).second).toBe(5);
+    expect(ringAt(400)).toMatchObject({ second: 1 });
+    expect(ringAt(0)).toEqual({ full: 0, second: 0 });
+  });
+
+  it("un match déjà rendu n’écoute plus : la feuille qui s’en va ne montre pas un choix perdu", async () => {
+    const clock = fakeClock();
+    let asked!: Question;
+    const ui: MatchUi<Ev> = { ...silent, onDecision: (d, left) => (asked = new Question(d, left)).answer };
+    const play = playMatch(runnerOf([[question(0)]]), ui, { speed: 1, clock });
+    await Promise.resolve();
+    play.finishNow();
+    expect(await play.done).toEqual(["b"]);
+    expect(asked.choose("a")).toBe("b");
+  });
+});
+
+describe("le panneau de la mi-temps", () => {
+  /** A match whose first batch ends on the half-time board; `press` is when « Résultat direct » is, if it is. */
+  const half = async (press?: number) => {
+    const clock = fakeClock();
+    const log: [string, number][] = [];
+    let over = false;
+    const say = (what: string) => void log.push([what, clock.now()]);
+    const ui: MatchUi<Ev> = {
+      ...silent,
+      onEvents: (e) => e[0]!.min === 45 ? interval(clock, () => over, () => say("mi-temps"), () => say("reprise")) : Promise.resolve(),
+    };
+    const play = playMatch(runnerOf([[{ t: "phase", min: 45 }], [{ t: "phase", min: 60 }]]), ui, { speed: 2, clock, phase: 1_000 });
+    if (press !== undefined) void clock.wait(press).then(() => play.finishNow());
+    await play.done.then(() => ((over = true), say("terminé")));
+    await clock.wait(5_000);
+    return log;
+  };
+
+  it("laisse la place à la reprise", async () => {
+    expect(await half()).toEqual([["mi-temps", 0], ["reprise", HALF_MS], ["terminé", expect.any(Number)]]);
+  });
+  it("« Résultat direct » pendant le panneau : rien ne vient après « Terminé »", async () => {
+    expect(await half(500)).toEqual([["mi-temps", 0], ["terminé", 500]]);
+  });
+  it("un match rendu avant la fin du lot ne montre pas la mi-temps", async () => {
+    const shown: string[] = [];
+    await interval(fakeClock(), () => true, () => shown.push("mi-temps"), () => shown.push("reprise"));
+    expect(shown).toEqual([]);
+  });
+});
+
 describe("matchClock", () => {
-  it("s’arrête et repart sans perdre le temps qui restait", async () => {
+  /** The real time, moved by hand. */
+  const hand = () => {
     let real = 1_000;
     const timers = new Map<number, { at: number; run: () => void }>();
     let ids = 0;
-    const host = {
+    const clock = matchClock({
       now: () => real,
-      set: (run: () => void, ms: number) => (timers.set(++ids, { at: real + ms, run }), ids),
-      clear: (id: number) => void timers.delete(id),
-    };
+      set: (run, ms) => (timers.set(++ids, { at: real + ms, run }), ids),
+      clear: (id) => void timers.delete(id),
+    });
     const pass = async (ms: number) => {
       real += ms;
       for (const [id, t] of [...timers]) if (t.at <= real) (timers.delete(id), t.run());
       for (let i = 0; i < 5; i++) await Promise.resolve();
     };
-    const clock = matchClock(host);
+    return { clock, pass };
+  };
+
+  it("s’arrête et repart sans perdre le temps qui restait", async () => {
+    const { clock, pass } = hand();
     let rung = false;
     void clock.wait(10_000).then(() => (rung = true));
     await pass(4_000);
-    clock.pause();
-    clock.pause();
+    clock.pause("hidden");
+    clock.pause("hidden");
     await pass(60_000);
     expect(rung).toBe(false);
     expect(clock.now()).toBe(4_000);
-    clock.resume();
+    clock.resume("hidden");
     await pass(5_900);
     expect(rung).toBe(false);
     await pass(100);
     expect(rung).toBe(true);
     expect(clock.now()).toBe(10_000);
+  });
+
+  it("cachée pendant qu’une voix lit : la fin de la lecture ne la relance pas", async () => {
+    const { clock, pass } = hand();
+    let rung = false;
+    void clock.wait(10_000).then(() => (rung = true));
+    clock.pause("reading");
+    await pass(1_000);
+    clock.pause("hidden");
+    await pass(3_000);
+    clock.resume("reading");
+    await pass(60_000);
+    expect(rung).toBe(false);
+    expect(clock.now()).toBe(0);
+    clock.resume("hidden");
+    await pass(10_000);
+    expect(rung).toBe(true);
+  });
+
+  it("revenue à l’écran au milieu de la lecture : elle attend la fin de la voix", async () => {
+    const { clock, pass } = hand();
+    clock.pause("reading");
+    clock.pause("hidden");
+    await pass(2_000);
+    clock.resume("hidden");
+    await pass(5_000);
+    expect(clock.now()).toBe(0);
+    clock.resume("reading");
+    await pass(700);
+    expect(clock.now()).toBe(700);
+    // Told once more that the voice is done: nothing moves.
+    clock.resume("reading");
+    expect(clock.now()).toBe(700);
   });
 });
