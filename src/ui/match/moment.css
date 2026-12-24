@@ -81,7 +81,7 @@
 /* What wipes the picture before it cuts back to the centre circle. */
 .moment-wipe {
   position: absolute;
-  inset: 0 -45%;
+  inset: 0 -50%;
   display: grid;
   place-items: center;
   background: var(--club);

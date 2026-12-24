@@ -53,7 +53,7 @@ export class Director {
   /** Told that an event has just been seen; answers how long the match waits for it, in real milliseconds. */
   onCue: (event: Told) => number | void = () => {};
   /** The ball is on the penalty spot, in front of the player who takes it. */
-  onSpot: (side: Team, taker: string | null) => void = () => {};
+  onSpot: (side: Team, taker: string | null, min: number) => void = () => {};
   /** The picture has just changed at once, back to the centre circle. */
   onCut: () => void = () => {};
   /** The goal that has just been scored, while everybody runs to the scorer. */
@@ -132,7 +132,8 @@ export class Director {
     while (this.spot < play.spots.length && play.spots[this.spot]!.at <= this.at) {
       const { at, side } = play.spots[this.spot++]!;
       const taker = play.touches.find((t) => t.at >= at && t.who)?.who;
-      this.onSpot(side, this.figures.find((f) => same(taker, f.who))?.id ?? null);
+      const shot = play.cues.find((c) => c.at >= at)!.event;
+      this.onSpot(side, this.figures.find((f) => same(taker, f.who))?.id ?? null, shot.min);
     }
     while (this.cue < play.cues.length && play.cues[this.cue]!.at <= this.at) {
       const { event, at } = play.cues[this.cue++]!;
@@ -143,7 +144,8 @@ export class Director {
       if (wait > 0) this.waiting = { ms: wait, from: at + IN_NET, cut: event.t === "goal" };
     }
     if (this.waiting && this.at >= this.waiting.from) {
-      this.hold = { ms: this.waiting.ms, cut: this.waiting.cut };
+      // The ball has rolled into the net meanwhile: that is part of the wait.
+      this.hold = { ms: Math.max(1, this.waiting.ms - IN_NET / this.rate), cut: this.waiting.cut };
       this.at = this.waiting.from;
       this.waiting = null;
     }

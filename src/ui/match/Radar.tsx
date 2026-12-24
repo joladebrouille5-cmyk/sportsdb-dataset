@@ -32,8 +32,8 @@ export interface RadarProps {
   paused: boolean;
   /** An event has just been seen; answers how long the match waits for it, in milliseconds. */
   onCue(event: Told): number | void;
-  /** A penalty has been given to a side, and the ball put on its spot; with the player who takes it. */
-  onSpot(side: 0 | 1, taker: string | null): void;
+  /** A penalty has been given to a side, and the ball put on its spot; with the player who takes it, and the minute. */
+  onSpot(side: 0 | 1, taker: string | null, min: number): void;
   /** The picture has cut back to the centre circle after a goal. */
   onCut(): void;
   /** At every picture: the minute of the match, with its fraction. */
@@ -86,7 +86,7 @@ export const Radar = forwardRef<RadarHandle, RadarProps>(function Radar(props, h
 
   useEffect(() => {
     director.onCue = (event) => latest.current.onCue(event);
-    director.onSpot = (side, taker) => latest.current.onSpot(side, taker);
+    director.onSpot = (...of) => latest.current.onSpot(...of);
     director.onCut = () => latest.current.onCut();
   }, [director]);
 

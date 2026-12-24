@@ -15,7 +15,7 @@ gsap.registerPlugin(SplitText);
 
 /**
  * A moment that takes the whole picture: a goal of the player's club, a goal against it, a penalty missed. `ms` is how
- * long the match waits for it: at its end the picture has cut, under the wipe.
+ * long the match waits for it. A goal then stays covered until the picture has cut (`cut`).
  */
 export interface BigMoment {
   key: string;
@@ -32,6 +32,8 @@ export interface BigMoment {
   /** The second line: the player who gave the ball. */
   note: string | null;
   ms: number;
+  /** The picture behind has gone back to the centre circle: it can be uncovered. A penalty missed is followed by no cut. */
+  cut?: boolean;
 }
 
 export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }) {
@@ -39,17 +41,19 @@ export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }
   const root = useRef<HTMLDivElement>(null);
   const { canvasRef, burst } = useBurst({ density: 1.25 });
   const limit = useNaturalLimit();
-  const { kind, word, label, min, colours, crest, card, note, ms } = moment;
+  const { kind, word, label, min, colours, crest, card, note, ms, cut } = moment;
+  const timeline = useRef<gsap.core.Timeline>(undefined);
 
   useLayoutEffect(() => {
     const el = root.current!;
     const q = gsap.utils.selector(el);
     const total = ms / 1000;
     const context = gsap.context(() => {
-      const tl = gsap.timeline({ onComplete: onDone });
-      const all = q(".moment-slab, .moment-word, .moment-player, .moment-plate");
+      const tl = (timeline.current = gsap.timeline({ onComplete: onDone }));
+      const all = q(".moment-dim, .moment-slab, .moment-word, .moment-player, .moment-plate");
       if (reduce) {
-        tl.fromTo(all, { opacity: 0 }, { opacity: 1, duration: 0.16 }, 0).to(all, { opacity: 0, duration: 0.16 }, total - 0.16);
+        tl.fromTo(all, { opacity: 0 }, { opacity: 1, duration: 0.16 }, 0).to(all, { opacity: 0, duration: 0.16 }, total + 0.01);
+        if (kind !== "missed") tl.addPause(total);
         return;
       }
       if (kind === "for") {
@@ -79,8 +83,9 @@ export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }
           .fromTo(q(".moment-player"), { xPercent: 104 }, { xPercent: 0, duration: 0.6, ease: "expo.out" }, turn + 0.2)
           .to(q(".moment-player"), { x: -12, duration: Math.max(0.2, total - turn - 0.8), ease: "none" }, turn + 0.8)
           .fromTo(q(".moment-plate"), { yPercent: 104 }, { yPercent: 0, duration: 0.4, ease: "power4.out" }, turn + 0.14)
-          .fromTo(q(".moment-wipe"), { xPercent: -130 }, { xPercent: 0, duration: 0.3, ease: "power2.in" }, total - 0.3)
+          .fromTo(q(".moment-wipe"), { x: 0, xPercent: -130 }, { xPercent: 0, duration: 0.3, ease: "power2.in" }, total - 0.3)
           .set(all, { autoAlpha: 0 }, total)
+          .addPause(total + 0.01)
           .to(q(".moment-wipe"), { xPercent: 130, duration: 0.34, ease: "power2.out" }, total + 0.02);
       } else if (kind === "against") {
         // No slide, no bounce: it is there, then the picture is cut.
@@ -88,9 +93,10 @@ export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }
           .fromTo(q(".moment-slab"), { yPercent: 104 }, { yPercent: 0, duration: 0.2, ease: "power3.out" }, 0.22)
           .fromTo(q(".moment-player"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.38)
           .fromTo(q(".moment-plate"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.38)
-          .set(all, { autoAlpha: 0 }, total - 0.09)
-          .set(q(".moment-cut"), { autoAlpha: 1 }, total - 0.09)
-          .set(q(".moment-cut"), { autoAlpha: 0 }, total + 0.06);
+          .addPause(total)
+          .set(all, { autoAlpha: 0 }, total + 0.01)
+          .set(q(".moment-cut"), { autoAlpha: 1 }, total + 0.01)
+          .set(q(".moment-cut"), { autoAlpha: 0 }, total + 0.1);
       } else {
         const { chars } = new SplitText(q(".moment-word"), { type: "chars", aria: "none" });
         tl.fromTo(q(".moment-slab"), { xPercent: -112 }, { xPercent: 0, duration: 0.24, ease: "power4.out" }, 0)
@@ -104,6 +110,11 @@ export function Moment({ moment, onDone }: { moment: BigMoment; onDone(): void }
     }, el);
     return () => context.revert();
   }, []);
+
+  // The cut may come a little before the wipe has closed, or after: it is what opens it.
+  useLayoutEffect(() => {
+    if (cut) timeline.current?.play(Math.max(timeline.current.time(), ms / 1000) + 0.012);
+  }, [cut]);
 
   const style = { "--club": colours.main, "--club-trim": colours.trim, "--club-ink": colours.ink } as CSSProperties;
   return (

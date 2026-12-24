@@ -38,16 +38,29 @@ describe("Director", () => {
   it("s’arrête sur un but le temps que l’on lui donne, puis remet le ballon au centre", () => {
     const d = make();
     let held = 0;
-    d.onCue = (e) => (e.t === "goal" ? 2_000 : 0);
     d.onCut = () => held++;
     let over = false;
     void d.play({ events: [goal(7)], from: 0, to: 15, ms: 12_000, speed: 1 }).then(() => (over = true));
     let ms = 0;
+    let told = 0;
+    d.onCue = () => ((told = ms), 2_000);
     while (!held && ms < 20_000) (d.step(16), (ms += 16));
+    // The time given counts from the moment told, the ball's way to the net included.
+    expect(Math.abs(ms - told - 2_000)).toBeLessThan(40);
     // Everybody is back in his own half, and the ball on the spot.
     expect(d.ball.x).toBeCloseTo(LENGTH / 2);
     for (const f of d.figures) expect(f.who.side === 0 ? f.x <= LENGTH / 2 + 0.5 : f.x >= LENGTH / 2 - 0.5).toBe(true);
     expect(over).toBe(false);
+  });
+
+  it("annonce un penalty avant le tir, avec son tireur et la minute du but", () => {
+    const d = make();
+    const said: unknown[] = [];
+    d.onSpot = (...of) => said.push(of);
+    d.onCue = (e) => void said.push(e.t);
+    d.play({ events: [{ ...goal(12, "away"), kind: "penalty", assist: null } as unknown as Told], from: 0, to: 15, ms: 12_000, speed: 1 });
+    run(d, 11_000);
+    expect(said).toEqual([[1, "a9", 12], "goal"]);
   });
 
   it("finit le lot au bout de son temps, deux fois plus vite à ×2, et continue de jouer après", async () => {

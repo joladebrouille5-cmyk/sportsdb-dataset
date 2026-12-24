@@ -178,7 +178,7 @@ function Live({ day }: { day: Matchday }) {
     setItem(shown);
   }, [cast, colours, crests, crowd, sides, us]);
 
-  const onSpot = useCallback((team: 0 | 1, taker: string | null) => {
+  const onSpot = useCallback((team: 0 | 1, taker: string | null, min: number) => {
     const st = live.current;
     if (st.over) return;
     const card = (taker && cast.get(taker)) || null;
@@ -186,8 +186,6 @@ function Live({ day }: { day: Matchday }) {
     sound.play("whistle");
     crowd(0.34, 500);
     haptic("medium");
-    // The minute is the clock's: the referee has just whistled.
-    const min = Math.floor(minute.current) + 1;
     setItem({ key: `e${++st.count}`, side: team, min, label: "Penalty", text: `Face à ${keeper.short}. Le stade retient son souffle.`, card });
     setSaid(`Penalty pour ${sides[team].name}.`);
   }, [cast, crowd, setup, sides]);
@@ -195,12 +193,11 @@ function Live({ day }: { day: Matchday }) {
   const onCut = useCallback(() => {
     if (after.current) setItem(after.current);
     after.current = null;
+    setMoment((m) => m && { ...m, cut: true });
   }, []);
 
-  const minute = useRef(0);
   const face = useRef("");
   const onMinute = useCallback((now: number) => {
-    minute.current = now;
     const { time: text, added } = clockFace(now);
     const next = added ? `${text} +${added}` : text;
     if (next === face.current) return;
@@ -324,7 +321,7 @@ function Live({ day }: { day: Matchday }) {
         <div className="live-picture">
           <Radar ref={radar} day={day} boards={boards} paused={paused} onCue={onCue} onSpot={onSpot} onCut={onCut} onMinute={onMinute} />
         </div>
-        <Feed item={moment || decision ? null : item} crests={crests} colours={colours} />
+        <Feed item={(moment && !moment.cut) || decision ? null : item} crests={crests} colours={colours} />
         <div className="live-over" style={{ pointerEvents: "none" }}>
           {moment && <Moment key={moment.key} moment={moment} onDone={() => { onCut(); setMoment(null); }} />}
           <AnimatePresence>
