@@ -175,8 +175,31 @@
     transform: translateY(-3px);
   }
 }
-.onb[data-founding] .onb-float {
+.onb[data-founding]:not([data-struck]) .onb-float {
   animation-play-state: paused;
+}
+/* Once struck, the crest breathes again and comes closer, all the way to the pack. */
+.onb[data-struck] .onb-pop {
+  animation: onb-closer 2.6s var(--ease-out) forwards;
+}
+@keyframes onb-closer {
+  to {
+    scale: 1.08;
+  }
+}
+/* Alone on the screen, the crest is larger, and its name steps down to make room for it. */
+.onb-mark {
+  transition: scale var(--dur-slow) var(--ease-out);
+}
+.onb[data-founding] .onb-mark {
+  scale: 1.15;
+}
+.onb-title,
+.onb-code {
+  transition: translate var(--dur-slow) var(--ease-out);
+}
+.onb[data-founding] :is(.onb-title, .onb-code) {
+  translate: 0 var(--sp-24);
 }
 .onb-pop {
   position: relative;

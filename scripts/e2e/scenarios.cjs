@@ -144,6 +144,8 @@ module.exports = {
   ...require("./scenarios-match.cjs")({ setSave, clubOf, teamSave }),
   // The season and its end.
   ...require("./scenarios-season.cjs")({ clubOf, teamSave }),
+  // From a new player to a club with its team.
+  ...require("./scenarios-first.cjs")(),
 
   // The home of the club. The video opens on its arrival (ten seconds), then goes through its states.
   hub: {
@@ -670,7 +672,7 @@ module.exports = {
       await page.locator(".onb-found").tap();
       await wait(650);
       await shot("tampon");
-      await page.waitForSelector("[data-hub-ready]");
+      await page.waitForSelector('main[data-phase="there"] .opening');
       await wait(1200);
       await shot("apres");
       const club = await page.evaluate(() => window.__fc.getSave().club);
@@ -678,9 +680,9 @@ module.exports = {
         throw new Error(`club enregistré : ${JSON.stringify(club)}`);
       }
 
-      // Back in the game another day: no founding, straight to the game.
+      // Closed before the pack was opened: no founding again, straight to the pack.
       await page.reload();
-      await page.waitForSelector("[data-hub-ready]");
+      await page.waitForSelector('main[data-phase="there"] .opening');
       await wait(900);
       await shot("retour");
     },
@@ -699,7 +701,7 @@ module.exports = {
       await tap('[data-die="crest"]');
       await shot("creation");
       await page.locator(".onb-found").tap();
-      await page.waitForSelector("[data-hub-ready]");
+      await page.waitForSelector('main[data-phase="there"] .opening');
       await wait(1200);
       await shot("fondation-fin");
     },
@@ -709,6 +711,7 @@ module.exports = {
     ready: "[data-collection-ready]",
     prepare: (page) =>
       setSave(page, {
+        ...teamSave(),
         club: {
           name: "Racing Colmar",
           short: "COL",

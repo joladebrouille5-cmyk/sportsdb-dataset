@@ -2,8 +2,9 @@ import { Capacitor } from "@capacitor/core";
 import { gsap } from "gsap";
 import { SplitText } from "gsap/SplitText";
 import { useEffect, useRef, useState } from "react";
-import { START_TAB, useNav } from "../../app/nav";
+import { useNav } from "../../app/nav";
 import type { Crest } from "../../club/crest";
+import { firstScreen, withWelcome } from "../../club/firstSteps";
 import { initGame, useGame } from "../../core/store";
 import { LightRays } from "../../fx/LightRays";
 import { useReducedMotion } from "../../fx/motion";
@@ -35,6 +36,8 @@ export function Boot() {
   const failed = useGame((s) => s.failed);
   const [done, setDone] = useState(false);
   const timeline = useRef<gsap.core.Timeline | null>(null);
+  /** Touched before the animation had begun: it is skipped as soon as it is there. */
+  const skipped = useRef(false);
   // The colour of the sport, as the tokens give it: the shader wants its value.
   const [tint] = useState(() => getComputedStyle(document.documentElement).getPropertyValue("--sport").trim());
 
@@ -67,6 +70,7 @@ export function Boot() {
           .fromTo(".boot-mark", { scale: 1.12 }, { scale: 1, duration: 0.55, ease: "back.out(2.2)" }, 0.65)
           .from(name.chars, { yPercent: 60, autoAlpha: 0, duration: 0.42, stagger: 0.045, ease: "back.out(1.8)" }, 0.95)
           .from(".boot-rule", { scaleX: 0, duration: 0.45, ease: "power3.inOut" }, 1.45);
+        if (skipped.current) timeline.current.progress(1);
       }, root);
     });
     return () => {
@@ -81,8 +85,14 @@ export function Boot() {
   useEffect(() => {
     if (!done || !ready || left.current) return;
     left.current = true;
-    const { save } = useGame.getState();
-    useNav.getState().go({ t: "replace", s: { id: save.club ? START_TAB : "onboarding" } });
+    // Resumed where the player stands: a club without its first cards is given them now.
+    const game = useGame.getState();
+    const save = withWelcome(game.save, game.catalog!, Date.now());
+    if (save !== game.save) {
+      game.update(() => save);
+      void game.flush();
+    }
+    useNav.getState().go({ t: "replace", s: firstScreen(save) });
   }, [done, ready]);
 
   return (
@@ -91,7 +101,11 @@ export function Boot() {
       className="boot"
       data-boot={done ? "done" : start ? "playing" : "waiting"}
       // A tap skips what is left to see.
-      onPointerDown={() => (reduce ? setDone(true) : timeline.current?.progress(1))}
+      onPointerDown={() => {
+        if (reduce) return setDone(true);
+        skipped.current = true;
+        timeline.current?.progress(1);
+      }}
     >
       <LightRays intensity={0.9} tint={tint} className="boot-rays" />
       {/* Hidden until the animation sets its first frame. */}

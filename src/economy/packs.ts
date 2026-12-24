@@ -178,7 +178,7 @@ export function givePack(s: Save, pack: PackId, rng: Rng, cat: Catalog, now: num
 }
 
 /** The welcome pack is given once per club: to a player who has had no pack, has no card and none waiting. */
-const welcomed = (s: Save): boolean =>
+export const welcomed = (s: Save): boolean =>
   s.economy.opened > 0 || Object.keys(s.owned).length > 0 || s.pending.some((p) => p.pack === "bienvenue");
 
 /** Buys a pack. The free pack of the day is claimed, not bought. */

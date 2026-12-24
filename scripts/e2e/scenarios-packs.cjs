@@ -65,7 +65,9 @@ module.exports = ({ setSave, clubOf, clubOf200, teamSave }) => {
         await page.waitForSelector('.opening[data-phase="summary"]', { timeout: 25_000 });
         await wait(2400);
         await page.locator(".op-send").click();
-        await page.waitForSelector('main[data-phase="there"] .store', { timeout: 10_000 });
+        // The welcome pack goes to the team it makes, the others back to the store.
+        const to = pack.pack === "bienvenue" ? ".squad" : ".store";
+        await page.waitForSelector(`main[data-phase="there"] ${to}`, { timeout: 10_000 });
         await wait(1200);
         return;
       }

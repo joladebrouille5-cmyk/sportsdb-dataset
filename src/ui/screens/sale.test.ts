@@ -14,8 +14,8 @@ describe("after a sale", () => {
 
 describe("after a pack", () => {
   it("goes back to where the pack was taken, or to the store when there is nothing under it", () => {
-    expect(wayOut(2)).toEqual({ t: "pop" });
-    expect(wayOut(3)).toEqual({ t: "pop" });
-    expect(wayOut(1)).toEqual({ t: "tab", tab: "store" });
+    expect(wayOut(2, "classique")).toEqual({ t: "pop" });
+    expect(wayOut(3, "classique")).toEqual({ t: "pop" });
+    expect(wayOut(1, "classique")).toEqual({ t: "tab", tab: "store" });
   });
 });

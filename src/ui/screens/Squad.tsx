@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useLayers } from "../../app/Layers";
 import { useScreenEntered, useScreenLeft } from "../../app/Stage";
 import { squadChemistry } from "../../club/chemistry";
+import { firstStep } from "../../club/firstSteps";
 import { FORMATION_IDS, type FormationId } from "../../club/formations";
 import { movedCards, sameSquad } from "../../club/replace";
 import {
@@ -27,6 +28,9 @@ import "./squad.css";
 /** Between two cards of an automatic team, and for the sheet to be out of the way, in milliseconds. */
 const STEP = 45;
 const SHEET_AWAY = 150;
+/** A first team: how long the empty pitch is looked at, and between two of its players as they arrive. */
+const EMPTY_PITCH = 900;
+const FIRST_STEP = 110;
 /** The links are drawn once the cards are about to land. */
 const DRAW_AFTER = 360;
 const DRAW_AFTER_ENTRANCE = 560;
@@ -115,7 +119,7 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
     play((now) => changeFormation(now, f, catalog));
   };
 
-  const auto = () => {
+  const auto = (step = STEP) => {
     if (cards.length === 0) return showToast("Ton club n’a pas encore de joueur.");
     play(
       (now) => {
@@ -124,9 +128,20 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
         showToast("C’est déjà ton meilleur onze.");
         return now;
       },
-      { order: movedCards, step: STEP },
+      { order: movedCards, step },
     );
   };
+
+  // A first team is born under the eyes of its player: the pitch is empty, then the cards take their places.
+  const unbuilt = useGame((s) => firstStep(s.save) === "equipe");
+  useEffect(() => {
+    if (!unbuilt || !entered || left || open) return;
+    const timer = setTimeout(() => {
+      haptic("medium");
+      auto(FIRST_STEP);
+    }, EMPTY_PITCH);
+    return () => clearTimeout(timer);
+  }, [unbuilt, entered, left, open]);
 
   const choose = (ref: SlotRef, cardId: string) => {
     setAnswered(true);
@@ -200,7 +215,7 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
             onSlot={onSlot}
           />
         </div>
-        <Bench squad={squad} cat={catalog} selected={open ?? shown} onSlot={onSlot} onAuto={auto} />
+        <Bench squad={squad} cat={catalog} selected={open ?? shown} onSlot={onSlot} onAuto={() => auto()} />
       </div>
       <Sheet open={open !== null} silentClose={answered} onClose={() => setOpen(null)} title={open && squad[open.zone][open.index] ? "Remplacer" : "Choisir un joueur"}>
         {open && (

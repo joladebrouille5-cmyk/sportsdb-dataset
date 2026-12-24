@@ -168,8 +168,8 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
   const leave = useCallback(() => {
     if (gone.current) return;
     gone.current = true;
-    go(wayOut(useNav.getState().stack.length));
-  }, [go]);
+    go(wayOut(useNav.getState().stack.length, pack.pack));
+  }, [go, pack]);
   const sending = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const send = useCallback(() => {
@@ -421,11 +421,14 @@ function Opening({ pack, plan, catalog }: { pack: PendingPack; plan: OpeningPlan
       <div ref={veil} className="op-veil" />
 
       <header ref={head} className="op-head">
-        <button type="button" className="topbar-back op-give-up" aria-label="Retour" onClick={back} {...backPress}>
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <path d="M14.5 4.5 7 12l7.5 7.5" />
-          </svg>
-        </button>
+        {/* The first pack of a club has nowhere to be left for: it is opened. */}
+        {pack.pack !== "bienvenue" && (
+          <button type="button" className="topbar-back op-give-up" aria-label="Retour" onClick={back} {...backPress}>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M14.5 4.5 7 12l7.5 7.5" />
+            </svg>
+          </button>
+        )}
         <p className="op-title display">{PACKS[pack.pack].name}</p>
         <div className="op-coins">
           <Coins value={coins} />

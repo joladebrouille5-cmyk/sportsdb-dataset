@@ -1,12 +1,13 @@
 import { motion, useAnimationControls } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { START_TAB, useNav } from "../../app/nav";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
 import {
   cleanClubName, CLUB_SUGGESTIONS, contrast, CREST_COLOR_NAMES, CREST_COLORS, CREST_PATTERNS, CREST_SHAPES,
   MONO_CONTRAST, monogram, paint, randomCrest, shortName, validateClubName, type Crest, type CrestPattern,
   type CrestShape,
 } from "../../club/crest";
+import { firstScreen, withWelcome } from "../../club/firstSteps";
 import { makeRng } from "../../core/rng";
 import { useGame } from "../../core/store";
 import type { Catalog } from "../../data/catalog";
@@ -20,7 +21,7 @@ import { CrestSheen, crestOutline, CrestView } from "../components/CrestView";
 import { TopBar } from "../components/TopBar";
 import "./onboarding.css";
 
-/** From the press on « Fonder le club » to the impact of the stamp, and from there to the game, in milliseconds. */
+/** From the press on « Fonder le club » to the impact of the stamp, and from there to the first pack, in milliseconds. */
 const IMPACT_MS = 420;
 const AFTER_MS = 1300;
 
@@ -71,6 +72,9 @@ function Founding({ catalog }: { catalog: Catalog }) {
   const crest: Crest = { ...design, mono: monogram(clean) };
 
   const stamp = useStamp(crest);
+  const page = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const drop = useCentring(founding, page, stage);
 
   useEffect(() => {
     if (entered) sound.play("swap", { volume: 0.7 });
@@ -82,10 +86,11 @@ function Founding({ catalog }: { catalog: Catalog }) {
     (document.activeElement as HTMLElement | null)?.blur();
     const now = Date.now();
     const game = useGame.getState();
-    game.update((s) => ({ ...s, club: { name: clean, short: shortName(clean), crest, founded: now } }));
-    // Written at once: the app may be closed during the stamp.
+    const club = { name: clean, short: shortName(clean), crest, founded: now };
+    // The club and its first cards at once, written at once: the app may be closed during the stamp.
+    game.update((s) => withWelcome({ ...s, club }, catalog, now));
     void game.flush();
-    stamp.strike(() => useNav.getState().go({ t: "replace", s: { id: START_TAB } }));
+    stamp.strike(() => useNav.getState().go({ t: "replace", s: firstScreen(useGame.getState().save) }));
   };
 
   /** Comes in from below once the screen is on view, each part after the one above it. */
@@ -94,24 +99,37 @@ function Founding({ catalog }: { catalog: Catalog }) {
     animate: entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 },
     transition: { ...spring.card, delay: reduce ? 0 : delay },
   });
+  /** Out of the way of the stamp: the head of the screen. */
+  const step = { animate: { opacity: founding ? 0 : 1 }, transition: { duration: reduce ? 0 : dur.base } };
 
   const backdrop = catalog.backdrops[6 % catalog.backdrops.length]!;
 
   return (
     <Backdrop src={backdrop}>
-      <motion.div className="onb" data-founding={founding || undefined} animate={stamp.shake}>
+      <motion.div ref={page} className="onb" data-founding={founding || undefined} data-struck={stamp.struck || undefined} animate={stamp.shake}>
         {/* First, so that the flakes fly out from behind the crest and never hide it. */}
         <canvas ref={stamp.canvasRef} className="onb-burst" aria-hidden="true" />
-        <TopBar title="Fonde ton club" />
-        <NameField
-          name={name}
-          error={error}
-          disabled={founding}
-          onName={setName}
-          onSuggest={() => setName(rng.pick(CLUB_SUGGESTIONS.filter((s) => s !== name)))}
-        />
+        <motion.div {...step}>
+          <TopBar title="Fonde ton club" />
+          <NameField
+            name={name}
+            error={error}
+            disabled={founding}
+            onName={setName}
+            onSuggest={() => setName(rng.pick(CLUB_SUGGESTIONS.filter((s) => s !== name)))}
+          />
+        </motion.div>
 
-        <motion.div className="onb-stage" {...arrive(0.05)}>
+        {/* The crest takes the middle of the screen as the editor leaves it. */}
+        <motion.div
+          ref={stage}
+          className="onb-stage"
+          {...arrive(0.05)}
+          {...(founding && {
+            animate: { opacity: 1, y: drop },
+            transition: { duration: reduce ? 0 : IMPACT_MS / 1000, ease: "easeInOut" },
+          })}
+        >
           <Showcase
             crest={crest}
             name={clean}
@@ -175,6 +193,26 @@ function Founding({ catalog }: { catalog: Catalog }) {
       </motion.div>
     </Backdrop>
   );
+}
+
+/**
+ * How far down the stage has to go to stand in the middle of the screen. Measured again as the screen changes size:
+ * the phone's keyboard may still be leaving.
+ */
+function useCentring(on: boolean, page: RefObject<HTMLDivElement>, stage: RefObject<HTMLDivElement>): number {
+  const [drop, setDrop] = useState(0);
+  useLayoutEffect(() => {
+    if (!on) return;
+    const screen = page.current!;
+    const el = stage.current!;
+    const measure = () => setDrop(screen.clientHeight / 2 - (el.offsetTop - screen.scrollTop + el.offsetHeight / 2));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(screen);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [on, page, stage]);
+  return drop;
 }
 
 /* --- The name -------------------------------------------------------------------------------------------------- */
