@@ -18,6 +18,7 @@ import { along, Domination, type Mark } from "../match/foot/Domination";
 import { highlightOf, MISSED } from "../match/foot/highlight";
 import { courseOf } from "../match/foot/report";
 import type { Told } from "../match/foot/script";
+import { Tally } from "../match/foot/tally";
 import { useGroundSound } from "../match/groundSound";
 import { castOf, prepareMatchday, tableOf, tacticOf, useMatchday, type Matchday } from "../match/matchday";
 import { clockFace, minuteLabel } from "../match/minutes";
@@ -63,7 +64,8 @@ function Live({ day }: { day: Matchday }) {
   const radar = useRef<RadarHandle>(null);
   const play = useRef<MatchPlay<FootResult> | null>(null);
   const time = useRef<HTMLSpanElement>(null);
-  const head = useRef<HTMLElement>(null);
+  const line = useRef<HTMLDivElement>(null);
+  const tally = useMemo(() => new Tally(), []);
 
   const [score, setScore] = useState<[number, number]>([0, 0]);
   const [stats, setStats] = useState<LiveStats>({ possession: [50, 50], shots: [0, 0], onTarget: [0, 0] });
@@ -100,9 +102,8 @@ function Live({ day }: { day: Matchday }) {
   const onCue = useCallback((event: Told): number | void => {
     const st = live.current;
     if (st.over) return;
+    tally.see(event);
     if (event.t === "phase") {
-      setStats(event.stats);
-      setQuarters((q) => [...q.slice(0, -1), event.momentum, ...(q.length < 6 ? [0] : [])]);
       st.crowd = 0.92 + 0.22 * event.momentum;
       crowd(1, 1_600);
       return;
@@ -118,12 +119,6 @@ function Live({ day }: { day: Matchday }) {
     }
     const [a, b] = st.score;
     setSaid(`${minuteLabel(event.min)} ${line.label}. ${event.t === "goal" ? `${sides[0].name} ${a}, ${sides[1].name} ${b}. ` : ""}${event.text}`);
-    if (event.t === "goal" || event.t === "chance") {
-      const [mine, hit] = [team!, event.t === "goal" || event.outcome === "arret"];
-      const plus = (pair: [number, number]): [number, number] => (mine === 0 ? [pair[0] + 1, pair[1]] : [pair[0], pair[1] + 1]);
-      setStats((s) => ({ ...s, shots: plus(s.shots), onTarget: hit ? plus(s.onTarget) : s.onTarget }));
-      setQuarters((q) => [...q.slice(0, -1), Math.max(-0.9, Math.min(0.9, q.at(-1)! + (mine === 0 ? 0.32 : -0.32)))]);
-    }
 
     /** The whole picture for it; the band tells it afterwards. */
     const big = (kind: BigMoment["kind"], word: string): number => {
@@ -178,7 +173,7 @@ function Live({ day }: { day: Matchday }) {
         if (event.kind !== "start") return;
     }
     setItem(shown);
-  }, [cast, colours, crests, crowd, sides, us]);
+  }, [cast, colours, crests, crowd, sides, tally, us]);
 
   const onSpot = useCallback((team: 0 | 1, taker: string | null, min: number) => {
     const st = live.current;
@@ -199,15 +194,24 @@ function Live({ day }: { day: Matchday }) {
   }, []);
 
   const face = useRef("");
+  /** The figures on view, not to write the same ones again. */
+  const told = useRef("");
   const onMinute = useCallback((now: number) => {
     if (live.current.over) return;
+    line.current?.style.setProperty("--now", `${along(now)}cqw`);
+    const figures = tally.at(now);
+    const words = JSON.stringify(figures);
+    if (words !== told.current) {
+      told.current = words;
+      setStats(figures.stats);
+      setQuarters(figures.quarters);
+    }
     const { time: text, added } = clockFace(now);
     const next = added ? `${text} +${added}` : text;
     if (next === face.current) return;
     face.current = next;
     if (time.current) time.current.textContent = next;
-    if (head.current) head.current.style.transform = `translateX(${along(now)}cqw)`;
-  }, []);
+  }, [tally]);
 
   useGroundSound("stadium", entered);
 
@@ -217,11 +221,13 @@ function Live({ day }: { day: Matchday }) {
     let gone = false;
     let from = 0;
 
+    const engine = new FootMatch(setup);
     const ui: MatchUi<FootEvent> = {
       async onEvents(events, phaseMs) {
         if (gone) return;
         const ms = phaseMs * live.current.speed;
         const to = Math.max(events.at(-1)?.min ?? 0, Math.round(from + (ms / PHASE_MS) * QUARTER));
+        tally.open({ events, from, to, engine: engine.stats() });
         const orders = { events, from, to, ms, speed: live.current.speed };
         from = to;
         radar.current?.pace(live.current.speed);
@@ -233,6 +239,7 @@ function Live({ day }: { day: Matchday }) {
         await clock.wait(HALF_MS);
         radar.current?.line();
         setSlate(null);
+        setItem({ key: `e${++live.current.count}`, side: null, min: 46, label: "Reprise", text: "C’est reparti pour quarante-cinq minutes.", card: null });
       },
       onDecision(d) {
         if (gone) return Promise.resolve(null);
@@ -261,7 +268,7 @@ function Live({ day }: { day: Matchday }) {
       },
     };
 
-    const run = playMatch(new FootMatch(setup), ui, { speed: live.current.speed, clock });
+    const run = playMatch(engine, ui, { speed: live.current.speed, clock });
     play.current = run;
     void run.done.then((result) => {
       if (gone) return;
@@ -342,7 +349,7 @@ function Live({ day }: { day: Matchday }) {
           <ScoreBug home={sides[0]} away={sides[1]} score={score} clock={time} />
         </div>
       </div>
-      <Domination quarters={quarters} marks={marks} stats={stats} colours={colours} head={head} />
+      <Domination quarters={quarters} marks={marks} stats={stats} colours={colours} line={line} />
       <div className="live-controls">
         <div className="live-speed" role="group" aria-label="Vitesse">
           {([1, 2] as const).map((n) => (

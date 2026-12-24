@@ -5,13 +5,27 @@
   padding: var(--sp-12) var(--sp-16) 0;
 }
 .domination-line {
+  /* Where the clock is, in shares of the line (cqw). */
+  --now: 0cqw;
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
   height: 34px;
   container-type: inline-size;
 }
-.domination-line::before {
+/* The columns, and what hides them from the playhead on: the quarter under way opens with the clock. */
+.domination-past {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  overflow: hidden;
+}
+.domination-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: translateX(var(--now));
+}
+.domination-line::after {
   content: "";
   position: absolute;
   inset: 50% 0 auto;
@@ -40,8 +54,8 @@
   width: 1px;
   background: var(--ivory-3);
 }
-/* The playhead, moved in shares of the line (cqw). */
 .domination-head {
+  transform: translateX(var(--now));
   position: absolute;
   inset: -3px auto -3px -1px;
   width: 2px;

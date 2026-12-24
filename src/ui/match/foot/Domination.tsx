@@ -9,38 +9,44 @@ import "./domination.css";
 export interface Mark { key: string; side: 0 | 1; min: number; kind: "but" | "rouge" }
 
 const QUARTERS = 6;
+/** An event of the 23rd minute is seen when the clock says 22 and a half (script.ts). */
+const SEEN = 0.5;
 /** Where a minute stands on the line, in percent; stoppage time stays at its end. */
 export const along = (minute: number): number => (Math.min(90, minute) / 90) * 100;
 
 /**
  * Football's own: the match on one line, quarter by quarter. Above it the home club, below it the visitor: the taller the
- * column, the more that side was on top. Then possession and shots. `head` is moved by the match itself.
+ * column, the more that side was on top. Then possession and shots. The match itself moves the playhead, --now on
+ * `line`: nothing is on view past it.
  */
-export const Domination = memo(function Domination({ quarters, marks, stats, colours, head }: {
+export const Domination = memo(function Domination({ quarters, marks, stats, colours, line }: {
   /** From -1 (away) to 1 (home); the last one is the quarter under way. */
   quarters: number[];
   marks: Mark[];
   stats: LiveStats;
   colours: [SideColours, SideColours];
-  head: RefObject<HTMLElement>;
+  line: RefObject<HTMLDivElement>;
 }) {
   const reduce = useReducedMotion();
   return (
     <div className="domination" style={{ "--home": colours[0].main, "--home-trim": colours[0].trim, "--away": colours[1].main, "--away-trim": colours[1].trim } as CSSProperties}>
-      <div className="domination-line">
-        {Array.from({ length: QUARTERS }, (_, i) => {
-          const m = quarters[i] ?? 0;
-          return (
-            <span key={i} className="domination-quarter">
-              <motion.i
-                data-side={m >= 0 ? 0 : 1}
-                initial={false}
-                animate={{ scaleY: i < quarters.length ? 0.12 + 0.88 * Math.abs(m) : 0 }}
-                transition={reduce ? { duration: 0 } : spring.soft}
-              />
-            </span>
-          );
-        })}
+      <div className="domination-line" ref={line}>
+        <div className="domination-past">
+          {Array.from({ length: QUARTERS }, (_, i) => {
+            const m = quarters[i] ?? 0;
+            return (
+              <span key={i} className="domination-quarter">
+                <motion.i
+                  data-side={m >= 0 ? 0 : 1}
+                  initial={false}
+                  animate={{ scaleY: i < quarters.length ? 0.12 + 0.88 * Math.abs(m) : 0 }}
+                  transition={reduce ? { duration: 0 } : spring.soft}
+                />
+              </span>
+            );
+          })}
+          <i className="domination-cover" data-bleed="" />
+        </div>
         <i className="domination-half" />
         {marks.map(({ key, side, min, kind }) => (
           <motion.i
@@ -48,13 +54,13 @@ export const Domination = memo(function Domination({ quarters, marks, stats, col
             className="domination-mark"
             data-side={side}
             data-kind={kind}
-            style={{ left: `${along(min)}%` }}
+            style={{ left: `${along(min - SEEN)}%` }}
             initial={reduce ? { opacity: 0 } : { scale: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={spring.card}
           />
         ))}
-        <i className="domination-head" ref={head as RefObject<HTMLElement>} />
+        <i className="domination-head" />
       </div>
       <dl className="domination-stats">
         <Stat label="Possession" pair={stats.possession} unit="%" />

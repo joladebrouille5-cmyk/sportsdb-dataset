@@ -488,7 +488,8 @@ export class FootMatch implements MatchRunner<FootEvent, FootResult> {
     this.batch.push(event);
   }
 
-  private stats(): LiveStats {
+  /** The figures from kick-off to the last event given: at the end of a batch, all that has been played. */
+  stats(): LiveStats {
     const home = this.minutes ? Math.round((100 * this.possession) / this.minutes) : 50;
     return { possession: [home, 100 - home], shots: [...this.shots], onTarget: [...this.onTarget] };
   }

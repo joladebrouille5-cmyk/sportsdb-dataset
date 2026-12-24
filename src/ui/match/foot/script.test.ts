@@ -54,6 +54,19 @@ describe("writePlay", () => {
     }
   });
 
+  it("un penalty est sifflé dans sa minute : l'horloge n'est jamais en retard sur ce que dit le bandeau", () => {
+    let spots = 0;
+    for (const { play } of every) {
+      for (const spot of play.spots) {
+        spots++;
+        const { event } = play.cues.find((c) => c.at >= spot.at)!;
+        expect(minuteAt(play, spot.at)).toBeGreaterThan(event.min - 1);
+        expect(minuteAt(play, spot.at)).toBeLessThanOrEqual(event.min);
+      }
+    }
+    expect(spots).toBeGreaterThan(5);
+  });
+
   it("le ballon est dans le but au moment où le but est annoncé, jamais après", () => {
     let goals = 0;
     for (const s of every) {

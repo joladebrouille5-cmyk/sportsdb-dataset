@@ -363,11 +363,15 @@ export function writePlay(batch: Batch): Play {
     return cue;
   });
 
-  // An event of the 23rd minute is seen when the clock says 22 and a half.
+  // An event of the 23rd minute is seen when the clock says 22 and a half; a penalty is given as that minute starts.
   const clock: Play["clock"] = [[0, batch.from]];
+  const reach = (at: number, minute: number) => {
+    if (at > clock.at(-1)![0]) clock.push([at, clamp(minute, clock.at(-1)![1], batch.to)]);
+  };
+  let given = 0;
   for (const { at, event } of cues) {
-    const minute = clamp(event.t === "phase" || event.t === "whistle" ? event.min : event.min - 0.5, clock.at(-1)![1], batch.to);
-    if (at > clock.at(-1)![0] && event.t !== "whistle") clock.push([at, minute]);
+    if (spots[given] && spots[given]!.at <= at) reach(spots[given++]!.at, event.min - 0.95);
+    if (event.t !== "whistle") reach(at, event.t === "phase" ? event.min : event.min - 0.5);
   }
   if (ms > clock.at(-1)![0]) clock.push([ms, batch.to]);
   else clock.at(-1)![1] = batch.to;
