@@ -129,7 +129,7 @@ function Option({ option, cast, taken, onPress }: {
       <span className="decision-words">
         <b className="display">{option.label}</b>
         <span>{option.effect}</span>
-        {option.neutral && <small className="decision-neutral">Sans réponse</small>}
+        {option.neutral && <small className="decision-neutral">Choix par défaut</small>}
       </span>
       {on && (
         <span className="decision-note">
