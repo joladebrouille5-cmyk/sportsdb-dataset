@@ -197,6 +197,34 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
       },
     },
 
+    credits: {
+      url: "",
+      ready: ".onb",
+      async run({ page, shot, wait, smooth, scrollTo }) {
+        await setSave(page, { ...teamSave(), club: clubOf("Racing Colmar") });
+        await page.evaluate(() => window.__fc.go({ t: "tab", tab: "hub" }));
+        await there(page, "[data-hub-ready]");
+        await page.locator(".hub-settings").tap();
+        await there(page, "[data-settings-ready]");
+        await page.locator(".set-entry", { hasText: "Crédits" }).tap();
+        await there(page, "[data-credits-ready]");
+        await wait(smooth ? 2500 : 1200);
+        await shot("credits");
+        // Every sound of the file is named, with its author.
+        const said = await page.locator(".cred-scroll").innerText();
+        for (const c of require("../../public/audio/credits.json")) {
+          must(said.includes(c.title) && said.includes(c.author), `son absent des crédits : ${c.title}`);
+        }
+        await scrollTo(".cred-part:nth-of-type(3)");
+        await wait(smooth ? 2000 : 300);
+        await shot("polices");
+        await scrollTo(".cred-owners", 300);
+        await shot("fin");
+        await page.locator(".topbar-back").last().tap();
+        await there(page, "[data-settings-ready]");
+      },
+    },
+
     "first-run": {
       url: "",
       ready: ".onb",

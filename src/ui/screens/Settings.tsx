@@ -93,6 +93,9 @@ function Page() {
         )}
         <Entry tone="danger" note="Efface le club de ce téléphone" onPress={() => setSheet("restart")}>Recommencer</Entry>
       </Group>
+      <div className="set-group set-group--last mat-ink grain">
+        <Entry onPress={() => go({ t: "push", s: { id: "credits" } })}>Crédits</Entry>
+      </div>
       <ImportSheet open={sheet === "import"} onClose={() => setSheet(null)} />
       <RestartSheet open={sheet === "restart"} onClose={() => setSheet(null)} onCopy={copySave} />
       <ByHandSheet text={shown} onClose={close} />
