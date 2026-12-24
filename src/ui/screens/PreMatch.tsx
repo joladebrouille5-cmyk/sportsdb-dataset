@@ -80,6 +80,8 @@ function Presentation({ day }: { day: Matchday }) {
       });
       const [photo] = q<HTMLElement>(".poster-ground");
       tl.fromTo(photo!, { clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: `inset(0px 0px ${photo!.offsetHeight - head}px 0px)`, duration: 0.62, ease: "expo.inOut" }, up);
+      const view = photo!.querySelector("img")!;
+      tl.fromTo(view, { top: 0 }, { top: view.offsetTop, duration: 0.62, ease: "expo.inOut" }, up);
       q<HTMLElement>(".poster-club").forEach((c, i) => {
         const at = c.getBoundingClientRect();
         const box = el.getBoundingClientRect();
@@ -103,9 +105,10 @@ function Presentation({ day }: { day: Matchday }) {
           .fromTo(r(".duel-bar i"), { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "expo.out" }, at + 0.16)
           .call(say("swap", 0.4, 1 + i * 0.12), undefined, at);
       });
-      tl.fromTo(q(".pre-plan > *, .pre-go"), { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.07, ease: "expo.out" }, up + 1.3);
+      tl.fromTo(q(".pre-plan > *"), { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.07, ease: "expo.out" }, up + 1.3)
+        .fromTo(q(".pre-go"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, up + 1.6);
       // Back to the stylesheet, which holds the same places at any size.
-      tl.set(q(".poster-ground, .poster-slab, .poster-club, .poster-plate"), { clearProps: "all" });
+      tl.set(q(".poster-ground, .poster-ground img, .poster-slab, .poster-club, .poster-plate"), { clearProps: "all" });
     }, el);
     return () => context.revert();
   }, [reduce, day]);

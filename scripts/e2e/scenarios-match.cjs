@@ -35,7 +35,7 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         if (!smooth) {
           await wait(700);
           await shot("affiche");
-          await wait(1150);
+          await wait(1500);
           await shot("lignes");
         }
         await wait(smooth ? 5200 : 2200);
@@ -63,16 +63,25 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         watches: [{ label: "le match en direct, ×2", enter: (page) => open(page, "match", 'main[data-phase="there"] .live', 2), ms: 45_000 }],
       },
       async run({ page, shot, wait, smooth }) {
-        await open(page, "match", 'main[data-phase="there"] .live', 2);
         if (smooth) {
-          // The whole match at double speed, a choice made at the first decision, the others left to the clock.
+          // From the tunnel to the table: the match at double speed, a choice at the first decision, the others left to
+          // the clock.
+          await open(page, "prematch", 'main[data-phase="there"] .pre', 2);
+          await wait(6500);
+          await page.locator(".pre-go .btn").tap();
           await until(page, ".decision");
           await wait(2600);
           await page.locator(".decision-option").first().tap();
-          await until(page, ".post", "visible").catch(() => {});
-          await wait(9000);
+          await until(page, 'main[data-phase="there"] .post');
+          await until(page, ".ratings");
+          await wait(3000);
+          await page.locator(".post-go .btn").tap();
+          await wait(4500);
+          await page.locator(".post-go .btn").tap();
+          await wait(1500);
           return;
         }
+        await open(page, "match", 'main[data-phase="there"] .live', 2);
         await wait(1100);
         await shot("coup-d-envoi");
         await until(page, '.moment[data-kind="against"]');

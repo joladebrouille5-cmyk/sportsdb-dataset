@@ -1,7 +1,8 @@
 /** What is said of a football match once it is over: the outcome, the ratings, and what the best player did. */
 import type { Card } from "../../../data/types";
-import type { FootResult, MatchSetup } from "../../../match/sports/foot/types";
+import type { FootEvent, FootResult, MatchSetup } from "../../../match/sports/foot/types";
 import type { Side } from "../../../match/engine";
+import type { Mark } from "./Domination";
 
 export interface PlayerLine {
   card: Card;
@@ -53,5 +54,16 @@ export function reportOf(day: { setup: Pick<MatchSetup, "home" | "away">; side: 
     word: us > them ? "Victoire" : us < them ? "Défaite" : "Match nul",
     teams,
     star: { card: best.card, side, rating: best.rating, did: did || null },
+  };
+}
+
+/** The whole match for the line of domination, when the player has not seen it all. */
+export function courseOf(events: FootEvent[]): { quarters: number[]; marks: Mark[] } {
+  return {
+    quarters: events.flatMap((e) => (e.t === "phase" ? [e.momentum] : [])),
+    marks: events.flatMap((e, i): Mark[] => {
+      const kind = e.t === "goal" ? "but" : e.t === "card" && e.color === "rouge" ? "rouge" : null;
+      return kind && "side" in e ? [{ key: `m${i}`, side: e.side === "home" ? 0 : 1, min: e.min, kind }] : [];
+    }),
   };
 }

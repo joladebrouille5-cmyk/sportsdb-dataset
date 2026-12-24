@@ -16,6 +16,7 @@ import { DecisionSheet } from "../match/DecisionSheet";
 import { Feed, type Highlight } from "../match/Feed";
 import { along, Domination, type Mark } from "../match/foot/Domination";
 import { highlightOf, MISSED } from "../match/foot/highlight";
+import { courseOf } from "../match/foot/report";
 import type { Told } from "../match/foot/script";
 import { useGroundSound } from "../match/groundSound";
 import { castOf, prepareMatchday, tableOf, tacticOf, useMatchday, type Matchday } from "../match/matchday";
@@ -199,6 +200,7 @@ function Live({ day }: { day: Matchday }) {
 
   const face = useRef("");
   const onMinute = useCallback((now: number) => {
+    if (live.current.over) return;
     const { time: text, added } = clockFace(now);
     const next = added ? `${text} +${added}` : text;
     if (next === face.current) return;
@@ -263,7 +265,13 @@ function Live({ day }: { day: Matchday }) {
     play.current = run;
     void run.done.then((result) => {
       if (gone) return;
+      // The picture goes on behind the board: the clock and the line stop here, on the whole match.
+      onMinute(result.events.at(-1)!.min);
       live.current.over = true;
+      radar.current?.pace(HUSH_PACE);
+      const course = courseOf(result.events);
+      setQuarters(course.quarters);
+      setMarks((seen) => (seen.length === course.marks.length ? seen : course.marks));
       setOver(true);
       // Counted and written at the whistle: closing the app from here on loses nothing, and counts nothing twice.
       const { save, catalog, update, flush } = useGame.getState();

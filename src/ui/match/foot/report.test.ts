@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Card } from "../../../data/types";
 import type { FootEvent, FootResult, TeamSheet } from "../../../match/sports/foot/types";
-import { reportOf } from "./report";
+import { courseOf, reportOf } from "./report";
 
 const card = (id: string, pos = "MC") => ({ id, short: id, pos }) as Card;
 const team = (k: string) =>
@@ -51,5 +51,16 @@ describe("le bilan du match", () => {
     expect(reportOf(day, result({ motm: { side: "home", id: "h2" } })).star.did).toBe(null);
     const spot = { t: "chance", min: 85, side: "away", player: "a9", outcome: "arret", penalty: true, text: "" } as FootEvent;
     expect(reportOf(day, result({ motm: { side: "home", id: "h0" }, events: [...result().events, spot] })).star.did).toBe("1 penalty arrêté, 1 arrêt");
+  });
+});
+
+describe("le match entier, sur une ligne", () => {
+  it("garde la domination de chaque quart d'heure, les buts et les exclusions", () => {
+    const phase = (min: number, momentum: number) => ({ t: "phase", min, momentum }) as FootEvent;
+    const red = { t: "card", min: 88, side: "home", player: "h2", color: "rouge", text: "" } as FootEvent;
+    const { quarters, marks } = courseOf([phase(15, 0.4), ...result().events, phase(30, -0.2), red]);
+    expect(quarters).toEqual([0.4, -0.2]);
+    expect(marks.map(({ side, min, kind }) => [side, min, kind])).toEqual([[0, 12, "but"], [0, 30, "but"], [1, 50, "but"], [0, 88, "rouge"]]);
+    expect(new Set(marks.map((m) => m.key)).size).toBe(4);
   });
 });

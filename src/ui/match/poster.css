@@ -4,6 +4,8 @@
  */
 .has-poster {
   --head: calc(clamp(128px, 23dvh, 216px) + var(--safe-top));
+  /* The photo goes up until its stand, half-way down, is in the middle of the head. */
+  --rise: calc(var(--head) / 2 - 190px);
 }
 
 /* The stadium, seen between the two clubs. Its height stays within 1.25 of its own pixels. */
@@ -19,7 +21,7 @@
 }
 .poster-ground img {
   position: absolute;
-  top: 0;
+  top: var(--rise);
   left: 50%;
   height: 100%;
   max-width: none;
@@ -68,6 +70,12 @@
 .poster-club[data-side="1"] {
   color: var(--away-ink);
 }
+/* Room for the arrow beside the crest, where nothing separates them. */
+@media (max-height: 760px) {
+  .poster-head:has(.poster-back) .poster-club[data-side="0"] {
+    padding-left: 22px;
+  }
+}
 .poster-club .crest {
   width: clamp(64px, 11.5dvh, 108px);
   height: auto;
@@ -104,8 +112,9 @@
   left: 0;
   width: 44px;
   height: 44px;
+  padding: 0 0 0 3px;
   display: grid;
-  place-items: center;
+  place-items: center start;
   color: var(--home-ink);
   background: none;
   border: 0;
