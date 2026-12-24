@@ -26,6 +26,32 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
   const until = (page, selector, state = "attached") => page.waitForSelector(selector, { timeout: 90_000, state });
 
   return {
+    prematch: {
+      ...hub,
+      save: () => save(),
+      async run({ page, shot, tap, wait, smooth }) {
+        await page.evaluate(() => window.__fc.go({ t: "push", s: { id: "prematch" } }));
+        await page.waitForSelector('main[data-phase="there"] .pre', { timeout: 15_000 });
+        if (!smooth) {
+          await wait(700);
+          await shot("affiche");
+          await wait(1150);
+          await shot("lignes");
+        }
+        await wait(smooth ? 5200 : 2200);
+        await shot("tactique");
+        await tap(".pre-tactic:nth-child(1)");
+        await wait(smooth ? 900 : 300);
+        await shot("pressing");
+        await tap(".pre-tactic:nth-child(3)");
+        await wait(smooth ? 900 : 300);
+        await shot("contre");
+        if (smooth) {
+          await page.locator(".pre-go .btn").tap();
+          await wait(5000);
+        }
+      },
+    },
     match: {
       ...hub,
       save: () => save(),

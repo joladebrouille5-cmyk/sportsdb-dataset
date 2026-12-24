@@ -40,14 +40,14 @@ const QUARTER = 15;
 export function Match() {
   const [day] = useState(() => {
     const { save, catalog } = useGame.getState();
-    return useMatchday.getState().day ?? (catalog && prepareMatchday(save, catalog));
+    return useMatchday.getState().day ?? (catalog ? prepareMatchday(save, catalog) : "season");
   });
   const go = useNav((s) => s.go);
   useEffect(() => {
-    if (day) useMatchday.setState({ day, outcome: null });
-    else go({ t: "tab", tab: "season" });
+    if (typeof day === "string") go({ t: "tab", tab: day });
+    else useMatchday.setState({ day, outcome: null });
   }, [day, go]);
-  return day ? <Live day={day} /> : null;
+  return typeof day === "string" ? null : <Live day={day} />;
 }
 
 function Live({ day }: { day: Matchday }) {

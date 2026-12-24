@@ -3,7 +3,7 @@
  * own; another sport prepares its day with its own setup.
  */
 import { create } from "zustand";
-import { ensurePlayable } from "../../club/squad";
+import { ensurePlayable, isComplete } from "../../club/squad";
 import type { Save } from "../../core/save";
 import type { Card, Catalog } from "../../data/types";
 import type { Side } from "../../match/engine";
@@ -30,14 +30,19 @@ export interface Outcome {
   after: StandingRow[];
 }
 
-/** The player's next match; null when the season is over or not drawn. */
-export function prepareMatchday(save: Save, cat: Catalog): Matchday | null {
+/**
+ * The player's next match, or the tab to go to instead: the season when it is over or not drawn, the team when there are
+ * not eleven players.
+ */
+export function prepareMatchday(save: Save, cat: Catalog): Matchday | "season" | "squad" {
   const { season, club } = save;
   const fixture = season && userFixture(season);
-  if (!season || !fixture || !club) return null;
+  if (!season || !fixture || !club) return "season";
   const owned = Object.keys(save.owned).flatMap((id) => cat.byId.get(id) ?? []);
+  const squad = ensurePlayable(save.squads.foot, owned, cat);
+  if (!isComplete(squad)) return "squad";
   const sheet = (id: string): TeamSheet => {
-    if (id === "user") return teamSheet(club, ensurePlayable(save.squads.foot, owned, cat), cat);
+    if (id === "user") return teamSheet(club, squad, cat);
     const rival = season.clubs.find((c) => c.id === id)!;
     return teamSheet(rival, rival.squad, cat);
   };
