@@ -11,7 +11,7 @@ import { apart } from "./colours";
 import { Director, type Orders } from "./foot/director";
 import { boardStrip, drawFlashes, drawMatch, key, type Flash, type Paint, type Scene } from "./foot/draw";
 import { BOARDS, lens, project, turfMatrix } from "./foot/field";
-import { drawFigure, drawShadow, lookOf, type Kit, type Look } from "./foot/figures";
+import { drawFigure, drawShadows, lookOf, type Kit, type Look } from "./foot/figures";
 import { grass, PPM } from "./foot/grass";
 import type { Lineups, Told } from "./foot/script";
 import { castOf, type Matchday } from "./matchday";
@@ -207,7 +207,7 @@ function stage(day: Matchday, words: string[], paint: Paint, turfColour: string,
   ];
   const goal = (side: 0 | 1) => boardStrip([{ text: "BUT", back: day.colours[side].main, ink: day.colours[side].ink }], paint);
   return {
-    scene: { strips, names, shadow: drawShadow(paint.ink), boards: boardStrip(panels, paint), goal: [goal(0), goal(1)] },
+    scene: { strips, names, shadows: drawShadows(paint.ink), boards: boardStrip(panels, paint), goal: [goal(0), goal(1)] },
     dress(stopped) {
       void (async () => {
         for (const { side, card, keeper } of players) {

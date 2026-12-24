@@ -1,7 +1,7 @@
 /** Shows the state of the director through the lens: stand, boards, chalk, goals, players and ball, on one canvas. */
 import type { SideColours } from "../colours";
 import type { Director, Figure } from "./director";
-import { CELL, POSES, RUN_FRAMES } from "./figures";
+import { CELL, FRAMES, POSES, RUN_FRAMES, SHADOW } from "./figures";
 import { BOARDS, GOAL, LENGTH, project, WIDTH, type Lens } from "./field";
 
 /** How much larger than life the players are drawn: they are followed by eye on a phone. */
@@ -20,8 +20,8 @@ export interface Scene {
   /** The strip of poses of each player, by team and card. */
   strips: Map<string, HTMLCanvasElement>;
   boards: HTMLCanvasElement;
-  /** The shadow of a player, pose by pose. */
-  shadow: HTMLCanvasElement;
+  /** The shadows of a player, pose by pose: facing left, then right. */
+  shadows: [HTMLCanvasElement, HTMLCanvasElement];
   /** What the boards show for a goal, by team. */
   goal: [HTMLCanvasElement, HTMLCanvasElement];
   /** The name on the tag of each player. */
@@ -133,11 +133,9 @@ export function drawMatch(g: CanvasRenderingContext2D, l: Lens, width: number, d
   g.lineWidth = Math.max(1, mid * 0.17);
   g.beginPath();
   for (const line of CHALK) {
-    line.forEach(([x, y], i) => {
-      const p = project(l, x, y);
-      if (i) g.lineTo(p.x, p.y);
-      else g.moveTo(p.x, p.y);
-    });
+    const points = line.map(([x, y]) => project(l, x, y));
+    if (points.every((p) => p.x < 0) || points.every((p) => p.x > width)) continue;
+    points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
   }
   g.stroke();
   g.fillStyle = paint.ivory;
@@ -149,11 +147,17 @@ export function drawMatch(g: CanvasRenderingContext2D, l: Lens, width: number, d
   }
   g.globalAlpha = 1;
 
-  for (const end of [0, 1] as const) drawNet(g, l, end, d.net(end), paint);
+  /** Only what the camera sees is drawn: a player's shadow reaches some four metres. */
+  const seen = (x: number, y: number, room: number) => {
+    const p = project(l, x, y);
+    return p.x > -room * p.k && p.x < width + room * p.k;
+  };
+  const goals = ([0, 1] as const).filter((end) => seen(sideOf(end).line, MIDDLE, GOAL.half + GOAL.depth));
+  for (const end of goals) drawNet(g, l, end, d.net(end), paint);
 
   // What stands on the grass, from the far side to the near one.
-  const figures = [...d.figures].sort((a, b) => a.y - b.y);
-  for (const f of figures) drawShadows(g, l, f, scene, paint);
+  const figures = d.figures.filter((f) => f.shown > 0 && seen(f.x, f.y, 4)).sort((a, b) => a.y - b.y);
+  for (const f of figures) drawShadow(g, l, f, scene);
   const { ball } = d;
   let shownBall = false;
   for (const f of figures) {
@@ -164,7 +168,7 @@ export function drawMatch(g: CanvasRenderingContext2D, l: Lens, width: number, d
     drawPlayer(g, l, f, scene);
   }
   if (!shownBall) drawBall(g, l, d, paint);
-  for (const end of [0, 1] as const) drawPosts(g, l, end, paint);
+  for (const end of goals) drawPosts(g, l, end, paint);
   drawTag(g, l, width, d, scene, paint);
 }
 
@@ -203,26 +207,13 @@ function pose(g: CanvasRenderingContext2D, strip: HTMLCanvasElement, frame: numb
   g.drawImage(strip, frame * cw, 0, cw, ch, (-CELL.width / 2) * k, (CELL.ground - CELL.height) * k, CELL.width * k, CELL.height * k);
 }
 
-/** Where the floodlights of the two stands throw the shadows: along the pitch and down it, for a metre of height. */
-const LIGHTS = [[0.95, 0.2, 0.3], [-0.8, 0.26, 0.2], [0.35, -0.3, 0.12]] as const;
-
-/** The shadows of a night match: one a floodlight, each the shape of the player lying on the grass. */
-function drawShadows(g: CanvasRenderingContext2D, l: Lens, f: Figure, scene: Scene, paint: Paint): void {
+function drawShadow(g: CanvasRenderingContext2D, l: Lens, f: Figure, scene: Scene): void {
   const p = project(l, f.x, f.y);
-  const frame = frameOf(f);
-  for (const [x, y, alpha] of LIGHTS) {
-    g.save();
-    g.globalAlpha = alpha * f.shown;
-    // Up the player is along the light on the ground.
-    g.transform(f.facing, 0, -x, -y, p.x, p.y);
-    pose(g, scene.shadow, frame, p.k * LIFE);
-    g.restore();
-  }
-  g.globalAlpha = 0.34 * f.shown;
-  g.fillStyle = paint.ink;
-  g.beginPath();
-  g.ellipse(p.x, p.y, p.k * 0.42, p.k * 0.16, 0, 0, Math.PI * 2);
-  g.fill();
+  const strip = scene.shadows[f.facing < 0 ? 0 : 1];
+  const [w, h] = [strip.width / FRAMES, strip.height];
+  const [sw, sh] = [SHADOW.width * LIFE * p.k, SHADOW.height * LIFE * p.k];
+  g.globalAlpha = f.shown;
+  g.drawImage(strip, frameOf(f) * w, 0, w, h, p.x - sw / 2, p.y - sh / 2, sw, sh);
   g.globalAlpha = 1;
 }
 

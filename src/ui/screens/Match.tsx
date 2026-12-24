@@ -317,7 +317,7 @@ function Live({ day }: { day: Matchday }) {
   };
 
   return (
-    <main className="live">
+    <main className="live" data-step={decision ? "décision" : moment ? "but" : slate ? "panneau" : "jeu"}>
       <h1 className="sr-only">{`${sides[0].name} contre ${sides[1].name}`}</h1>
       <p className="sr-only" aria-live="polite">{said}</p>
       <div className="live-stage">

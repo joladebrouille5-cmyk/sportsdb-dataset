@@ -29,6 +29,13 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
     match: {
       ...hub,
       save: () => save(),
+      // What perf.cjs times: a minute of a match at double speed, with its goals and its decisions.
+      perf: {
+        dev: true,
+        ready: ".hub",
+        saves: () => ({ "Racing Colmar - SV Zutphen": save() }),
+        watches: [{ label: "le match en direct, ×2", enter: (page) => open(page, "match", 'main[data-phase="there"] .live', 2), ms: 45_000 }],
+      },
       async run({ page, shot, wait, smooth }) {
         await open(page, "match", 'main[data-phase="there"] .live', 2);
         if (smooth) {

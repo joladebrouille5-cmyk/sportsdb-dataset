@@ -151,6 +151,30 @@ async function slide(page, cdp, { selector, at, from, to, ms }) {
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 
+/**
+ * A screen that lives by itself, with nothing to press: every frame of `ms` milliseconds of it, step by step, and the
+ * share of the time the main thread was busy (what is left is for the pictures to be put together, which a phone
+ * does with its graphics chip and this machine with its processor).
+ */
+async function watch(page, cdp, { label, enter, ms }) {
+  await enter(page);
+  const busy = async () => {
+    const { metrics } = await cdp.send("Performance.getMetrics");
+    const of = (name) => metrics.find((m) => m.name === name).value;
+    return { at: of("Timestamp"), task: of("TaskDuration"), script: of("ScriptDuration") };
+  };
+  await cdp.send("Performance.enable");
+  await page.evaluate(record);
+  const from = await busy();
+  await page.waitForTimeout(ms);
+  const to = await busy();
+  const frames = await page.evaluate(() => window.__record.stop());
+  const share = (name) => n(((to[name] - from[name]) / (to.at - from.at)) * 100, 0);
+  console.log(`  ${label} : ${line(frames)}`);
+  console.log(`    fil principal occupé ${share("task")} % du temps, dont scripts ${share("script")} %`);
+  for (const step of new Set(frames.map((f) => f.step))) console.log(`    ${step.padEnd(8)} ${line(frames.filter((f) => f.step === step))}`);
+}
+
 /** One line for a run of frames. */
 function line(frames) {
   const { frames: text } = summary({ frames: frames.map((f) => f.ms), blanks: [0] });
@@ -214,8 +238,8 @@ async function main() {
     console.error(`Usage : node scripts/e2e/perf.cjs <${names.join("|")}>`);
     process.exit(2);
   }
-  // --dev measures the development build instead, to compare.
-  const server = process.argv.includes("--dev") ? await startServer() : await serveBuild();
+  // --dev measures the development build instead, to compare; a scenario that opens its screen with the hooks needs it.
+  const server = process.argv.includes("--dev") || perf.dev ? await startServer() : await serveBuild();
   const browser = await chromium.launch();
   const failures = [];
   try {
@@ -263,6 +287,7 @@ async function main() {
           console.log(`    ${step.padEnd(8)} ${line(of)}`);
         }
       }
+      for (const run of perf.watches ?? []) await watch(page, cdp, run);
       // A screen with no list to scroll is timed on its gestures alone.
       if (!perf.list) {
         failures.push(...problems);

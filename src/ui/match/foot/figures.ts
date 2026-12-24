@@ -9,7 +9,7 @@ import type { SideColours } from "../colours";
 const RUN = 8;
 export const POSES = { stand: RUN, kick: RUN + 1, cheer: RUN + 2, leap: RUN + 3, down: RUN + 4, dive: RUN + 5, bow: RUN + 6 } as const;
 export const RUN_FRAMES = RUN;
-const FRAMES = RUN + 7;
+export const FRAMES = RUN + 7;
 
 /** Pixels a metre in the strip, and the box of a pose in metres, feet at its foot. */
 const PPM = 44;
@@ -164,10 +164,52 @@ function body(g: CanvasRenderingContext2D, pose: Pose, kit: Kit, look: Look, n: 
   arm(pose.arms[1]);
 }
 
-/** The shadow of any player, pose by pose: his shape in ink. */
-export function drawShadow(ink: string): HTMLCanvasElement {
-  const colours = { main: ink, trim: ink };
-  return drawFigure({ colours, pattern: "uni" }, { skin: ink, hair: ink }, { ink, ivory: ink }, false);
+/** Where the floodlights of the two stands throw the shadows: along the pitch and down it, for a metre of height. */
+const LIGHTS = [[0.95, 0.2, 0.3], [-0.8, 0.26, 0.2], [0.35, -0.3, 0.12]] as const;
+/** The box of a shadow in metres, the feet at its middle. */
+export const SHADOW = { width: 5.8, height: 1.7 } as const;
+/** Fewer pixels a metre than the players: the edge of a shadow is soft. */
+const SHADOW_PPM = 24;
+
+/**
+ * The shadows of a night match, pose by pose: one a floodlight, each the shape of the player lying on the grass, and the
+ * dark under his feet. One strip for a player who faces left, one for a player who faces right: the lights do not turn.
+ */
+export function drawShadows(ink: string): [left: HTMLCanvasElement, right: HTMLCanvasElement] {
+  const kit = { colours: { main: ink, trim: ink }, pattern: "uni" } as const;
+  const shape = drawFigure(kit, { skin: ink, hair: ink }, { ink, ivory: ink }, false);
+  const cast = (facing: 1 | -1) => {
+    const strip = document.createElement("canvas");
+    const [w, h] = [Math.round(SHADOW.width * SHADOW_PPM), Math.round(SHADOW.height * SHADOW_PPM)];
+    strip.width = FRAMES * w;
+    strip.height = h;
+    const g = strip.getContext("2d");
+    if (!g) return strip;
+    g.fillStyle = ink;
+    for (let i = 0; i < FRAMES; i++) {
+      g.save();
+      g.beginPath();
+      g.rect(i * w, 0, w, h);
+      g.clip();
+      g.translate((i + 0.5) * w, h / 2);
+      g.scale(SHADOW_PPM, SHADOW_PPM);
+      for (const [x, y, alpha] of LIGHTS) {
+        g.save();
+        g.globalAlpha = alpha;
+        // Up the player is along the light on the ground.
+        g.transform(facing, 0, -x, -y, 0, 0);
+        g.drawImage(shape, i * CW, 0, CW, CH, -CELL.width / 2, CELL.ground - CELL.height, CELL.width, CELL.height);
+        g.restore();
+      }
+      g.globalAlpha = 0.34;
+      g.beginPath();
+      g.ellipse(0, 0, 0.31, 0.12, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    return strip;
+  };
+  return [cast(-1), cast(1)];
 }
 
 /** The pattern of the crest, on the shirt. */
