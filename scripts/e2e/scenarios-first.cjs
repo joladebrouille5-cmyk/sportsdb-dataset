@@ -102,6 +102,32 @@ module.exports = () => {
         must((await page.locator(".hub-play").innerText()) === "JOUER", "l'accueil n'offre pas de jouer");
         await shot("accueil");
 
+        // The mercato opens on the team just composed: its first offer beats who holds the place.
+        await page.locator(".navbar-tab", { hasText: "Boutique" }).tap();
+        await there(page, ".store");
+        await page.locator('.store-tabs [role="tab"]:nth-child(2)').tap();
+        await page.waitForSelector(".offer");
+        await wait(smooth ? 2000 : 900);
+        const renfort = await page.evaluate(async () => {
+          const { useGame } = await import("/src/core/store.ts");
+          const { FORMATIONS, fit } = await import("/src/club/formations.ts");
+          const { save, catalog } = useGame.getState();
+          const { formation, xi } = save.squads.foot;
+          const card = catalog.byId.get(save.mercato.offers[0].cardId);
+          const holders = FORMATIONS[formation].flatMap((slot, i) => {
+            if (slot.pos !== card.pos) return [];
+            const held = catalog.byId.get(xi[i]);
+            return [held.note * fit(held, slot.pos)];
+          });
+          return { pos: card.pos, note: card.note, held: Math.min(...holders) };
+        });
+        must(renfort.note > renfort.held, `renfort pas meilleur que le titulaire : ${JSON.stringify(renfort)}`);
+        const label = await page.locator(".offer:nth-child(1) .offer-note").innerText();
+        must(label.toUpperCase() === `RENFORT ${renfort.pos}`, `étiquette du renfort : « ${label} »`);
+        await shot("mercato");
+        await page.locator(".navbar-tab:nth-of-type(1)").tap();
+        await there(page, "[data-hub-ready]");
+
         if (!smooth) {
           await reopen("[data-hub-ready]");
           must((await stored(page)).pending.length === 0, "rouvert à l'accueil : un pack revient");

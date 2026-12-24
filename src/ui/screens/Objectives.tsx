@@ -6,6 +6,7 @@ import { msUntilDayAfter } from "../../core/time";
 import { haptic } from "../../fx/haptics";
 import { useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
+import type { PackId } from "../../economy/packs";
 import { claim, isDone, type Objective } from "../../modes/objectives";
 import { Backdrop } from "../components/Backdrop";
 import { Button } from "../components/Button";
@@ -13,6 +14,8 @@ import { Coins } from "../components/Coins";
 import { TopBar } from "../components/TopBar";
 import { ObjectiveRow, RewardView } from "../objectives/ObjectiveRow";
 import { flyCoins } from "../pack/coinFlight";
+import { coinHold } from "../objectives/coinHold";
+import { packArt } from "../components/PackView";
 import { clock, useNow } from "./now";
 
 /** The stadium behind the list. */
@@ -35,10 +38,10 @@ export function Objectives() {
   const counter = useRef<HTMLDivElement>(null);
   /** Coins taken and still in the air. */
   const [held, setHeld] = useState(0);
-  /** The pack each claim has just given, to be opened from its row. */
-  const [packs, setPacks] = useState<Record<string, string>>({});
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  /** The rewards taken while the screen is shown, stamped as they are: for a pack, the one to be opened. */
+  const [taken, setTaken] = useState<Record<string, { pendingId: string; pack: PackId } | null>>({});
+  const [inAir] = useState(() => coinHold(setHeld, FIRST_COIN_MS));
+  useEffect(() => () => inAir.clear(), [inAir]);
   useEffect(() => {
     if (entered) sound.play("swap", { volume: 0.5 });
   }, [entered]);
@@ -54,28 +57,32 @@ export function Objectives() {
     if (after === before) return;
     void flush();
     const pack = after.pending.find((p) => !before.pending.includes(p));
+    setTaken((all) => ({ ...all, [o.id]: pack ? { pendingId: pack.id, pack: pack.pack } : null }));
     if (pack) {
-      setPacks((all) => ({ ...all, [o.id]: pack.id }));
       sound.play("sparkle");
       haptic("success");
     }
     const gained = after.coins - before.coins;
     if (gained === 0 || reduce) return;
-    const flight = flyCoins(root.current!, [from], counter.current!);
-    if (!flight) return;
-    setHeld(gained);
-    timer.current = window.setTimeout(() => setHeld(0), FIRST_COIN_MS);
+    if (flyCoins(root.current!, [from], counter.current!)) inAir.add(gained);
+  };
+
+  const claimed = (o: Objective) => {
+    const won = taken[o.id];
+    if (!won) return <span className="obj-stamp display" data-fresh={o.id in taken || undefined}>Empoché</span>;
+    return (
+      <span className="obj-won">
+        <img className="obj-won-pack" src={packArt(won.pack)} alt="" draggable={false} />
+        <span className="obj-won-open">
+          <Button kind="secondary" onPress={() => go({ t: "push", s: { id: "pack", pendingId: won.pendingId } })}>Ouvrir</Button>
+        </span>
+      </span>
+    );
   };
 
   const row = (o: Objective, order: number) => (
     <ObjectiveRow key={o.id} objective={o} order={order}>
-      {o.claimed ? (
-        packs[o.id] ? (
-          <Button kind="secondary" onPress={() => go({ t: "push", s: { id: "pack", pendingId: packs[o.id]! } })}>Ouvrir</Button>
-        ) : (
-          <span className="obj-stamp display">Empoché</span>
-        )
-      ) : (
+      {o.claimed ? claimed(o) : (
         <>
           <RewardView reward={o.reward} />
           {isDone(o) && (

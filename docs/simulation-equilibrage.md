@@ -61,25 +61,27 @@ Cibles (spec 8) : 80 % pour le premier Élite au jour 7, 80 % pour le onze Or au
 | jour | premier Élite | onze Or | sans objectifs : Élite | sans objectifs : onze Or | division | cartes |
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 19 % | 0 % | 15 % | 0 % | 10 | 34 |
-| 2 | 70 % | 9 % | 68 % | 3 % | 9 | 74 |
-| 3 | 91 % | 38 % | 88 % | 23 % | 8 | 111 |
-| 4 | 100 % | 67 % | 98 % | 55 % | 7 | 151 |
-| 5 | 100 % | 76 % | 99 % | 67 % | 7 | 169 |
-| 6 | 100 % | 92 % | 100 % | 84 % | 7 | 206 |
-| 7 | 100 % | 95 % | 100 % | 94 % | 6 | 245 |
-| 8 | 100 % | 98 % | 100 % | 100 % | 5 | 283 |
-| 9 | 100 % | 99 % | 100 % | 100 % | 5 | 320 |
-| 10 | 100 % | 100 % | 100 % | 100 % | 5 | 338 |
-| 11 | 100 % | 100 % | 100 % | 100 % | 4 | 372 |
-| 12 | 100 % | 100 % | 100 % | 100 % | 3 | 410 |
-| 13 | 100 % | 100 % | 100 % | 100 % | 3 | 447 |
-| 14 | 100 % | 100 % | 100 % | 100 % | 3 | 483 |
+| 2 | 71 % | 5 % | 69 % | 4 % | 9 | 75 |
+| 3 | 91 % | 35 % | 88 % | 24 % | 8 | 112 |
+| 4 | 100 % | 66 % | 98 % | 56 % | 7 | 153 |
+| 5 | 100 % | 75 % | 99 % | 68 % | 7 | 170 |
+| 6 | 100 % | 89 % | 100 % | 82 % | 7 | 206 |
+| 7 | 100 % | 94 % | 100 % | 94 % | 6 | 246 |
+| 8 | 100 % | 99 % | 100 % | 99 % | 5 | 285 |
+| 9 | 100 % | 100 % | 100 % | 99 % | 5 | 321 |
+| 10 | 100 % | 100 % | 100 % | 100 % | 5 | 339 |
+| 11 | 100 % | 100 % | 100 % | 100 % | 4 | 375 |
+| 12 | 100 % | 100 % | 100 % | 100 % | 3 | 415 |
+| 13 | 100 % | 100 % | 100 % | 100 % | 3 | 449 |
+| 14 | 100 % | 100 % | 100 % | 100 % | 3 | 484 |
 
-Par joueur : 112 matchs (54 % gagnés), 84,7 Classiques (80,6 sans objectifs), 37,2 objectifs du jour sur 42, 11,2 de la
+Par joueur : 112 matchs (54 % gagnés), 84,9 Classiques (80,7 sans objectifs), 37,3 objectifs du jour sur 42, 11,4 de la
 semaine.
 
-Les deux cibles sont tenues avec une large avance, y compris sans aucun objectif : les matchs, les prix de saison et les
-doublons paient à eux seuls environ 6 Classiques par jour. Les récompenses des objectifs ajoutent peu (+5 % de packs).
+Les deux cibles sont atteintes en foot, seul sport jouable ici, y compris sans aucun objectif : les matchs, les prix de
+saison et les doublons paient à eux seuls environ 6 Classiques par jour. La cible de la spec est une équipe Or dans
+chaque sport, avec une seule monnaie pour tous : ce rythme sera partagé quand les autres sports arriveront, et les prix
+comme les probabilités des packs restent tels quels. Les récompenses des objectifs ajoutent peu (+5 % de packs).
 
 ## Les récompenses des objectifs
 
@@ -94,8 +96,9 @@ doublons paient à eux seuls environ 6 Classiques par jour. Les récompenses des
 | Marque avec un joueur d'une nation | 250 | 5 buts avec des joueurs d'une nation | 800 |
 | Gagne avec 2 buts d'écart | 200 | 5 fois avec 2 buts d'écart | 900 |
 
-Le collectif demandé est bas exprès : avec les seuls joueurs du pack de bienvenue placés à la main, la moitié des
-clubs peuvent atteindre 29 ; « Équipe auto » donne une médiane de 14 au départ et de 30 après 60 packs.
+Un objectif de collectif n'est tiré que si les cartes du club peuvent l'atteindre (`src/club/reach.ts` compose une équipe
+qui le prouve) ; sinon un autre objectif le remplace. Sur 100 clubs au seul pack de bienvenue, placés à la main en
+4-3-3, 85 peuvent atteindre 25 et 55 peuvent atteindre 30 ; après 3 Classiques, tous.
 
 ```
 npm run progression                 # 200 joueurs, 14 jours, graine 1

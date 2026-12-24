@@ -91,9 +91,12 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         await shot("touche");
         await expect(page, "pièces", `window.__fc.getSave().coins`, before + 150);
         // The week's pack.
-        await page.locator(".obj-take .btn").first().tap();
-        await wait(900);
         await scrollTo(".obj-head:has(#obj-week)", 0);
+        await wait(smooth ? 800 : 200);
+        await page.locator(".obj-take .btn").first().tap();
+        await wait(150);
+        await shot("pack-arrive");
+        await wait(smooth ? 1800 : 900);
         await shot("semaine-pack");
         await expect(page, "packs en attente", `window.__fc.getSave().pending.map((p) => p.pack)`, ["sport"]);
         await scrollTo(".obj-list:last-of-type .obj:last-child", 0);

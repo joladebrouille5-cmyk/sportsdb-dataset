@@ -6,11 +6,9 @@ import { START_TAB, type Screen } from "../app/nav";
 import type { Save } from "../core/save";
 import type { Catalog } from "../data/types";
 import { buyPack, packRng, welcomed } from "../economy/packs";
+import { neverBuilt } from "./squad";
 
 export type FirstStep = "club" | "pack" | "equipe" | "jeu";
-
-/** A team nobody has ever been put in. One emptied by hand, starters and bench, is taken for one too. */
-const neverBuilt = ({ xi, bench }: Save["squads"]["foot"]): boolean => [...xi, ...bench].every((id) => id === null);
 
 export function firstStep(save: Save): FirstStep {
   if (!save.club) return "club";

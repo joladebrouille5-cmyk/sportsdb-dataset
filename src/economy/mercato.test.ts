@@ -6,7 +6,7 @@ import { makeRng } from "../core/rng";
 import { migrate, newSave, type Save } from "../core/save";
 import { indexCatalog } from "../data/catalog";
 import type { RawCatalog } from "../data/types";
-import { buyOffer, dailyMercato, renewMercato, weakestSlot } from "./mercato";
+import { buyOffer, dailyMercato, offerState, reinforces, renewMercato, weakestSlot } from "./mercato";
 import { PACKS, rollPack } from "./packs";
 import { quickSellValue } from "./wallet";
 
@@ -94,11 +94,50 @@ describe("renouveler et recruter", () => {
     expect(buyOffer(open, 9, cat, 1)).toBe(open);
   });
 
+  it("attend que l'équipe ait été composée : sans onze, pas de renfort à comparer", () => {
+    const unbuilt: Save = { ...save, squads: newSave(5).squads };
+    expect(renewMercato(unbuilt, cat, at(6))).toBe(unbuilt);
+    const built = renewMercato(save, cat, at(6));
+    const first = card(built.mercato!.offers[0]!.cardId);
+    expect(reinforces(built.squads.foot, first, cat)).toBe(first.pos);
+  });
+
+  it("tient pour prise une carte qui attend dans un pack pas ouvert", () => {
+    const { cardId } = open.mercato!.offers[1]!;
+    const waiting = { ...open, pending: [{ id: "gratuit-1", pack: "gratuit" as const, cards: [cardId], best: cardId, at: 3 }] };
+    expect(offerState(waiting, waiting.mercato!.offers[1]!)).toBe("reserve");
+    expect(buyOffer(waiting, 1, cat, 1)).toBe(waiting);
+  });
+
   it("se relit, et un mercato abîmé est retiré seul", () => {
     expect(migrate(JSON.parse(JSON.stringify(open))).mercato).toEqual(open.mercato);
     for (const mercato of [3, { day: "x", offers: [] }, { day: "2027-01-06", offers: [{ cardId: 1 }] }]) {
       const s = migrate({ ...open, mercato });
       expect([s.mercato, s.coins]).toEqual([null, open.coins]);
     }
+  });
+});
+
+describe("un renfort pour le onze tel qu'il est", () => {
+  const squad = save.squads.foot;
+  const weak = weakestSlot(squad, cat);
+  const { pos } = FORMATIONS[squad.formation][weak]!;
+  const best = cat.byPos.get(pos)!.reduce((a, b) => (b.note > a.note ? b : a));
+  const worst = cat.byPos.get(pos)!.reduce((a, b) => (b.note < a.note ? b : a));
+
+  it("vaut mieux que le moins bon titulaire de son poste", () => {
+    expect(reinforces(squad, best, cat)).toBe(pos);
+    expect(reinforces(squad, worst, cat)).toBeNull();
+  });
+
+  it("ne l'est plus une fois le onze renforcé", () => {
+    const xi = squad.xi.map((id, i) => (FORMATIONS[squad.formation][i]!.pos === pos ? best.id : id));
+    expect(reinforces({ ...squad, xi }, best, cat)).toBeNull();
+  });
+
+  it("n'en est pas un pour un poste que la tactique n'aligne pas, ni pour une équipe jamais composée", () => {
+    const missing = cat.cards.find((c) => !FORMATIONS[squad.formation].some((s) => s.pos === c.pos))!;
+    expect(reinforces(squad, missing, cat)).toBeNull();
+    expect(reinforces(newSave(5).squads.foot, best, cat)).toBeNull();
   });
 });

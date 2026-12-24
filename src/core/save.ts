@@ -10,7 +10,7 @@ import type { TacticId } from "../match/sports/foot/types";
 import type { MercatoOffer, MercatoState } from "../economy/mercato";
 import type { AiClub } from "../modes/aiclubs";
 import {
-  labelOf, OBJECTIVE_KINDS, SCORER_NATIONS, type Objective, type ObjectivesState,
+  DAILY_COUNT, labelOf, OBJECTIVE_KINDS, WEEKLY_COUNT, SCORER_NATIONS, type Objective, type ObjectivesState,
 } from "../modes/objectives";
 import type { Fixture, SeasonState } from "../modes/season";
 
@@ -252,17 +252,23 @@ function repairObjective(x: unknown): Objective | null {
   };
 }
 
-/** One piece: an objective that cannot be read, and they are all drawn again. */
+/**
+ * A list that is not whole (cut short, or with an objective that cannot be read) is drawn again: its day or week is set
+ * before every date, so that the next settling replaces it and leaves the other list alone.
+ */
 function repairObjectives(x: unknown): ObjectivesState | null {
   if (!isObj(x) || !isDay(x.day) || typeof x.week !== "string" || !/^\d{4}-W\d{2}$/.test(x.week)) return null;
-  const list = (raw: unknown): Objective[] | null => {
-    if (!Array.isArray(raw)) return null;
+  const list = (raw: unknown, size: number): Objective[] | null => {
+    if (!Array.isArray(raw) || raw.length !== size) return null;
     const read = (raw as unknown[]).map(repairObjective);
     return read.every((o) => o !== null) ? (read as Objective[]) : null;
   };
-  const daily = list(x.daily);
-  const weekly = list(x.weekly);
-  return daily && weekly ? { day: x.day, week: x.week, daily, weekly } : null;
+  const daily = list(x.daily, DAILY_COUNT);
+  const weekly = list(x.weekly, WEEKLY_COUNT);
+  if (!daily && !weekly) return null;
+  return {
+    day: daily ? x.day : "0000-00-00", week: weekly ? x.week : "0000-W00", daily: daily ?? [], weekly: weekly ?? [],
+  };
 }
 
 function repairMercato(x: unknown): MercatoState | null {

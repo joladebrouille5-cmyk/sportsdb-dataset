@@ -5,7 +5,7 @@ import type { Squad } from "../../club/squad";
 import { useGame } from "../../core/store";
 import { msUntilDayAfter } from "../../core/time";
 import type { Card, Catalog, FootPos } from "../../data/catalog";
-import { buyOffer, offerState, weakestSlot, type MercatoOffer } from "../../economy/mercato";
+import { buyOffer, offerState, reinforces, type MercatoOffer } from "../../economy/mercato";
 import { haptic } from "../../fx/haptics";
 import { sound } from "../../fx/sound";
 import { Button, usePressed } from "../components/Button";
@@ -28,7 +28,7 @@ export function Mercato({ catalog }: { catalog: Catalog }) {
   const [open, setOpen] = useState(false);
   const [signed, setSigned] = useState(false);
   const { mercato } = save;
-  if (!mercato) return <p className="mercato-none">Le mercato ouvre dès que ton club a des joueurs.</p>;
+  if (!mercato) return <p className="mercato-none">Le mercato ouvre dès que ton équipe est composée.</p>;
 
   const look = (index: number) => {
     sound.play("tap");
@@ -50,10 +50,9 @@ export function Mercato({ catalog }: { catalog: Catalog }) {
 
   const offer = chosen === null ? undefined : mercato.offers[chosen];
   const card = offer && catalog.byId.get(offer.cardId);
-  // The first offer was drawn for the weakest place.
+  // The first offer was drawn for the weakest place: said so only while it still strengthens the eleven.
   const first = catalog.byId.get(mercato.offers[0]?.cardId ?? "");
-  const weak = save.squads.foot.xi[weakestSlot(save.squads.foot, catalog)];
-  const reinforces = first && first.id !== weak ? first.pos : null;
+  const renfort = first && offerState(save, mercato.offers[0]!) === "libre" ? reinforces(save.squads.foot, first, catalog) : null;
 
   return (
     <div className="mercato" data-arrived={entered || undefined}>
@@ -71,7 +70,7 @@ export function Mercato({ catalog }: { catalog: Catalog }) {
           return (
             <Offer
               key={o.cardId} card={player} offer={o} order={i} state={offerState(save, o)}
-              note={i === 0 && reinforces ? `Renfort ${reinforces}` : null} onPress={() => look(i)}
+              note={i === 0 && renfort ? `Renfort ${renfort}` : null} onPress={() => look(i)}
             />
           );
         })}
@@ -124,7 +123,7 @@ interface OfferProps {
   onPress: () => void;
 }
 
-const STAMPS = { recrute: "Recruté", au_club: "Au club" } as const;
+const STAMPS = { recrute: "Recruté", au_club: "Au club", reserve: "Réservé" } as const;
 
 function Offer({ card, offer, state, order, note, onPress }: OfferProps) {
   const pressed = usePressed();

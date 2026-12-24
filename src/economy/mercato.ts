@@ -3,11 +3,11 @@
  * once a day and kept in the save, so that nothing bought in between changes it. Pure functions.
  */
 import { fit, FORMATIONS } from "../club/formations";
-import type { Squad } from "../club/squad";
+import { neverBuilt, type Squad } from "../club/squad";
 import { hashSeed, makeRng, type Rng } from "../core/rng";
 import type { Save } from "../core/save";
 import { dayKey } from "../core/time";
-import type { Card, Catalog } from "../data/types";
+import type { Card, Catalog, FootPos } from "../data/types";
 import { quickSellValue } from "./wallet";
 
 export interface MercatoOffer { cardId: string; price: number; sold: boolean }
@@ -28,6 +28,20 @@ export function weakestSlot(squad: Squad, cat: Catalog): number {
     return card ? card.note * fit(card, slot.pos) : 0;
   });
   return worth.indexOf(Math.min(...worth));
+}
+
+/**
+ * The position at which `card` would strengthen the eleven as it is: better than one of those who hold it, or than
+ * nobody there. None for a team never composed, which has nobody to compare with.
+ */
+export function reinforces(squad: Squad, card: Card, cat: Catalog): FootPos | null {
+  if (neverBuilt(squad) || squad.xi.includes(card.id)) return null;
+  const better = FORMATIONS[squad.formation].some((slot, i) => {
+    if (slot.pos !== card.pos) return false;
+    const holder = cat.byId.get(squad.xi[i] ?? "");
+    return card.note > (holder ? holder.note * fit(holder, slot.pos) : 0);
+  });
+  return better ? card.pos : null;
 }
 
 /** A player for the weakest place, better than who holds it: not far above while there is one, an Élite last. */
@@ -67,20 +81,27 @@ export function dailyMercato(day: string, cat: Catalog, save: Save): MercatoStat
   return { day, offers: picked.slice(0, OFFERS).map((c) => ({ cardId: c.id, price: MARKUP * quickSellValue(c), sold: false })) };
 }
 
-/** New offers for a new day; an earlier date than theirs changes nothing. A club without players has none yet. */
+/**
+ * New offers for a new day; an earlier date than theirs changes nothing. A club has none until its team has been
+ * composed: before that there is no weakest place to reinforce.
+ */
 export function renewMercato(save: Save, cat: Catalog, now: Date): Save {
-  if (!save.club || Object.keys(save.owned).length === 0) return save;
+  if (!save.club || Object.keys(save.owned).length === 0 || neverBuilt(save.squads.foot)) return save;
   const day = dayKey(now);
   if (save.mercato && day <= save.mercato.day) return save;
   return { ...save, mercato: dailyMercato(day, cat, save) };
 }
 
-export type OfferState = "libre" | "recrute" | "au_club";
+export type OfferState = "libre" | "recrute" | "au_club" | "reserve";
 
-/** `au_club`: the card came another way since the offers were drawn. */
+/**
+ * `au_club`: the card came another way since the offers were drawn. `reserve`: it waits in a pack not yet opened, and
+ * signing it would only turn that copy into a duplicate.
+ */
 export function offerState(save: Save, offer: MercatoOffer): OfferState {
   if (offer.sold) return "recrute";
-  return Object.hasOwn(save.owned, offer.cardId) ? "au_club" : "libre";
+  if (Object.hasOwn(save.owned, offer.cardId)) return "au_club";
+  return save.pending.some((p) => p.cards.includes(offer.cardId)) ? "reserve" : "libre";
 }
 
 /** Signs the player of an offer. Without the coins, or for an offer no longer free, nothing changes. */

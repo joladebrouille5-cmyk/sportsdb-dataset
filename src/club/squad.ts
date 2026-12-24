@@ -15,6 +15,9 @@ export type SlotRef = { zone: "xi" | "bench"; index: number };
 export const XI_SIZE = 11;
 export const BENCH_SIZE = 5;
 
+/** A team nobody has ever been put in. One emptied by hand, starters and bench, is taken for one too. */
+export const neverBuilt = ({ xi, bench }: Squad): boolean => [...xi, ...bench].every((id) => id === null);
+
 export function emptySquad(f: FormationId = "4-3-3"): Squad {
   return { formation: f, xi: Array<null>(XI_SIZE).fill(null), bench: Array<null>(BENCH_SIZE).fill(null) };
 }

@@ -80,6 +80,29 @@ describe("les objectifs du jour et de la semaine", () => {
     }
   });
 
+  it("ne demande un collectif que si les cartes du club peuvent l'atteindre", () => {
+    const asks = (best: number) => {
+      const found = { daily: false, weekly: false };
+      for (let seed = 0; seed < 80; seed++) {
+        const st = refreshObjectives(null, wednesday, makeRng(seed), ["es"], best);
+        expect([st.daily.length, st.weekly.length]).toEqual([3, 5]);
+        found.daily ||= st.daily.some((o) => o.kind === "collectif");
+        found.weekly ||= st.weekly.some((o) => o.kind === "collectif");
+      }
+      return found;
+    };
+    expect(asks(24)).toEqual({ daily: false, weekly: false });
+    expect(asks(29)).toEqual({ daily: true, weekly: false });
+    expect(asks(30)).toEqual({ daily: true, weekly: true });
+  });
+
+  it("n'en demande pas à un club de deux joueurs", () => {
+    for (let createdAt = 1; createdAt <= 40; createdAt++) {
+      const st = settleObjectives({ ...club, createdAt }, cat, wednesday).objectives!;
+      expect([...st.daily, ...st.weekly].some((o) => o.kind === "collectif")).toBe(false);
+    }
+  });
+
   it("écrit chaque libellé avec son pluriel et son accord", () => {
     expect(labelOf("gagner", 1, null)).toBe("Gagne un match");
     expect(labelOf("gagner", 2, null)).toBe("Gagne 2 matchs");
@@ -213,8 +236,24 @@ describe("la sauvegarde", () => {
     expect(repaired.daily.map((o) => [o.label, o.progress])).toEqual(st.daily.map((o) => [o.label, o.target]));
   });
 
+  it("tire de nouveau une liste qui n'est pas entière, sans toucher à l'autre", () => {
+    const save = { ...club, coins: 77, objectives: st };
+    for (const daily of [[], st.daily.slice(0, 2)]) {
+      const read = migrate({ ...save, objectives: { ...st, daily } });
+      expect([read.objectives!.weekly, read.coins]).toEqual([st.weekly, 77]);
+      const settled = settleObjectives(read, cat, wednesday).objectives!;
+      expect([settled.daily.length, settled.weekly]).toEqual([3, st.weekly]);
+    }
+    for (const weekly of [[], st.weekly.slice(0, 4)]) {
+      const read = migrate({ ...save, objectives: { ...st, weekly } });
+      expect(read.objectives!.daily).toEqual(st.daily);
+      expect(settleObjectives(read, cat, wednesday).objectives!.weekly).toHaveLength(5);
+    }
+    expect(migrate({ ...save, objectives: { ...st, daily: [], weekly: [] } }).objectives).toBeNull();
+  });
+
   it("repart de zéro pour des objectifs illisibles, sans perdre le reste", () => {
-    for (const objectives of [7, { ...st, day: "hier" }, { ...st, daily: "x" }, { ...st, weekly: [{ ...st.weekly[0], kind: "voler" }] }]) {
+    for (const objectives of [7, { ...st, day: "hier" }, { ...st, daily: "x", weekly: [{ ...st.weekly[0], kind: "voler" }] }]) {
       const s = migrate({ ...club, coins: 77, objectives });
       expect([s.objectives, s.coins]).toEqual([null, 77]);
     }

@@ -4,6 +4,7 @@
  *
  * The date only ever moves them forward: an earlier date than the one they were drawn for changes nothing.
  */
+import { reachableChemistry } from "../club/reach";
 import { hashSeed, makeRng, type Rng } from "../core/rng";
 import type { Save } from "../core/save";
 import { dayKey, weekKey } from "../core/time";
@@ -114,25 +115,29 @@ function make(period: string, kind: ObjectiveKind, ask: Ask, rng: Rng, nations: 
 }
 
 /**
- * The objectives of `now`: those given while neither the day nor the week has passed. `nations` are those the club can
- * field a scorer of; by default all that may be asked for.
+ * The objectives of `now`: those given while neither the day nor the week has passed. What the club's cards cannot
+ * reach is not asked: `nations` are those it can field a scorer of, `collectif` the best it can line up. By default,
+ * all of them.
  */
 export function refreshObjectives(
   st: ObjectivesState | null, now: Date, rng: Rng, nations: readonly string[] = Object.keys(SCORER_NATIONS),
+  collectif = 100,
 ): ObjectivesState {
   const day = dayKey(now);
   const week = weekKey(now);
   const newDay = !st || day > st.day;
   const newWeek = !st || week > st.week;
   if (st && !newDay && !newWeek) return st;
-  const asked = OBJECTIVE_KINDS.filter((k) => k !== "buteur_nation" || nations.length > 0);
+  const asked = (chemistry: readonly string[]) => OBJECTIVE_KINDS.filter(
+    (k) => (k !== "buteur_nation" || nations.length > 0) && (k !== "collectif" || collectif >= Number(chemistry[0])),
+  );
   const drawDay = () => {
     const r = rng.fork(`jour:${day}`);
-    return r.shuffle(asked).slice(0, DAILY_COUNT).map((kind) => make(day, kind, r.pick(DAILY[kind]), r, nations));
+    return r.shuffle(asked(DAILY_CHEMISTRY)).slice(0, DAILY_COUNT).map((kind) => make(day, kind, r.pick(DAILY[kind]), r, nations));
   };
   const drawWeek = () => {
     const r = rng.fork(`semaine:${week}`);
-    const others = r.shuffle(asked.filter((k) => k !== EVERY_WEEK)).slice(0, WEEKLY_COUNT - 1);
+    const others = r.shuffle(asked(WEEKLY_CHEMISTRY).filter((k) => k !== EVERY_WEEK)).slice(0, WEEKLY_COUNT - 1);
     return [EVERY_WEEK, ...others].map((kind) => make(week, kind, WEEKLY[kind], r, nations));
   };
   return {
@@ -226,6 +231,12 @@ function fieldable(save: Save, cat: Catalog): string[] {
   return Object.keys(SCORER_NATIONS).filter((n) => held.has(n));
 }
 
+/** The best collectif the club's cards can be lined up to, looked for up to what is ever asked. */
+function reachable(save: Save, cat: Catalog): number {
+  const cards = Object.keys(save.owned).flatMap((id) => cat.byId.get(id) ?? []);
+  return reachableChemistry(cards, save.squads.foot.formation, Number(WEEKLY_CHEMISTRY[0]));
+}
+
 /**
  * Brings the objectives of the save to `now`: new ones for a new day or week, and the rewards earned on those that leave,
  * paid. A club without players has none yet.
@@ -235,7 +246,8 @@ export function settleObjectives(save: Save, cat: Catalog, now: Date): Save {
   const st = save.objectives;
   // Nothing to draw: the usual case, told before the collection is read through.
   if (st && dayKey(now) <= st.day && weekKey(now) <= st.week) return save;
-  const next = refreshObjectives(st, now, makeRng(hashSeed("objectifs", save.createdAt)), fieldable(save, cat));
+  const rng = makeRng(hashSeed("objectifs", save.createdAt));
+  const next = refreshObjectives(st, now, rng, fieldable(save, cat), reachable(save, cat));
   let settled = save;
   if (st) {
     const leaving = [...(next.daily === st.daily ? [] : st.daily), ...(next.weekly === st.weekly ? [] : st.weekly)];
