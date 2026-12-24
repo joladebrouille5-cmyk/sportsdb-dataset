@@ -53,7 +53,7 @@ export function newSave(now: number): Save {
     createdAt: now,
     coins: 1000,
     owned: {},
-    settings: { sfx: 0.8, ambience: 0.5, haptics: true, reduceMotion: false, speed: 1 },
+    settings: { sfx: 0.8, ambience: 0.8, haptics: true, reduceMotion: false, speed: 1 },
     stats: { matches: 0, wins: 0, goals: 0 },
     club: null,
     squads: { foot: emptySquad() },

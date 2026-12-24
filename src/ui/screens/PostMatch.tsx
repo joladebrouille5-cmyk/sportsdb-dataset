@@ -18,18 +18,21 @@ import { reportOf, type Report } from "../match/foot/report";
 import { useGroundSound } from "../match/groundSound";
 import { useMatchday, type Matchday, type Outcome } from "../match/matchday";
 import { Poster, posterColours } from "../match/Poster";
+import { posterFold, type Spread } from "../match/posterFold";
 import { Table, type TableClub } from "../match/Table";
 import { flyCoins } from "../pack/coinFlight";
 import "../match/postmatch.css";
 
 const BEATS = [["star", "Homme du match"], ["notes", "Notes"], ["table", "Classement"]] as const;
+/** The board that closed the match (Slate.tsx), where the head comes from. */
+const BOARD: Spread = { top: 0.612, lean: 0.224, gap: 0, clubs: [[0.2, 0.52], [0.8, 0.52]], scale: 1.25, plate: [0.36, 1.35] };
 type Beat = (typeof BEATS)[number][0];
 
 /** The best player stays this long, then the ratings come, unless the player has touched something. */
 const STAR_MS = 4_200;
 /** On the table: the clubs change places, then the money comes in, its counter turning as the first coins reach it. */
 const MOVE_MS = 750;
-const PAY_MS = 1_650;
+const PAY_MS = 1_900;
 const FIRST_COIN_MS = 420;
 
 /** The result, once the match is over and counted. Nothing here writes into the save. */
@@ -59,6 +62,7 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
   const season = useGame((s) => s.save.season);
   const [beat, setBeat] = useState<Beat>("star");
   const [touched, setTouched] = useState(false);
+  const [folded, setFolded] = useState(reduce);
   const [moved, setMoved] = useState(false);
   const [paid, setPaid] = useState(false);
 
@@ -74,15 +78,32 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
     if (entered) sound.swell(report.word === "Victoire" ? 1.05 : 0.65, 1_400);
   }, [entered, report]);
 
+  const opening = useRef<gsap.core.Timeline>(undefined);
+  useLayoutEffect(() => {
+    if (reduce) return;
+    const context = gsap.context(() => {
+      const tl = (opening.current = gsap.timeline({ paused: true }));
+      const poster = posterFold(root.current!, BOARD);
+      poster.spread();
+      poster.fold(tl, 0.15);
+      // The best player comes as the poster settles.
+      tl.call(() => setFolded(true), undefined, 0.6);
+    }, root);
+    return () => context.revert();
+  }, [reduce]);
+  useEffect(() => {
+    if (entered) opening.current?.play();
+  }, [entered]);
+
   const show = useCallback((next: Beat) => {
     sound.play("swap", { volume: 0.6 });
     setBeat(next);
   }, []);
   useEffect(() => {
-    if (!entered || touched || reduce || beat !== "star" || usesReader()) return;
+    if (!entered || !folded || touched || reduce || beat !== "star" || usesReader()) return;
     const next = window.setTimeout(() => show("notes"), STAR_MS);
     return () => window.clearTimeout(next);
-  }, [entered, touched, reduce, beat, show]);
+  }, [entered, folded, touched, reduce, beat, show]);
 
   useEffect(() => {
     if (beat !== "table") return;
@@ -138,7 +159,7 @@ function Review({ day, outcome }: { day: Matchday; outcome: Outcome }) {
             initial={{ opacity: beat === "star" ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: dur.fast }}
           >
-            {beat === "star" && <Star star={report.star} colours={colours[report.star.side]} play={entered} />}
+            {beat === "star" && <Star star={report.star} colours={colours[report.star.side]} play={entered && folded} />}
             {beat === "notes" && (
               <Ratings teams={report.teams} names={[setup.home.name, setup.away.name]} star={{ id: report.star.card.id, side: report.star.side }} />
             )}

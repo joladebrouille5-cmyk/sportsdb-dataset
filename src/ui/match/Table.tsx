@@ -20,7 +20,7 @@ export function Table({ rows, clubs }: { rows: StandingRow[]; clubs: Record<stri
           const { name, crest } = clubs[row.club]!;
           const diff = row.gf - row.ga;
           return (
-            <motion.li key={row.club} layout={!reduce} transition={spring.card} className="table-row" data-us={row.club === "user" || undefined}>
+            <motion.li key={row.club} layout={!reduce} transition={spring.soft} className="table-row" data-us={row.club === "user" || undefined}>
               <b className="table-rank display">{i + 1}</b>
               <CrestView crest={crest} size={28} />
               <span className="table-name display display-line">{name}</span>

@@ -11,7 +11,7 @@
 /* The stadium, seen between the two clubs. Its height stays within 1.25 of its own pixels. */
 .poster-ground {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset: 0 0 auto;
   clip-path: inset(0 0 calc(100% - var(--head)) 0);
   height: min(100%, 420px);
@@ -36,9 +36,10 @@
   from { transform: translateX(-52.5%); }
   to { transform: translateX(-47.5%); }
 }
+/* Above what follows the head: before they fold up, the slabs cover it. */
 .poster-slab {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset: 0;
   background: var(--home);
   clip-path: polygon(0 0, 40% 0, 32% var(--head), 0 var(--head));
@@ -50,7 +51,7 @@
 
 .poster-head {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   flex: none;
   height: var(--head);
   padding-top: var(--safe-top);

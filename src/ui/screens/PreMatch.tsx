@@ -19,6 +19,7 @@ import { TacticBoard } from "../match/foot/TacticBoard";
 import { useGroundSound } from "../match/groundSound";
 import { prepareMatchday, useMatchday, withTactic, type Matchday } from "../match/matchday";
 import { Poster, posterColours } from "../match/Poster";
+import { posterFold, type Spread } from "../match/posterFold";
 import "../match/prematch.css";
 
 /** The match to come: read from the season of the save, and the first season drawn when there is none. */
@@ -37,6 +38,8 @@ export function PreMatch() {
   return typeof day === "string" ? null : <Presentation day={day} />;
 }
 
+/** The poster: one club high, the other low, and the plate between them. */
+const SPREAD: Spread = { top: 0.6, lean: 0.28, gap: 0.08, clubs: [[0.27, 0.26], [0.73, 0.71]], scale: 1.62, plate: [0.49, 1.3] };
 const ORDER = ["pressing", "equilibre", "contre"] as const satisfies readonly TacticId[];
 
 /**
@@ -61,40 +64,20 @@ function Presentation({ day }: { day: Matchday }) {
     if (reduce) return;
     const el = root.current!;
     const q = gsap.utils.selector(el);
-    const [w, h] = [el.clientWidth, el.clientHeight];
-    const head = q<HTMLElement>(".poster-head")[0]!.offsetHeight;
-    // The slabs, over the whole screen then over the header: the slice of stadium between them leans the same way.
-    const slab = (i: number, tall: number, from: number, lean: number, gap: number) => {
-      const [top, foot] = [w * from, w * (from - lean)];
-      return i === 0
-        ? `polygon(0px 0px, ${top}px 0px, ${foot}px ${tall}px, 0px ${tall}px)`
-        : `polygon(${top + w * gap}px 0px, ${w}px 0px, ${w}px ${tall}px, ${foot + w * gap}px ${tall}px)`;
-    };
+    const poster = posterFold(el, SPREAD);
     const context = gsap.context(() => {
       const tl = (intro.current = gsap.timeline({ paused: true, onComplete: () => setShowing(false) }));
       const say = (name: Parameters<typeof sound.play>[0], volume: number, rate = 1) => () => sound.play(name, { volume, rate });
       const up = 1.5;
-      q<HTMLElement>(".poster-slab").forEach((s, i) => {
-        tl.fromTo(s, { xPercent: i ? 104 : -104 }, { xPercent: 0, duration: 0.46, ease: "expo.out" }, 0.05)
-          .fromTo(s, { clipPath: slab(i, h, 0.6, 0.28, 0.08) }, { clipPath: slab(i, head, 0.4, 0.08, 0.28), duration: 0.62, ease: "expo.inOut" }, up);
+      poster.spread();
+      q(".poster-slab").forEach((e, i) => tl.fromTo(e, { xPercent: i ? 104 : -104 }, { xPercent: 0, duration: 0.46, ease: "expo.out" }, 0.05));
+      tl.call(say("reveal_impact", 0.7), undefined, 0.2);
+      q(".poster-club").forEach((c, i) => {
+        tl.fromTo(c, { scale: 1.2, opacity: 0 }, { scale: SPREAD.scale, opacity: 1, duration: 0.44, ease: "back.out(1.8)" }, 0.24 + i * 0.1);
       });
-      const [photo] = q<HTMLElement>(".poster-ground");
-      tl.fromTo(photo!, { clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: `inset(0px 0px ${photo!.offsetHeight - head}px 0px)`, duration: 0.62, ease: "expo.inOut" }, up);
-      const view = photo!.querySelector("img")!;
-      tl.fromTo(view, { top: 0 }, { top: view.offsetTop, duration: 0.62, ease: "expo.inOut" }, up);
-      q<HTMLElement>(".poster-club").forEach((c, i) => {
-        const at = c.getBoundingClientRect();
-        const box = el.getBoundingClientRect();
-        const x = w * (i ? 0.73 : 0.27) - (at.left - box.left + at.width / 2);
-        const y = h * (i ? 0.71 : 0.26) - (at.top - box.top + at.height / 2);
-        tl.fromTo(c, { x, y, scale: 1.2, opacity: 0 }, { scale: 1.62, opacity: 1, duration: 0.44, ease: "back.out(1.8)" }, 0.24 + i * 0.1)
-          .to(c, { x: 0, y: 0, scale: 1, duration: 0.62, ease: "expo.inOut" }, up);
-      });
-      const plate = q<HTMLElement>(".poster-plate")[0]!;
-      tl.call(say("reveal_impact", 0.7), undefined, 0.2)
-        .fromTo(plate, { y: h * 0.49 - plate.offsetTop - plate.offsetHeight / 2, scale: 1.3, opacity: 0 }, { opacity: 1, duration: 0.24 }, 0.55)
-        .to(plate, { y: 0, scale: 1, duration: 0.62, ease: "expo.inOut" }, up)
-        .call(say("swap", 0.7), undefined, up + 0.1)
+      tl.fromTo(q(".poster-plate"), { opacity: 0 }, { opacity: 1, duration: 0.24 }, 0.55);
+      poster.fold(tl, up);
+      tl.call(say("swap", 0.7), undefined, up + 0.1)
         .fromTo(q(".poster-back"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, up + 0.5);
       q<HTMLElement>(".duel").forEach((row, i) => {
         const r = gsap.utils.selector(row);
@@ -107,8 +90,6 @@ function Presentation({ day }: { day: Matchday }) {
       });
       tl.fromTo(q(".pre-plan > *"), { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.07, ease: "expo.out" }, up + 1.3)
         .fromTo(q(".pre-go"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, up + 1.6);
-      // Back to the stylesheet, which holds the same places at any size.
-      tl.set(q(".poster-ground, .poster-ground img, .poster-slab, .poster-club, .poster-plate"), { clearProps: "all" });
     }, el);
     return () => context.revert();
   }, [reduce, day]);
