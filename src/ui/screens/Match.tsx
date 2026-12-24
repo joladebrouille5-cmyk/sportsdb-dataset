@@ -17,6 +17,7 @@ import { Feed, type Highlight } from "../match/Feed";
 import { along, Domination, type Mark } from "../match/foot/Domination";
 import { highlightOf, MISSED } from "../match/foot/highlight";
 import type { Told } from "../match/foot/script";
+import { useGroundSound } from "../match/groundSound";
 import { castOf, prepareMatchday, tableOf, tacticOf, useMatchday, type Matchday } from "../match/matchday";
 import { clockFace, minuteLabel } from "../match/minutes";
 import { Moment, type BigMoment } from "../match/Moment";
@@ -206,12 +207,13 @@ function Live({ day }: { day: Matchday }) {
     if (head.current) head.current.style.transform = `translateX(${along(now)}cqw)`;
   }, []);
 
+  useGroundSound("stadium", entered);
+
   // --- The match itself, from the first whistle to the last ---
   useEffect(() => {
     if (!entered) return;
     let gone = false;
     let from = 0;
-    sound.ambience("stadium", 900);
 
     const ui: MatchUi<FootEvent> = {
       async onEvents(events, phaseMs) {

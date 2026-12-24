@@ -20,7 +20,7 @@ export function flyCoins(stage: HTMLElement, tags: HTMLElement[], counter: HTMLE
   const starts = Array.from({ length: each }, (_, wave) => from.slice(0, MOST).map((r, i) => ({ r, i, wave }))).flat().slice(0, MOST);
   starts.forEach(({ r, i, wave }, n) => {
     const coin = glyph.cloneNode(true) as SVGElement;
-    coin.classList.add("op-coin");
+    coin.classList.add("coin-flying");
     // Off the side of the tag, never twice from the same point.
     const x = r.left - box.left + r.width * (0.25 + 0.5 * ((n * 0.37) % 1));
     const y = r.top - box.top + r.height / 2;

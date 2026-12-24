@@ -107,8 +107,8 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-block: 0.14em 0.1em;
-  margin-block: -0.14em -0.1em;
+  padding-block: 0.3em 0.1em;
+  margin-block: -0.3em -0.1em;
 }
 
 .fs-11 { font-size: var(--fs-11); }

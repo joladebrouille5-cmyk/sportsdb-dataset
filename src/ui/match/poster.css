@@ -1,0 +1,126 @@
+/*
+ * The two clubs side by side, each in its colours, and a slice of the stadium between them: the head of the screens
+ * before and after a match. The screen that holds it sets nothing: --head is its height.
+ */
+.has-poster {
+  --head: calc(clamp(128px, 23dvh, 216px) + var(--safe-top));
+}
+
+/* The stadium, seen between the two clubs. Its height stays within 1.25 of its own pixels. */
+.poster-ground {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  clip-path: inset(0 0 calc(100% - var(--head)) 0);
+  height: min(100%, 420px);
+  overflow: hidden;
+  /* The photo goes no lower: it fades into the ink, as behind every screen. */
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+.poster-ground img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  max-width: none;
+  transform: translateX(-50%);
+  filter: brightness(0.8);
+  animation: poster-drift 16s ease-in-out infinite alternate;
+}
+.poster-ground[data-flip] {
+  transform: scaleX(-1);
+}
+@keyframes poster-drift {
+  from { transform: translateX(-52.5%); }
+  to { transform: translateX(-47.5%); }
+}
+.poster-slab {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--home);
+  clip-path: polygon(0 0, 40% 0, 32% var(--head), 0 var(--head));
+}
+.poster-slab[data-side="1"] {
+  background: var(--away);
+  clip-path: polygon(68% 0, 100% 0, 100% var(--head), 60% var(--head));
+}
+
+.poster-head {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: var(--head);
+  padding-top: var(--safe-top);
+  display: flex;
+  justify-content: space-between;
+}
+.poster-club {
+  width: 32%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-8);
+  padding: 0 var(--sp-4);
+  color: var(--home-ink);
+  text-align: center;
+}
+.poster-club[data-side="1"] {
+  color: var(--away-ink);
+}
+.poster-club .crest {
+  width: clamp(64px, 11.5dvh, 108px);
+  height: auto;
+}
+.poster-club b {
+  font-size: var(--fs-18);
+  line-height: 1;
+  text-wrap: balance;
+}
+.poster-plate {
+  position: absolute;
+  top: calc(var(--safe-top) + (var(--head) - var(--safe-top)) / 2 - 27px);
+  left: 50%;
+  width: 104px;
+  margin-left: -52px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  height: 54px;
+  background: var(--ink);
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+.poster-plate b {
+  font-size: var(--fs-18);
+}
+.poster-plate span {
+  font-size: var(--fs-13);
+  color: var(--ivory-2);
+}
+.poster-back {
+  position: absolute;
+  top: var(--safe-top);
+  left: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--home-ink);
+  background: none;
+  border: 0;
+  transition: scale var(--spring-ui-dur) var(--spring-ui);
+}
+.poster-back[data-pressed] {
+  scale: 0.88;
+}
+.poster-back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-ground img {
+    animation: none;
+  }
+}

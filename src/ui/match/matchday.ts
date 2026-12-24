@@ -71,6 +71,9 @@ export function castOf({ setup }: Matchday): Map<string, Card> {
   return new Map([setup.home, setup.away].flatMap((t) => [...t.xi, ...t.bench]).map((c) => [c.id, c]));
 }
 
-interface MatchdayState { day: Matchday | null; outcome: Outcome | null }
-/** `day` is set by the pre-match, `outcome` by the final whistle. */
-export const useMatchday = create<MatchdayState>(() => ({ day: null, outcome: null }));
+interface MatchdayState { day: Matchday | null; outcome: Outcome | null; tactic: TacticId }
+/**
+ * `day` is set by the pre-match, `outcome` by the final whistle; both are gone once the result has been read. `tactic` is
+ * the player's last choice, offered again before the next match.
+ */
+export const useMatchday = create<MatchdayState>(() => ({ day: null, outcome: null, tactic: "equilibre" }));

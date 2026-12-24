@@ -100,5 +100,27 @@ module.exports = ({ setSave, clubOf, teamSave }) => {
         await shot("apres-le-but");
       },
     },
+    postmatch: {
+      ...hub,
+      save: () => save(),
+      async run({ page, shot, tap, wait, smooth }) {
+        await open(page, "match", 'main[data-phase="there"] .live');
+        await wait(1200);
+        await tap(".live-controls .btn");
+        await until(page, 'main[data-phase="there"] .post');
+        await wait(2400);
+        await shot("homme-du-match");
+        await tap(".post-tab:nth-child(2)");
+        await wait(1100);
+        await shot("notes");
+        await tap(".post-go .btn");
+        await wait(smooth ? 6000 : 3800);
+        await shot("classement");
+        if (smooth) {
+          await page.locator(".post-go .btn").tap();
+          await wait(1500);
+        }
+      },
+    },
   };
 };

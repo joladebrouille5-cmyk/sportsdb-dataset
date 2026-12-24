@@ -391,12 +391,6 @@
   opacity: 1;
   transition: opacity 150ms ease-in;
 }
-.op-coin {
-  position: absolute;
-  color: var(--ivory);
-  pointer-events: none;
-}
-
 /* --- The words -------------------------------------------------------------------------------------------------- */
 
 .op-head {

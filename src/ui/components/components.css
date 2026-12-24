@@ -623,3 +623,10 @@
     transform: translateX(200px) skewX(-18deg);
   }
 }
+/* A coin on its way to the counter (coinFlight.ts), drawn over the screen. */
+.coin-flying {
+  position: absolute;
+  z-index: 3;
+  color: var(--ivory);
+  pointer-events: none;
+}

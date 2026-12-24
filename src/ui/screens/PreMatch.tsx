@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { motion } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNav } from "../../app/nav";
 import { useScreenEntered } from "../../app/Stage";
 import { useGame } from "../../core/store";
@@ -16,7 +16,9 @@ import { CrestView } from "../components/CrestView";
 import type { SideColours } from "../match/colours";
 import { duelOf, HABIT, type DuelLine } from "../match/foot/duel";
 import { TacticBoard } from "../match/foot/TacticBoard";
-import { prepareMatchday, tacticOf, useMatchday, withTactic, type Matchday } from "../match/matchday";
+import { useGroundSound } from "../match/groundSound";
+import { prepareMatchday, useMatchday, withTactic, type Matchday } from "../match/matchday";
+import { Poster, posterColours } from "../match/Poster";
 import "../match/prematch.css";
 
 /** The match to come: read from the season of the save, and the first season drawn when there is none. */
@@ -49,11 +51,8 @@ function Presentation({ day }: { day: Matchday }) {
   const intro = useRef<gsap.core.Timeline>(undefined);
   /** Until the presentation is over a tap only ends it: what it would press is not on view yet. */
   const [showing, setShowing] = useState(!reduce);
-  const [tactic, setTactic] = useState<TacticId>(() => {
-    const last = useMatchday.getState().day;
-    return last ? tacticOf(last) : "equilibre";
-  });
-  const { setup, side, colours, ground, division, round } = day;
+  const [tactic, setTactic] = useState<TacticId>(() => useMatchday.getState().tactic);
+  const { setup, side, colours, division, round } = day;
   const rival = side === "home" ? setup.away : setup.home;
   const teams = [setup.home, setup.away] as const;
   const lines = useMemo(() => duelOf(day), [day]);
@@ -63,7 +62,7 @@ function Presentation({ day }: { day: Matchday }) {
     const el = root.current!;
     const q = gsap.utils.selector(el);
     const [w, h] = [el.clientWidth, el.clientHeight];
-    const head = q<HTMLElement>(".pre-head")[0]!.offsetHeight;
+    const head = q<HTMLElement>(".poster-head")[0]!.offsetHeight;
     // The slabs, over the whole screen then over the header: the slice of stadium between them leans the same way.
     const slab = (i: number, tall: number, from: number, lean: number, gap: number) => {
       const [top, foot] = [w * from, w * (from - lean)];
@@ -75,13 +74,13 @@ function Presentation({ day }: { day: Matchday }) {
       const tl = (intro.current = gsap.timeline({ paused: true, onComplete: () => setShowing(false) }));
       const say = (name: Parameters<typeof sound.play>[0], volume: number, rate = 1) => () => sound.play(name, { volume, rate });
       const up = 1.5;
-      q<HTMLElement>(".pre-slab").forEach((s, i) => {
+      q<HTMLElement>(".poster-slab").forEach((s, i) => {
         tl.fromTo(s, { xPercent: i ? 104 : -104 }, { xPercent: 0, duration: 0.46, ease: "expo.out" }, 0.05)
           .fromTo(s, { clipPath: slab(i, h, 0.6, 0.28, 0.08) }, { clipPath: slab(i, head, 0.4, 0.08, 0.28), duration: 0.62, ease: "expo.inOut" }, up);
       });
-      const [photo] = q<HTMLElement>(".pre-ground");
+      const [photo] = q<HTMLElement>(".poster-ground");
       tl.fromTo(photo!, { clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: `inset(0px 0px ${photo!.offsetHeight - head}px 0px)`, duration: 0.62, ease: "expo.inOut" }, up);
-      q<HTMLElement>(".pre-club").forEach((c, i) => {
+      q<HTMLElement>(".poster-club").forEach((c, i) => {
         const at = c.getBoundingClientRect();
         const box = el.getBoundingClientRect();
         const x = w * (i ? 0.73 : 0.27) - (at.left - box.left + at.width / 2);
@@ -89,12 +88,12 @@ function Presentation({ day }: { day: Matchday }) {
         tl.fromTo(c, { x, y, scale: 1.2, opacity: 0 }, { scale: 1.62, opacity: 1, duration: 0.44, ease: "back.out(1.8)" }, 0.24 + i * 0.1)
           .to(c, { x: 0, y: 0, scale: 1, duration: 0.62, ease: "expo.inOut" }, up);
       });
-      const when = q<HTMLElement>(".pre-when")[0]!;
+      const plate = q<HTMLElement>(".poster-plate")[0]!;
       tl.call(say("reveal_impact", 0.7), undefined, 0.2)
-        .fromTo(when, { y: h * 0.49 - when.offsetTop - when.offsetHeight / 2, scale: 1.3, opacity: 0 }, { opacity: 1, duration: 0.24 }, 0.55)
-        .to(when, { y: 0, scale: 1, duration: 0.62, ease: "expo.inOut" }, up)
+        .fromTo(plate, { y: h * 0.49 - plate.offsetTop - plate.offsetHeight / 2, scale: 1.3, opacity: 0 }, { opacity: 1, duration: 0.24 }, 0.55)
+        .to(plate, { y: 0, scale: 1, duration: 0.62, ease: "expo.inOut" }, up)
         .call(say("swap", 0.7), undefined, up + 0.1)
-        .fromTo(q(".pre-back"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, up + 0.5);
+        .fromTo(q(".poster-back"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, up + 0.5);
       q<HTMLElement>(".duel").forEach((row, i) => {
         const r = gsap.utils.selector(row);
         const at = up + 0.46 + i * 0.26;
@@ -106,15 +105,14 @@ function Presentation({ day }: { day: Matchday }) {
       });
       tl.fromTo(q(".pre-plan > *, .pre-go"), { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.07, ease: "expo.out" }, up + 1.3);
       // Back to the stylesheet, which holds the same places at any size.
-      tl.set(q(".pre-ground, .pre-slab, .pre-club, .pre-when"), { clearProps: "all" });
+      tl.set(q(".poster-ground, .poster-slab, .poster-club, .poster-plate"), { clearProps: "all" });
     }, el);
     return () => context.revert();
   }, [reduce, day]);
 
+  useGroundSound("tunnel", entered);
   useEffect(() => {
-    if (!entered) return;
-    sound.ambience("tunnel", 700);
-    intro.current?.play();
+    if (entered) intro.current?.play();
   }, [entered]);
 
   const skip = () => {
@@ -130,31 +128,17 @@ function Presentation({ day }: { day: Matchday }) {
     setTactic(next);
   };
   const start = () => {
-    useMatchday.setState({ day: withTactic(day, tactic), outcome: null });
+    useMatchday.setState({ day: withTactic(day, tactic), outcome: null, tactic });
     go({ t: "replace", s: { id: "match" } });
   };
 
   return (
-    <main ref={root} className="pre" data-showing={showing || undefined} onPointerDown={skip} style={clubVars(colours)}>
+    <main ref={root} className="pre has-poster" data-showing={showing || undefined} onPointerDown={skip} style={posterColours(colours)}>
       <h1 className="sr-only">{`${teams[0].name} contre ${teams[1].name}`}</h1>
-      <div className="pre-ground" data-flip={ground.flip || undefined} data-bleed="" aria-hidden="true">
-        <img src={ground.src} alt="" draggable={false} />
-      </div>
-      <i className="pre-slab" data-side="0" aria-hidden="true" />
-      <i className="pre-slab" data-side="1" aria-hidden="true" />
-      <header className="pre-head">
-        {teams.map((team, i) => (
-          <div key={i} className="pre-club" data-side={i}>
-            <CrestView crest={team.crest!} size={108} />
-            <b className="display" aria-hidden="true">{team.name}</b>
-          </div>
-        ))}
-        <p className="pre-when">
-          <b className="display">Division {division}</b>
-          <span>Journée {round}</span>
-        </p>
-        <Back onPress={() => go({ t: "pop" })} />
-      </header>
+      <Poster day={day} onBack={() => go({ t: "pop" })}>
+        <b className="display">Division {division}</b>
+        <span>Journée {round}</span>
+      </Poster>
 
       <section className="pre-duels" aria-label="Les équipes, ligne par ligne">
         {lines.map((line) => <Duel key={line.label} line={line} />)}
@@ -180,12 +164,6 @@ function Presentation({ day }: { day: Matchday }) {
     </main>
   );
 }
-
-const clubVars = ([home, away]: [SideColours, SideColours]) =>
-  ({
-    "--home": home.main, "--home-ink": home.ink, "--home-trim": home.trim,
-    "--away": away.main, "--away-ink": away.ink, "--away-trim": away.trim,
-  }) as CSSProperties;
 
 /** A line against the same line of the other side: its best player at each end, and the weight of each. */
 function Duel({ line: { label, cards, values } }: { line: DuelLine }) {
@@ -248,25 +226,6 @@ function Tactic({ tactic, on, colours, onChoose }: { tactic: TacticId; on: boole
       <TacticBoard tactic={tactic} colours={colours} />
       <span className="display">{TACTICS[tactic].label}</span>
       {on && <motion.i layoutId="tactique" className="pre-chosen" transition={spring.ui} />}
-    </button>
-  );
-}
-
-function Back({ onPress }: { onPress(): void }) {
-  const pressed = usePressed();
-  return (
-    <button
-      type="button"
-      className="pre-back"
-      aria-label="Retour"
-      onClick={() => {
-        sound.play("back");
-        haptic("selection");
-        onPress();
-      }}
-      {...pressed}
-    >
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M14.5 4.5 7 12l7.5 7.5" /></svg>
     </button>
   );
 }
