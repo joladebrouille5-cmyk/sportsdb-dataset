@@ -146,6 +146,7 @@ module.exports = {
   ...require("./scenarios-season.cjs")({ clubOf, teamSave }),
   // From a new player to a club with its team.
   ...require("./scenarios-first.cjs")(),
+  ...require("./scenarios-settings.cjs")(),
   // The objectives and the mercato.
   ...require("./scenarios-objectives.cjs")({ setSave, clubOf, teamSave }),
 

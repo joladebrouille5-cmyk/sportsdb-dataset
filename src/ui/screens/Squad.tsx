@@ -1,18 +1,19 @@
-import { animate } from "motion/react";
+import { animate, motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLayers } from "../../app/Layers";
 import { useScreenEntered, useScreenLeft } from "../../app/Stage";
+import { useNav } from "../../app/nav";
 import { squadChemistry } from "../../club/chemistry";
 import { firstStep } from "../../club/firstSteps";
-import { FORMATION_IDS, type FormationId } from "../../club/formations";
+import { FORMATION_IDS, FORMATIONS, type FormationId } from "../../club/formations";
 import { movedCards, sameSquad } from "../../club/replace";
 import {
-  autoBuild, changeFormation, firstTeam, placeCard, removeCard, squadNote, type SlotRef, type Squad as Team,
+  autoBuild, changeFormation, firstTeam, isComplete, placeCard, removeCard, squadNote, type SlotRef, type Squad as Team,
 } from "../../club/squad";
 import { useGame } from "../../core/store";
 import type { Card, Catalog } from "../../data/catalog";
 import { haptic } from "../../fx/haptics";
-import { useReducedMotion } from "../../fx/motion";
+import { spring, useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
 import { Backdrop } from "../components/Backdrop";
 import { Button, usePressed } from "../components/Button";
@@ -20,6 +21,7 @@ import { MiniCard } from "../components/MiniCard";
 import { Pitch } from "../components/Pitch";
 import { Sheet } from "../components/Sheet";
 import { TopBar } from "../components/TopBar";
+import { CoachMark, coachKey } from "../coach/CoachMarks";
 import { useFlights } from "./flights";
 import { useArrival } from "./squadArrival";
 import { SquadSheet } from "./SquadSheet";
@@ -59,6 +61,7 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
   const squad = useGame((s) => s.save.squads.foot);
   const owned = useGame((s) => s.save.owned);
   const showToast = useLayers((s) => s.showToast);
+  const go = useNav((s) => s.go);
   const reduce = useReducedMotion();
   const entered = useScreenEntered();
   const left = useScreenLeft();
@@ -165,6 +168,19 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
     play((now) => removeCard(now, cardId), { delay: SHEET_AWAY });
   };
 
+  // Until the first match: the way to it, and what to know before it.
+  const rookie = useGame((s) => firstStep(s.save) === "match");
+  const swapSeen = useGame((s) => s.save.seen.includes(coachKey("remplacer")));
+  /** A team seen arriving is left to land before anything is said over it. */
+  const settle = awaited ? 2200 : 600;
+  const resting = entered && !left && open === null;
+  /** The player pointed at: the first of the front line, at the top of the pitch. */
+  const forward = () => {
+    const slots = FORMATIONS[squad.formation];
+    const top = slots.reduce((best, slot, i) => (slot.y < slots[best]!.y ? i : best), 0);
+    return root.current?.querySelector(`[data-slot="xi:${top}"] .card`);
+  };
+
   // Asked from a card's screen: the list is on the place before the screen comes in.
   const arrival = useArrival((s) => s.slot);
   useLayoutEffect(() => {
@@ -223,8 +239,24 @@ function TeamScreen({ catalog }: { catalog: Catalog }) {
             onSlot={onSlot}
           />
         </div>
-        <Bench squad={squad} cat={catalog} selected={open ?? shown} onSlot={onSlot} onAuto={() => auto()} />
+        <Bench
+          squad={squad}
+          cat={catalog}
+          selected={open ?? shown}
+          onSlot={onSlot}
+          onAuto={() => auto()}
+          onPlay={rookie && isComplete(squad) ? () => go({ t: "push", s: { id: "prematch" } }) : undefined}
+          playAfter={settle}
+        />
       </div>
+      <CoachMark id="remplacer" when={rookie && resting} target={forward} side="below" delay={settle} />
+      <CoachMark
+        id="collectif"
+        when={rookie && resting && swapSeen}
+        target={() => root.current?.querySelector('[data-figure="collectif"]')}
+        side="below"
+        delay={700}
+      />
       <Sheet open={open !== null} silentClose={answered} onClose={() => setOpen(null)} title={open && squad[open.zone][open.index] ? "Remplacer" : "Choisir un joueur"}>
         {open && (
           <SquadSheet
@@ -341,20 +373,38 @@ interface BenchProps {
   selected: SlotRef | null;
   onSlot: (ref: SlotRef) => void;
   onAuto: () => void;
+  /** The first match is still to be played: the way to it, once the team has landed. */
+  onPlay?: () => void;
+  playAfter: number;
 }
 
 /** The five substitutes. Its head stays above the navigation bar while the pitch scrolls (squad.css). */
-function Bench({ squad, cat, selected, onSlot, onAuto }: BenchProps) {
+function Bench({ squad, cat, selected, onSlot, onAuto, onPlay, playAfter }: BenchProps) {
+  const reduce = useReducedMotion();
   return (
-    <section className="squad-bench mat-ink grain" aria-label="Banc">
+    <section className="squad-bench mat-ink grain" aria-label="Banc" data-first={onPlay ? "" : undefined}>
       <header>
-        <h2 className="squad-bench-title display">
-          <span className="tick" aria-hidden="true" />
-          Banc
-        </h2>
+        {!onPlay && (
+          <h2 className="squad-bench-title display">
+            <span className="tick" aria-hidden="true" />
+            Banc
+          </h2>
+        )}
         <Button kind="secondary" sfx="swap" className="squad-auto" onPress={onAuto}>
           Équipe auto
         </Button>
+        {onPlay && (
+          <motion.div
+            className="squad-play"
+            initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ ...spring.card, delay: reduce ? 0 : playAfter / 1000 }}
+          >
+            <Button kind="primary" onPress={onPlay}>
+              Premier match
+            </Button>
+          </motion.div>
+        )}
       </header>
       <ul>
         {squad.bench.map((id, index) => {

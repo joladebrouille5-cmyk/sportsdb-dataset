@@ -2,7 +2,7 @@ import gsap from "gsap";
 import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNav } from "../../app/nav";
-import { useScreenEntered } from "../../app/Stage";
+import { useScreenEntered, useScreenLeft } from "../../app/Stage";
 import { useGame } from "../../core/store";
 import type { Card } from "../../data/catalog";
 import { haptic } from "../../fx/haptics";
@@ -11,6 +11,7 @@ import { sound } from "../../fx/sound";
 import { TACTICS } from "../../match/sports/foot/tactics";
 import type { TacticId } from "../../match/sports/foot/types";
 import { startNextSeason } from "../../modes/season";
+import { CoachMark } from "../coach/CoachMarks";
 import { Button, usePressed } from "../components/Button";
 import { CrestView } from "../components/CrestView";
 import type { SideColours } from "../match/colours";
@@ -49,6 +50,8 @@ const ORDER = ["pressing", "equilibre", "contre"] as const satisfies readonly Ta
 function Presentation({ day }: { day: Matchday }) {
   const go = useNav((s) => s.go);
   const entered = useScreenEntered();
+  const left = useScreenLeft();
+  const rookie = useGame((s) => s.save.stats.matches === 0);
   const reduce = useReducedMotion();
   const root = useRef<HTMLElement>(null);
   const intro = useRef<gsap.core.Timeline>(undefined);
@@ -119,7 +122,8 @@ function Presentation({ day }: { day: Matchday }) {
   return (
     <main ref={root} className="pre has-poster" data-showing={showing || undefined} onPointerDown={skip} style={posterColours(colours)}>
       <h1 className="sr-only">{`${teams[0].name} contre ${teams[1].name}`}</h1>
-      <Poster day={day} onBack={() => go({ t: "pop" })}>
+      {/* Reopened here on the first match, there is nothing under this screen: back leads to the team. */}
+      <Poster day={day} onBack={() => go(useNav.getState().stack.length > 1 ? { t: "pop" } : { t: "tab", tab: "squad" })}>
         <b className="display">Division {division}</b>
         <span>Journée {round}</span>
       </Poster>
@@ -145,6 +149,12 @@ function Presentation({ day }: { day: Matchday }) {
       <div className="pre-go">
         <Button kind="primary" size="l" haptic="heavy" onPress={start}>Coup d’envoi</Button>
       </div>
+      <CoachMark
+        id="tactique"
+        when={rookie && entered && !left && !showing}
+        target={() => root.current?.querySelector(".pre-plan")}
+        side="above"
+      />
     </main>
   );
 }

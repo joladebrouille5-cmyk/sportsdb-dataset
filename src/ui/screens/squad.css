@@ -393,3 +393,21 @@
   gap: var(--sp-16);
   padding: var(--sp-16) 0 calc(var(--sp-24) + var(--safe-bottom));
 }
+
+/* Until the first match the head of the bench is the way to it: the bench needs no name there. */
+.squad-bench[data-first] header {
+  justify-content: space-between;
+  gap: var(--sp-8);
+}
+.squad-play {
+  flex: 1;
+  display: grid;
+}
+.squad .squad-play .btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-16);
+}
+.squad-play .btn-label {
+  font-size: var(--fs-15);
+}

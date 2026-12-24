@@ -32,6 +32,13 @@ describe("save", () => {
     expect(() => migrate({ coins: 3 })).toThrow(SaveError);
     expect(() => migrate({ v: SAVE_VERSION + 1 })).toThrow(SaveError);
   });
+  it("garde ce qui a déjà été montré, et répare la liste sans perdre le reste", () => {
+    expect(newSave(0).seen).toEqual([]);
+    const s = { ...newSave(5), seen: ["repere:remplacer"] };
+    expect(importSave(exportSave(s))).toEqual(s);
+    expect(migrate({ ...newSave(5), coins: 7, seen: "oui" })).toMatchObject({ coins: 7, seen: [] });
+    expect(migrate({ ...newSave(5), seen: ["a", 3, "", "a", null] }).seen).toEqual(["a"]);
+  });
   it("export puis import rend la même sauvegarde", () => {
     const s = { ...newSave(5), coins: 42, owned: { "é-1": { at: 9, seen: true } } };
     expect(importSave(exportSave(s))).toEqual(s);

@@ -53,6 +53,8 @@ export interface Save {
   objectives: ObjectivesState | null;
   /** The offers of the day; null until first drawn. */
   mercato: MercatoState | null;
+  /** What is shown once only and has been: the coach marks, the warning about a save that could not be read. */
+  seen: string[];
 }
 
 export function newSave(now: number): Save {
@@ -71,6 +73,7 @@ export function newSave(now: number): Save {
     season: null,
     objectives: null,
     mercato: null,
+    seen: [],
   };
 }
 
@@ -281,6 +284,8 @@ function repairMercato(x: unknown): MercatoState | null {
   return { day: x.day, offers };
 }
 
+const repairSeen = (x: unknown): string[] => (Array.isArray(x) ? [...new Set((x as unknown[]).filter(word))] : []);
+
 /**
  * Rebuilds a save from the known fields only, repairing each one on its own.
  * A new field of `Save` is added here next to its default in `newSave`.
@@ -320,6 +325,7 @@ export function migrate(raw: unknown): Save {
     season,
     objectives: repairObjectives(raw.objectives),
     mercato: repairMercato(raw.mercato),
+    seen: repairSeen(raw.seen),
   };
 }
 

@@ -129,9 +129,13 @@ module.exports = () => {
         await there(page, "[data-hub-ready]");
 
         if (!smooth) {
-          await reopen("[data-hub-ready]");
-          must((await stored(page)).pending.length === 0, "rouvert à l'accueil : un pack revient");
-          await shot("accueil-reprise");
+          // No match played yet: the game reopens on the team, where the first one is offered.
+          await reopen(".squad");
+          must((await stored(page)).pending.length === 0, "rouvert avant le premier match : un pack revient");
+          must((await page.locator(".squad-play").count()) === 1, "l'équipe n'offre pas le premier match");
+          await shot("reprise-avant-match");
+          await page.locator(".navbar-tab:nth-of-type(1)").tap();
+          await there(page, "[data-hub-ready]");
           // Emptied by hand, the team stays empty: on the screen it was built on, and when the screen is come back to.
           const emptied = { formation: "4-3-3", xi: Array(11).fill(null), bench: Array(5).fill(null) };
           const team = () => page.locator(".navbar-tab:nth-of-type(2)").tap();

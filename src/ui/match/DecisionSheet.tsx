@@ -5,6 +5,7 @@ import type { DecisionOption } from "../../match/engine";
 import { haptic } from "../../fx/haptics";
 import { dur, spring, useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
+import { CoachMark } from "../coach/CoachMarks";
 import { usePressed } from "../components/Button";
 import { DECISION_MS } from "./player";
 import { ringAt, type Question } from "./question";
@@ -104,6 +105,12 @@ export function DecisionSheet({ question, cast }: DecisionSheetProps) {
           </motion.li>
         ))}
       </ul>
+      <CoachMark
+        id="decision"
+        when={answer === null}
+        target={() => panel.current?.querySelector(".decision-ring")}
+        side="above"
+      />
     </motion.div>
   );
 }

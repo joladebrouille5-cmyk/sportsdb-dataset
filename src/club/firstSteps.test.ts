@@ -7,6 +7,7 @@ import { buyPack, packRng, revealPack } from "../economy/packs";
 import { wayOut } from "../ui/pack/wayOut";
 import { firstScreen, firstStep, withWelcome } from "./firstSteps";
 import { autoBuild, emptySquad, isComplete } from "./squad";
+import { startNextSeason } from "../modes/season";
 
 const cat = indexCatalog(JSON.parse(readFileSync("public/data/foot.json", "utf8")) as RawCatalog);
 const NOW = 1_800_000_000_000;
@@ -24,6 +25,7 @@ const opened = (createdAt = NOW): Save => {
 };
 const teamOf = (s: Save) => autoBuild(Object.keys(s.owned).map((id) => cat.byId.get(id)!), s.squads.foot.formation, cat);
 const built = (s: Save): Save => ({ ...s, squads: { foot: teamOf(s) } });
+const played = (s: Save): Save => ({ ...s, stats: { ...s.stats, matches: 1 } });
 /** What the phone keeps when the app is closed, read again. */
 const reopened = (s: Save): Save => importSave(exportSave(s));
 
@@ -49,8 +51,17 @@ describe("firstStep", () => {
     expect(firstScreen(opened())).toEqual({ id: "squad" });
   });
 
-  it("le onze composé, même incomplet ensuite : le jeu", () => {
+  it("le onze composé et aucun match joué : l'équipe, puis l'avant-match une fois la saison tirée", () => {
     const s = built(opened());
+    expect(firstStep(s)).toBe("match");
+    expect(firstScreen(s)).toEqual({ id: "squad" });
+    const drawn = startNextSeason(s, cat, NOW);
+    expect(firstStep(reopened(drawn))).toBe("match");
+    expect(firstScreen(reopened(drawn))).toEqual({ id: "prematch" });
+  });
+
+  it("le premier match joué, l'équipe même incomplète ensuite : le jeu", () => {
+    const s = played(built(opened()));
     expect(firstStep(s)).toBe("jeu");
     expect(firstScreen(s)).toEqual({ id: "hub" });
     const holes = { ...s.squads.foot, xi: s.squads.foot.xi.map((id, i) => (i < 3 ? null : id)) };
