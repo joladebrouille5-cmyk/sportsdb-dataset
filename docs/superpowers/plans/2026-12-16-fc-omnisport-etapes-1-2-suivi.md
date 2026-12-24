@@ -499,3 +499,17 @@ Task 24a: fix round 1 reported (2c792d5, 844/844), checked for secrets and pushe
 Task 24a: carried to T24: module flag `born` of Squad.tsx if the game can be restarted from the settings
 Task 24a: fix round 1/5 (2 addressed, 0 open; commits f0df2e4..2c792d5)
 Task 24a: complete (commits f3e6d56..2c792d5, review clean); first Android builds started
+Task 23: started, BASE 8d7d478, implementer dispatched
+Builds: first pair 2026.12.24.1501 (APK perso, AAB Play Store) built from 2c792d5; both signatures checked by hand with ANDROID_HOME set; script bug without it carried to T26
+Task 23: implementer reported DONE_WITH_CONCERNS (c24f159, 0747931, b69a39d; 876/876, tsc and build clean); checked for secrets and pushed; review dispatched on 8d7d478..b69a39d
+Task 23: Ruling: the pace of the economy stands (first gold eleven about day 6 for football alone) — the spec's target is a gold team in EACH sport in two weeks, on one shared currency, and six sports are still to come — cost if wrong: a price or match reward to change; to be measured again with each new sport
+Task 23: Ruling: collectif asked is 25 (day) and 30 (week) instead of 70 — 70 is out of reach (best seen 53) and an objective must be possible for everyone; extra `cat`/`now` arguments accepted — cost if wrong: two numbers
+Task 23: review: 2 Important (first mercato drawn against an empty team; claim without animation), 6 minors; fix round 1 dispatched
+Task 23: Ruling: ⚠️ collectif confirmed as a gap (notes: possible for everyone): a collectif objective is drawn only when the club's own cards can reach it — cost if wrong: a kind seen later by new players
+Task 23: Ruling: four minors join round 1, all wrong behaviour seen by a player (pending card sold as free, « Renfort » label on a card that is none, timer of a second claim, truncated list accepted by the repair) — cost if wrong: a longer round
+Task 23: minor (deferred): `isDone` rewritten in ObjectiveRow and Progress; raw colours and durations outside the tokens in the two new CSS files and Progress.tsx, `STAMP_MS` kept in step by hand; nothing enforces the 20 s of the progression test
+Task 23: implementer cut by the usage limit during fix round 1 (tree kept), resumed after 19:30 UTC
+Task 23: fix round 1 reported (76de4ce, 888/888), checked for secrets and pushed; re-review dispatched on b69a39d..76de4ce
+Task 23: fix round 1/5 (7 addressed, 0 open; commits b69a39d..76de4ce)
+Task 23: minor (carried to T25): a team emptied by hand freezes the mercato (yesterday's offers stay on sale under today's clock)
+Task 23: complete (commits 8d7d478..76de4ce, review clean)
