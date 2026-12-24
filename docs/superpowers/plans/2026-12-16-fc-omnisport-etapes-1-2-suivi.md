@@ -444,3 +444,25 @@ Task 21: minor (carried to T22): a damaged `done` or `round` lets a scored match
 Task 21: minor (carried to T22): a damaged fixture that loses the player's match passes the repair and blocks the season for good: one player's match per round, or the season is dropped
 Task 21: minor (carried to T22): the stand-in for a card gone from the catalogue may already play for another rival
 Task 21: complete (commits 92a7c84..b4244c0, review clean)
+Task 20: started, BASE 16ff1d1, implementer dispatched on the most capable model (ruling: the match is the heart of the game)
+Task 20: implementer cut by the usage limit after two commits (9d0f85a a line of the commentary, dc8da46 the course of a match); the pitch, the figures and the script of the highlights are written, not committed; controller: secrets check clean, 160 tests of the area pass, types clean, both commits pushed; same implementer resumed
+Task 20: nine more commits checked for secrets and pushed (9be1911..8232689); the controller looked at the captures of the three screens: direction right
+Task 20: Ruling: the staged pitch replaces the brief's radar band — richer, and what the spec wants of a match — cost if wrong: one component
+Task 20: Ruling: figures shown never go ahead of the clock; the player of the match did not leave before the 60th minute — both seen in the captures, sent to the implementer — cost if wrong: small
+Task 20: implementer cut a second time by the usage limit (all its work committed, report not written); five commits cca4dfb..7983f13 checked for secrets and pushed; same implementer resumed for the last touch and the report
+Task 20: implementer reported DONE_WITH_CONCERNS (16ff1d1..1367555, 805/805, types and build clean, 19 scenarios); checked for secrets and pushed; the controller watched the new film on contact sheets: nothing cut, score with the goals, both defects gone
+Task 20: concerns: shots, 22 in one match: the engine's average at equal strength is in its table within 10 to 15 (Task 18), one match may exceed it; frame rate at processor/4: median 16.7 ms, 95th centile about 33 ms: carried to T25 with the phone checks (sound in the background, crowd by ear, TalkBack)
+Task 20: Ruling: default ambience 0.8 instead of 0.5, and files beyond the plan's list, accepted — asked by the notes — cost if wrong: one value
+Task 20: review dispatched on 16ff1d1..1367555
+Task 20: review: spec ❌, 1 Critical (a choice made in the last 0.4 s shown as taken, then discarded), 3 Important (direct result during the half-time board, two owners of the pause, boards flashing under reduced motion); round 1 sent to the same implementer
+Task 20: Ruling: boards stay plain on a goal conceded — the notes ask for no celebration — cost if wrong: one line
+Task 20: ⚠️ duration at ×1: measure over 200 seeds asked in round 1; ⚠️ sound in the background, crowd by ear, TalkBack, frame rate: a real phone, T25
+Task 20: minor (carried to T25): `foot/draw.ts` drawFlashes uses Math.random()
+Task 20: minor (carried to T25): `foot/grass.ts` tints the middle of the pitch with --gold-1
+Task 20: minor (carried to T25): ×1/×2 pressed after the whistle undoes the slow-down behind « Terminé »
+Task 20: minor (deferred to the second sport): `Match.tsx` holds football's events and wording without saying so
+Task 20: fix round 1 reported (c10465b, 02b6d72; 819/819, two new scenarios that failed on the old code); checked for secrets and pushed; match at ×1 over 200 seeds: median 107.9 s with answers, 121.0 s without: ⚠️ duration resolved; re-review dispatched on 1367555..02b6d72
+Task 20: minor (carried to T25): the photographers' flashes still multiply on a goal conceded
+Task 20: fix round 1/5 (4 addressed, 0 open — late choice, direct result at half-time, two pauses, boards; commits 1367555..02b6d72)
+Task 20: minor (carried to T25): after a decision the match goes on for 0.42 s under the sheet: an announcement to screen readers may be missed, a goal could start under it
+Task 20: complete (commits 16ff1d1..02b6d72, review clean)
