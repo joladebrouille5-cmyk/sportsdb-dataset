@@ -22,8 +22,11 @@ export interface Scene {
   boards: HTMLCanvasElement;
   /** The shadows of a player, pose by pose: facing left, then right. */
   shadows: [HTMLCanvasElement, HTMLCanvasElement];
-  /** What the boards show for a goal, by team. */
-  goal: [HTMLCanvasElement, HTMLCanvasElement];
+  /** What the boards show for a goal of the player's club, and its side. */
+  goal: HTMLCanvasElement;
+  us: 0 | 1;
+  /** Motion is reduced: nothing flashes. */
+  still: boolean;
   /** The name on the tag of each player. */
   names: Map<string, string>;
 }
@@ -172,10 +175,16 @@ export function drawMatch(g: CanvasRenderingContext2D, l: Lens, width: number, d
   drawTag(g, l, width, d, scene, paint);
 }
 
+/** The boards say « BUT » for the player's club only, and flash unless motion is reduced. */
+function boardsFor({ goal, boards, us, still }: Scene, joy: Director["joy"]): HTMLCanvasElement {
+  if (joy?.side !== us) return boards;
+  return still || Math.floor(joy.since / 260) % 2 === 0 ? goal : boards;
+}
+
 function drawBoards(g: CanvasRenderingContext2D, l: Lens, width: number, d: Director, scene: Scene): void {
   const left = project(l, BOARD_FROM, BOARDS.y);
   const top = project(l, BOARD_FROM, BOARDS.y, BOARDS.height);
-  const strip = d.joy && Math.floor(d.joy.since / 260) % 2 === 0 ? scene.goal[d.joy.side] : scene.boards;
+  const strip = boardsFor(scene, d.joy);
   const scale = BOARD_PPM / left.k;
   const from = Math.max(0, -left.x);
   const w = Math.min(width, BOARD_LENGTH * left.k - from);

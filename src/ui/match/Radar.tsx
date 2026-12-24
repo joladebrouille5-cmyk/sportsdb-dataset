@@ -122,7 +122,7 @@ export const Radar = forwardRef<RadarHandle, RadarProps>(function Radar(props, h
     const paint: Paint = {
       ink: token("--ink"), ivory: token("--ivory"), display: token("--font-display"), text: token("--font-text"), sides: day.colours,
     };
-    const { scene, dress } = stage(day, boards, paint, token("--turf-2"), { skin: token("--figure-skin"), hair: token("--figure-hair") });
+    const { scene, dress } = stage(day, boards, paint, token("--turf-2"), { skin: token("--figure-skin"), hair: token("--figure-hair") }, still);
     let gone = false;
     dress(() => gone);
 
@@ -181,7 +181,7 @@ export const Radar = forwardRef<RadarHandle, RadarProps>(function Radar(props, h
 });
 
 /** All that is drawn once for a match. `dress` gives the players the hair and skin of their photos, one by one. */
-function stage(day: Matchday, words: string[], paint: Paint, turfColour: string, neutral: Look): { scene: Scene; dress(stopped: () => boolean): void } {
+function stage(day: Matchday, words: string[], paint: Paint, turfColour: string, neutral: Look, still: boolean): { scene: Scene; dress(stopped: () => boolean): void } {
   const teams = [day.setup.home, day.setup.away] as const;
   const cast = castOf(day);
   const mains = day.colours.map((c) => c.main);
@@ -207,9 +207,10 @@ function stage(day: Matchday, words: string[], paint: Paint, turfColour: string,
     { text: teams[0].name, back: home.main, ink: home.ink },
     ...words.map((text, i) => (i % 2 ? { text, back: paint.ivory, ink: paint.ink } : { text, back: paint.ink, ink: paint.ivory })),
   ];
-  const goal = (side: 0 | 1) => boardStrip([{ text: "BUT", back: day.colours[side].main, ink: day.colours[side].ink }], paint);
+  const us = day.side === "home" ? 0 : 1;
+  const goal = boardStrip([{ text: "BUT", back: day.colours[us].main, ink: day.colours[us].ink }], paint);
   return {
-    scene: { strips, names, shadows: drawShadows(paint.ink), boards: boardStrip(panels, paint), goal: [goal(0), goal(1)] },
+    scene: { strips, names, shadows: drawShadows(paint.ink), boards: boardStrip(panels, paint), goal, us, still },
     dress(stopped) {
       void (async () => {
         for (const { side, card, keeper } of players) {
