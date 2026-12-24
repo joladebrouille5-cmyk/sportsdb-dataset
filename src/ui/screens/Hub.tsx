@@ -8,12 +8,14 @@ import { FORMATIONS } from "../../club/formations";
 import { clubNote, playAction, teamStar } from "../../club/hub";
 import { squadNote, type Squad } from "../../club/squad";
 import { useGame } from "../../core/store";
+import { standings, userFixture, type SeasonState } from "../../modes/season";
 import type { Card, Catalog } from "../../data/catalog";
 import { useReducedMotion } from "../../fx/motion";
 import { sound } from "../../fx/sound";
 import { Backdrop } from "../components/Backdrop";
 import { Button } from "../components/Button";
 import { CrestView } from "../components/CrestView";
+import { ordinal } from "../season/seasonView";
 import { TopBar } from "../components/TopBar";
 import { HubSections } from "./HubSections";
 import { useNaturalLimit } from "./naturalLimit";
@@ -65,18 +67,47 @@ function ClubHome({ catalog, club }: { catalog: Catalog; club: ClubProfile }) {
           <h1 className="hub-name display" data-long={club.name.length > LONG_NAME || undefined}>
             {club.name}
           </h1>
-          {/* The seasons and the objectives (to come) take their place under the name and under the panel. */}
+          {/* The objectives (to come) take their place under the panel. */}
           {note !== null && (
             <p className="hub-rating">
               <span className="label">Note du club</span>
               <Count value={note} className="hub-rating-value display note-gold num" />
             </p>
           )}
+          <SeasonLine />
         </div>
       </header>
       <FootPanel catalog={catalog} squad={squads.foot} />
       <HubSections />
     </div>
+  );
+}
+
+/** Where the club stands: its division, and its rank once a round has been played. Nothing before the first season. */
+function SeasonLine() {
+  const season = useGame((s) => s.save.season);
+  if (!season) return null;
+  const rank = season.round > 1 || season.done ? standings(season).findIndex((r) => r.club === "user") + 1 : 0;
+  return (
+    <p className="hub-season display">
+      <span>Division {season.division}</span>
+      {rank > 0 && <span className="hub-rank">{ordinal(rank)}</span>}
+    </p>
+  );
+}
+
+/** The next opponent, over the button that goes to meet it. */
+function NextRival({ season }: { season: SeasonState }) {
+  const fixture = userFixture(season);
+  if (!fixture) return <p className="hub-next display">Saison terminée</p>;
+  const home = fixture.home === "user";
+  const rival = season.clubs.find((c) => c.id === (home ? fixture.away : fixture.home))!;
+  return (
+    <p className="hub-next">
+      <CrestView crest={rival.crest} size={26} />
+      <span className="hub-next-name display display-line">{rival.name}</span>
+      <span className="hub-next-where">J{fixture.round} · {home ? "à domicile" : "à l’extérieur"}</span>
+    </p>
   );
 }
 
@@ -87,9 +118,12 @@ function FootPanel({ catalog, squad }: { catalog: Catalog; squad: Squad }) {
   const chemistry = useMemo(() => squadChemistry(squad, catalog), [squad, catalog]);
   const note = squadNote(squad, catalog);
   const action = playAction(squad);
+  const season = useGame((s) => s.save.season);
+  const over = season?.done === true;
 
   const press = () => {
-    if (action.label === "Jouer") return go({ t: "tab", tab: "season" });
+    // Straight to the pre-match, which draws the first season; a season over ends on its own tab.
+    if (action.label === "Jouer") return go(over ? { t: "tab", tab: "season" } : { t: "push", s: { id: "prematch" } });
     useArrival.setState({ slot: action.slot });
     go({ t: "tab", tab: "squad" });
   };
@@ -131,8 +165,9 @@ function FootPanel({ catalog, squad }: { catalog: Catalog; squad: Squad }) {
         )}
       </div>
       <div className="hub-action">
+        {season && <NextRival season={season} />}
         <Button kind="primary" size="l" onPress={press} className="hub-play">
-          {action.label}
+          {action.label === "Jouer" && over ? "Fin de saison" : action.label}
         </Button>
       </div>
     </section>

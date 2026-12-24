@@ -62,6 +62,22 @@
   text-shadow: none;
 }
 
+.hub-season {
+  display: flex;
+  gap: var(--sp-8);
+  margin-top: var(--sp-4);
+  font-size: var(--fs-15);
+  line-height: 1.1;
+  color: var(--ivory-2);
+}
+.hub-rank {
+  padding: 0 8px;
+  color: var(--ink);
+  background: var(--ivory);
+  text-shadow: none;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+
 /* --- The football panel ---------------------------------------------------------------------------------------- */
 
 /* --rise: how far the star stands above the panel's top edge. */
@@ -252,6 +268,23 @@
 .hub-play {
   width: 100%;
 }
+.hub-next {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-8);
+  font-size: var(--fs-15);
+}
+.hub-next-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-18);
+}
+.hub-next-where {
+  flex: none;
+  font-size: var(--fs-11);
+  color: var(--ivory-2);
+}
 /* The panel's own light crosses it: the button keeps still. */
 .hub-play.btn--primary .btn-face::after {
   content: none;
@@ -415,5 +448,24 @@
   from {
     filter: saturate(0.42) contrast(1.28) brightness(0.36) blur(10px);
     scale: 1.06;
+  }
+}
+
+/* The next opponent takes its room from the panel: on a short phone the two figures give some of theirs. */
+@media (max-height: 760px) {
+  .hub-foot:has(.hub-next) .hub-team {
+    gap: var(--sp-4);
+  }
+  .hub-foot:has(.hub-next) .hub-note {
+    font-size: var(--fs-48);
+  }
+  .hub-foot:has(.hub-next) .hub-chemistry {
+    font-size: var(--fs-32);
+  }
+  .hub-foot:has(.hub-next) .hub-action {
+    padding-block: var(--sp-8);
+  }
+  .hub-foot:has(.hub-next) .hub-next {
+    margin-bottom: var(--sp-4);
   }
 }

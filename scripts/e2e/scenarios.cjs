@@ -182,7 +182,16 @@ module.exports = {
       await wait(2200);
       if ((await play()) !== "JOUER") throw new Error(`bouton : « ${await play()} » pour un onze complet`);
       await tap(".hub-play");
-      await shot("saison");
+      await page.waitForSelector('main[data-phase="there"] .pre', { timeout: 15_000 });
+      await wait(600);
+      await shot("avant-match");
+
+      // A season under way: its line under the name, the next opponent over the button.
+      await page.evaluate(() => window.__fc.go({ t: "tab", tab: "hub" }));
+      await onHub();
+      await wait(1500);
+      await shot("saison-en-cours");
+      await setSave(page, { season: null });
 
       const holes = { ...team.squads.foot, xi: team.squads.foot.xi.map((id, i) => (i === 3 || i === 9 ? null : id)) };
       await arrive({ squads: { foot: holes } });
